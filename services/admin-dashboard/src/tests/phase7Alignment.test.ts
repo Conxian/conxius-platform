@@ -76,6 +76,16 @@ describe('Phase 7 Alignment: FDC3 3.0 resolver', () => {
     expect(directory.applications[0]?.interop.intents.listensFor.StartPayment?.contexts).toEqual(['fdc3.payment']);
     expect(directory.applications[0]?.interop.intents.listensFor.StartPayment?.resultType).toBe('fdc3.transactionResult');
     expect(directory.applications[0]?.interop.intents.listensFor.GetUser).toBeUndefined();
+    for (const intent of ['ViewChart', 'ViewNews', 'ViewResearch', 'ViewContact', 'ViewProfile']) {
+      expect(directory.applications[0]?.interop.intents.listensFor[intent]).toBeDefined();
+    }
+    expect(directory.applications[0]?.interop.intents.raises).toBeUndefined();
+    expect(directory.applications[0]?.interop.userChannels).toEqual({
+      listensFor: ['fdc3.instrument'],
+    });
+    expect(directory.applications[0]?.interop.appChannels?.[0]?.listensFor).toEqual([
+      'fdc3.instrument',
+    ]);
   });
 });
 

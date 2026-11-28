@@ -73,22 +73,39 @@ export const CONXIAN_FDC3_APPS: Fdc3ApplicationRecord[] = [
           ViewAnalysis: {
             contexts: ["fdc3.instrument", "fdc3.organization", "fdc3.portfolio"],
           },
-        },
-        raises: {
-          ViewChart: ["fdc3.instrument", "fdc3.instrumentList"],
-          ViewNews: ["fdc3.instrument", "fdc3.instrumentList"],
-          ViewResearch: ["fdc3.instrument", "fdc3.contact"],
+          ViewChart: {
+            contexts: [
+              "fdc3.chart",
+              "fdc3.instrument",
+              "fdc3.instrumentList",
+              "fdc3.portfolio",
+              "fdc3.position",
+            ],
+          },
+          ViewNews: {
+            contexts: [
+              "fdc3.country",
+              "fdc3.instrument",
+              "fdc3.instrumentList",
+              "fdc3.organization",
+              "fdc3.portfolio",
+            ],
+          },
+          ViewResearch: {
+            contexts: ["fdc3.contact", "fdc3.instrument", "fdc3.organization"],
+          },
+          ViewContact: { contexts: ["fdc3.contact"] },
+          ViewProfile: { contexts: ["fdc3.contact", "fdc3.organization"] },
         },
       },
       userChannels: {
-        broadcasts: ["fdc3.instrument"],
         listensFor: ["fdc3.instrument"],
       },
       appChannels: [
         {
           id: "conxian.quotes",
           description: "Conxian quote and liquidity context stream",
-          broadcasts: ["fdc3.instrument"],
+          listensFor: ["fdc3.instrument"],
         },
       ],
     },

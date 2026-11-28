@@ -31,11 +31,29 @@ const APPD = Object.freeze({
         ViewAnalysis: {
           contexts: ["fdc3.instrument", "fdc3.organization", "fdc3.portfolio"],
         },
-      },
-      raises: {
-        ViewChart: ["fdc3.instrument", "fdc3.instrumentList"],
-        ViewNews: ["fdc3.instrument", "fdc3.instrumentList"],
-        ViewResearch: ["fdc3.instrument", "fdc3.contact"],
+        ViewChart: {
+          contexts: [
+            "fdc3.chart",
+            "fdc3.instrument",
+            "fdc3.instrumentList",
+            "fdc3.portfolio",
+            "fdc3.position",
+          ],
+        },
+        ViewNews: {
+          contexts: [
+            "fdc3.country",
+            "fdc3.instrument",
+            "fdc3.instrumentList",
+            "fdc3.organization",
+            "fdc3.portfolio",
+          ],
+        },
+        ViewResearch: {
+          contexts: ["fdc3.contact", "fdc3.instrument", "fdc3.organization"],
+        },
+        ViewContact: { contexts: ["fdc3.contact"] },
+        ViewProfile: { contexts: ["fdc3.contact", "fdc3.organization"] },
       },
     },
     userChannels: {
@@ -165,6 +183,11 @@ const HTML = `<!doctype html>
       ["ViewOrders", (context) => log("ViewOrders", context)],
       ["ViewHoldings", (context) => log("ViewHoldings", context)],
       ["ViewAnalysis", (context) => log("ViewAnalysis", context)],
+      ["ViewChart", (context) => log("ViewChart", context)],
+      ["ViewNews", (context) => log("ViewNews", context)],
+      ["ViewResearch", (context) => log("ViewResearch", context)],
+      ["ViewContact", (context) => log("ViewContact", context)],
+      ["ViewProfile", (context) => log("ViewProfile", context)],
       ["StartPayment", handlePayment],
     ];
 

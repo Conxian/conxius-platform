@@ -27,7 +27,7 @@ async function loadConnector({ fetchImpl } = {}) {
   const agent = {
     async addIntentListener(intent, listener) {
       listeners[intent] = listener;
-      if (Object.keys(listeners).length === 6) resolveReady();
+      if (Object.keys(listeners).length === 11) resolveReady();
       return () => {};
     },
     async getUserChannels() {
@@ -90,10 +90,15 @@ test("connector page registers FDC3 intent listeners and returns a transaction r
   assert.deepEqual(Object.keys(listeners).sort(), [
     "StartPayment",
     "ViewAnalysis",
+    "ViewChart",
+    "ViewContact",
     "ViewHoldings",
     "ViewInstrument",
+    "ViewNews",
     "ViewOrders",
+    "ViewProfile",
     "ViewQuote",
+    "ViewResearch",
   ]);
   assert.match(elements["status-title"].textContent, /Connected/);
 

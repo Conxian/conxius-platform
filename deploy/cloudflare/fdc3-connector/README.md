@@ -4,7 +4,8 @@ This Worker serves the App Directory launch surface at
 `https://app.conxian-labs.com/fdc3`. It is a web app, not a Desktop Agent:
 an FDC3 host injects `window.fdc3` and the page registers intent listeners for
 `ViewInstrument`, `ViewQuote`, `ViewOrders`, `ViewHoldings`, `ViewAnalysis`,
-and `StartPayment`.
+`ViewChart`, `ViewNews`, `ViewResearch`, `ViewContact`, `ViewProfile`, and
+`StartPayment`.
 
 ## Routes
 

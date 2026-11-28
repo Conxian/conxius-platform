@@ -43,6 +43,19 @@ test("serves a standards-shaped App Directory record", async () => {
     "fdc3.transactionResult"
   );
   assert.equal(app.interop.intents.listensFor.GetUser, undefined);
+  for (const intent of [
+    "ViewChart",
+    "ViewNews",
+    "ViewResearch",
+    "ViewContact",
+    "ViewProfile",
+  ]) {
+    assert.ok(
+      app.interop.intents.listensFor[intent],
+      `${intent} must be declared as listened for`
+    );
+  }
+  assert.equal(app.interop.intents.raises, undefined);
 });
 
 test("serves App Directory collection and record aliases", async () => {

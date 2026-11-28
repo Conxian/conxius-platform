@@ -230,7 +230,7 @@ function paymentUnavailable() {
       type: "fdc3.transactionResult",
       status: "Failed",
       message:
-        "This Connector deployment is reachable, but no Conxian Gateway fdc3.payment endpoint is configured. Set CONXIAN_GATEWAY_FDC3_PAYMENT_URL before enabling payment execution.",
+        "This Connector deployment is reachable, but no Conxian Gateway fdc3.payment endpoint is configured. Set CONXIAN_GATEWAY_FDC3_PAYMENT_URL before enabling payment translation.",
     },
     501
   );

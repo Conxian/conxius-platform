@@ -73,10 +73,6 @@ export const CONXIAN_FDC3_APPS: Fdc3ApplicationRecord[] = [
           ViewAnalysis: {
             contexts: ["fdc3.instrument", "fdc3.organization", "fdc3.portfolio"],
           },
-          GetUser: {
-            contexts: ["fdc3.security.userRequest"],
-            resultType: "fdc3.security.user",
-          },
         },
         raises: {
           ViewChart: ["fdc3.instrument", "fdc3.instrumentList"],

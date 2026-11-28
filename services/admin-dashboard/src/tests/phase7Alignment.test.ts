@@ -74,6 +74,8 @@ describe('Phase 7 Alignment: FDC3 3.0 resolver', () => {
     const directory = getFdc3AppDirectory();
     expect(directory.applications[0]?.appId).toBe('conxian.connector');
     expect(directory.applications[0]?.interop.intents.listensFor.StartPayment?.contexts).toEqual(['fdc3.payment']);
+    expect(directory.applications[0]?.interop.intents.listensFor.StartPayment?.resultType).toBe('fdc3.transactionResult');
+    expect(directory.applications[0]?.interop.intents.listensFor.GetUser).toBeUndefined();
   });
 });
 

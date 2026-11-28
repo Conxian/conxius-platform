@@ -49,7 +49,7 @@ export const CONXIAN_FDC3_APPS: Fdc3ApplicationRecord[] = [
     title: "Conxian Connector",
     type: "web",
     details: { url: "https://app.conxian-labs.com/fdc3" },
-    version: "0.1.0",
+    version: "0.2.0",
     fdc3Version: ">=2.2 <4.0",
     tooltip: "Conxian treasury, signing, and settlement workflows",
     description:

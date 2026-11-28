@@ -42,6 +42,7 @@ test("serves a standards-shaped App Directory record", async () => {
     app.interop.intents.listensFor.StartPayment.resultType,
     "fdc3.transactionResult"
   );
+  assert.equal(app.interop.intents.listensFor.GetUser, undefined);
 });
 
 test("serves App Directory collection and record aliases", async () => {

@@ -1,5 +1,5 @@
 const APP_ID = "conxian.connector";
-const APP_VERSION = "0.1.0";
+const APP_VERSION = "0.2.0";
 const APP_URL = "https://app.conxian-labs.com/fdc3";
 
 const APPD = Object.freeze({

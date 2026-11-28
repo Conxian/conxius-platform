@@ -32,6 +32,7 @@ test("serves a standards-shaped App Directory record", async () => {
   const app = body.applications[0];
 
   assert.equal(app.appId, APP_ID);
+  assert.equal(app.version, "0.2.0");
   assert.equal(app.type, "web");
   assert.equal(app.details.url, APP_URL);
   assert.match(app.fdc3Version, /^>=2\.2 <4\.0$/);

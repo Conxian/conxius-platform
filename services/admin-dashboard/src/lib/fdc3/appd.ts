@@ -53,7 +53,7 @@ export const CONXIAN_FDC3_APPS: Fdc3ApplicationRecord[] = [
     fdc3Version: ">=2.2 <4.0",
     tooltip: "Conxian treasury, signing, and settlement workflows",
     description:
-      "Conxian desktop interoperability surface for instrument context, payment initiation, treasury views, and hardware-backed signing. Payment and identity features require FDC3 3.0-capable Desktop Agents.",
+      "Conxian desktop interoperability surface for instrument context, payment initiation, treasury views, and hardware-backed signing. Payment execution requires a configured Conxian Gateway endpoint.",
     categories: ["trading system", "order management", "market data", "security"],
     interop: {
       intents: {

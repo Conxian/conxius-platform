@@ -56,6 +56,12 @@ test("serves a standards-shaped App Directory record", async () => {
     );
   }
   assert.equal(app.interop.intents.raises, undefined);
+  assert.deepEqual(app.interop.userChannels.listensFor, ["fdc3.instrument"]);
+  assert.equal(app.interop.userChannels.broadcasts, undefined);
+  assert.deepEqual(app.interop.appChannels[0].listensFor, [
+    "fdc3.instrument",
+  ]);
+  assert.equal(app.interop.appChannels[0].broadcasts, undefined);
 });
 
 test("serves App Directory collection and record aliases", async () => {

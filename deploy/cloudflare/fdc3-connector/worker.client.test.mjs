@@ -23,6 +23,17 @@ async function loadConnector({ fetchImpl } = {}) {
     resolveReady = resolve;
   });
   const calls = [];
+  const channelListeners = [];
+
+  function channel(id) {
+    return {
+      id,
+      async addContextListener(type, listener) {
+        channelListeners.push({ id, type, listener });
+        return () => {};
+      },
+    };
+  }
 
   const agent = {
     async addIntentListener(intent, listener) {
@@ -32,6 +43,12 @@ async function loadConnector({ fetchImpl } = {}) {
     },
     async getUserChannels() {
       return [{ id: "fdc3.channel.1" }];
+    },
+    async getCurrentChannel() {
+      return channel("fdc3.channel.1");
+    },
+    async getOrCreateChannel(id) {
+      return channel(id);
     },
   };
 
@@ -72,7 +89,7 @@ async function loadConnector({ fetchImpl } = {}) {
   vm.runInContext(script, context);
   await ready;
 
-  return { listeners, calls, elements };
+  return { listeners, calls, elements, channelListeners };
 }
 
 const payment = {
@@ -85,7 +102,7 @@ const payment = {
 };
 
 test("connector page registers FDC3 intent listeners and returns a transaction result", async () => {
-  const { listeners, calls, elements } = await loadConnector();
+  const { listeners, calls, elements, channelListeners } = await loadConnector();
 
   assert.deepEqual(Object.keys(listeners).sort(), [
     "StartPayment",
@@ -101,6 +118,14 @@ test("connector page registers FDC3 intent listeners and returns a transaction r
     "ViewResearch",
   ]);
   assert.match(elements["status-title"].textContent, /Connected/);
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.deepEqual(
+    channelListeners.map(({ id, type }) => [id, type]),
+    [
+      ["fdc3.channel.1", "fdc3.instrument"],
+      ["conxian.quotes", "fdc3.instrument"],
+    ]
+  );
 
   const result = await listeners.StartPayment(payment);
 

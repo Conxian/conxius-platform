@@ -57,14 +57,13 @@ const APPD = Object.freeze({
       },
     },
     userChannels: {
-      broadcasts: ["fdc3.instrument"],
       listensFor: ["fdc3.instrument"],
     },
     appChannels: [
       {
         id: "conxian.quotes",
         description: "Conxian quote and liquidity context stream",
-        broadcasts: ["fdc3.instrument"],
+        listensFor: ["fdc3.instrument"],
       },
     ],
   },
@@ -199,8 +198,22 @@ const HTML = `<!doctype html>
     try {
       const channels = await agent.getUserChannels();
       log("User channels", channels.map((channel) => channel.id));
+
+      const current = await agent.getCurrentChannel();
+      if (current) {
+        await current.addContextListener("fdc3.instrument", (context) =>
+          log("User channel fdc3.instrument", context)
+        );
+        log("Listening on user channel", current.id);
+      }
+
+      const quotes = await agent.getOrCreateChannel("conxian.quotes");
+      await quotes.addContextListener("fdc3.instrument", (context) =>
+        log("conxian.quotes fdc3.instrument", context)
+      );
+      log("Joined app channel", quotes.id);
     } catch (error) {
-      log("getUserChannels failed", String(error));
+      log("Channel setup failed", String(error));
     }
   }
 

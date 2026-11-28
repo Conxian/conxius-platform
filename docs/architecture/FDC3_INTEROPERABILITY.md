@@ -34,13 +34,13 @@ defines four things Conxian can use:
 | Conxian surface | FDC3 enhancement | Current status |
 |---|---|---|
 | Asset and market views | Publish `fdc3.instrument` / `fdc3.instrumentList`; resolve `ViewInstrument`, `ViewQuote`, `ViewChart`, `ViewAnalysis` | Core context types and platform resolver implemented; connector listens for the view intents |
-| Treasury and order workflows | Resolve `ViewOrders`, `ViewHoldings`; broadcast `fdc3.order` / `fdc3.position` where applicable | AppD declares the intents; connector listens and logs context |
+| Treasury and order workflows | Resolve `ViewOrders`, `ViewHoldings`; broadcast `fdc3.order` / `fdc3.position` where applicable | AppD declares the intents; connector listens and logs context but does not broadcast |
 | Payment initiation | Resolve `StartPayment` with `fdc3.payment`; return `fdc3.transactionResult` | Context, AppD, Gateway `pacs.008` translation route, and connector proxy implemented and tested against a mock Gateway; signed settlement remains separate |
 | Counterparty and identity views | Resolve `ViewContact` and `ViewProfile` with `fdc3.contact` / `fdc3.organization` | Resolver implemented; connector listens for both intents and AppD declares them |
 | App discovery | Serve `/v2/apps` and `/v2/apps/{appId}` with a `conxian.connector` AppD record | Implemented in the platform and mirrored by the connector Worker |
 | Desktop launch | Stable launch URL `https://app.conxian-labs.com/fdc3` | Deployed and verified |
 | Hardware-backed signing | Carry `fdc3.payment` into the SDK's versioned signed-intent hash | Implemented in `conxius-enclave-sdk`; execution and finality remain gated |
-| Cross-application workflows | Agent bridging and user/app channels | AppD declares channels; no bridging deployment is claimed |
+| Cross-application workflows | Agent bridging and user/app channels | Connector listens on the current user channel and the `conxian.quotes` app channel for `fdc3.instrument`; no bridging deployment is claimed |
 
 ## 3. Standards boundary
 

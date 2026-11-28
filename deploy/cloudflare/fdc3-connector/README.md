@@ -59,8 +59,7 @@ curl -fsS https://app.conxian-labs.com/fdc3/appd.json
 Deployed on 2026-11-28:
 
 - Worker: `conxian-fdc3-connector`
-- Version: `cd1d5e0c-ca9c-4bcd-bda5-876a34f2eedf` (Gateway proxy support)
-- Proxy-support version: `a64ea233-87ca-4b45-84fa-a02f90629d68`
+- Version: `cf8f2639-1752-4e70-b9f1-adcec694720a` (Gateway proxy support and full view-intent listeners)
 - Previous version: `a157c7ad-1c4a-428b-b5b8-8ad45dbc9346`
 - Route: `app.conxian-labs.com/*` in zone `conxian-labs.com`
 - DNS: proxied `AAAA 100::` record for `app.conxian-labs.com`

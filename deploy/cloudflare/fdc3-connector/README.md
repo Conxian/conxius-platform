@@ -20,11 +20,20 @@ and `StartPayment`.
 ## Payment boundary
 
 `StartPayment` validates the standard `fdc3.payment` fields and returns a
-`fdc3.transactionResult`. Payment execution is disabled until the Worker has a
-`CONXIAN_GATEWAY_FDC3_PAYMENT_URL` secret pointing at a Gateway endpoint that
-accepts `fdc3.payment`. Without it, `/fdc3/payments` returns `501` with a
-`Failed` transaction result. Do not advertise payment execution as live before
-that endpoint is deployed and tested.
+`fdc3.transactionResult`. The Worker forwards the context to the Gateway's
+translation route when both secrets are present:
+
+| Secret | Purpose |
+|---|---|
+| `CONXIAN_GATEWAY_FDC3_PAYMENT_URL` | Gateway endpoint, e.g. `https://<gateway>/api/v1/ingress/fdc3/payment` |
+| `CONXIAN_GATEWAY_FDC3_PAYMENT_TOKEN` | `write:settlement` bearer token for that endpoint |
+
+The Gateway route translates `fdc3.payment` into a bounded ISO 20022 `pacs.008`
+routing envelope. It does not settle, move value, or assert finality; the
+signed and attested settlement path remains `POST /api/v1/ingress/iso20022`.
+Without the URL, `/fdc3/payments` returns `501` with a `Failed` transaction
+result. Do not advertise payment settlement as live before the attested path is
+configured and tested.
 
 ## Deploy
 
@@ -61,5 +70,5 @@ isolated failure as a Worker defect.
 ## Test
 
 ```bash
-node --test deploy/cloudflare/fdc3-connector/worker.test.mjs
+node --test deploy/cloudflare/fdc3-connector/worker*.test.mjs
 ```

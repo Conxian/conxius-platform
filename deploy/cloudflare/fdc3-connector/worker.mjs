@@ -129,7 +129,7 @@ const HTML = `<!doctype html>
       body: JSON.stringify(context),
     });
     const result = await response.json().catch(() => null);
-    if (!response.ok || !result) {
+    if (!result) {
       return {
         type: "fdc3.transactionResult",
         status: "Failed",
@@ -264,9 +264,13 @@ export default {
       if (!target) {
         return paymentUnavailable();
       }
+      const headers = { "content-type": "application/json" };
+      if (env.CONXIAN_GATEWAY_FDC3_PAYMENT_TOKEN) {
+        headers.authorization = `Bearer ${env.CONXIAN_GATEWAY_FDC3_PAYMENT_TOKEN}`;
+      }
       const upstream = await fetch(target, {
         method: "POST",
-        headers: { "content-type": "application/json" },
+        headers,
         body: await request.text(),
       });
       return new Response(upstream.body, {

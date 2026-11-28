@@ -35,7 +35,7 @@ defines four things Conxian can use:
 |---|---|---|
 | Asset and market views | Publish `fdc3.instrument` / `fdc3.instrumentList`; resolve `ViewInstrument`, `ViewQuote`, `ViewChart`, `ViewAnalysis` | Core context types and platform resolver implemented; connector listens for the view intents |
 | Treasury and order workflows | Resolve `ViewOrders`, `ViewHoldings`; broadcast `fdc3.order` / `fdc3.position` where applicable | AppD declares the intents; connector listens and logs context |
-| Payment initiation | Resolve `StartPayment` with `fdc3.payment`; return `fdc3.transactionResult` | Context, AppD, Gateway `pacs.008` translation, and connector listener implemented; live execution waits on a Gateway `fdc3.payment` ingress |
+| Payment initiation | Resolve `StartPayment` with `fdc3.payment`; return `fdc3.transactionResult` | Context, AppD, Gateway `pacs.008` translation route, and connector proxy implemented and tested against a mock Gateway; signed settlement remains separate |
 | Counterparty and identity views | Resolve `ViewContact` and `ViewProfile` with `fdc3.contact` / `fdc3.organization` | Resolver implemented; connector does not yet listen for these intents |
 | App discovery | Serve `/v2/apps` and `/v2/apps/{appId}` with a `conxian.connector` AppD record | Implemented in the platform and mirrored by the connector Worker |
 | Desktop launch | Stable launch URL `https://app.conxian-labs.com/fdc3` | Deployed and verified |
@@ -59,7 +59,7 @@ defines four things Conxian can use:
 | Repository | FDC3 responsibility | Current change |
 |---|---|---|
 | `lib-conxian-core` | Context types, validation, fail-closed intent parsing | PR #624 |
-| `conxian-gateway` | ISO 20022 `pacs.008` to `fdc3.payment` translation | PR #1007 |
+| `conxian-gateway` | ISO 20022 `pacs.008` to `fdc3.payment` translation and `POST /api/v1/ingress/fdc3/payment` | PR #1007 |
 | `conxius-platform` | Resolver, AppD record, `/v2/apps` endpoints | PR #1643 |
 | `conxius-platform` | Connector launch surface at `app.conxian-labs.com/fdc3` | PR #1644 |
 | `conxius-wallet` | Standard FDC3 bridge instead of private Android intent filters | PR #1050 |
@@ -72,13 +72,18 @@ open work is tracked in [Conxian/conxian-business#2177](https://github.com/Conxi
 
 ## 5. Open gaps
 
-- A real Desktop Agent must discover `conxian.connector`, resolve
+- A real third-party Desktop Agent must discover `conxian.connector`, resolve
   `StartPayment`, and complete an end-to-end journey. The current verification
-  covers the AppD endpoints and the connector Worker, not a third-party agent.
-- The Gateway needs a `fdc3.payment` ingress. Until then the connector returns
-  `501` with a `Failed` transaction result.
-- FDC3 3.0 Security and Identity (`GetUser`) is not implemented; it needs a
-  separate identity-boundary design.
+  covers the AppD endpoints, the connector proxy with a local mock Gateway, and
+  the Gateway translation tests, not a vendor host.
+- The connector must be configured with `CONXIAN_GATEWAY_FDC3_PAYMENT_URL` and
+  `CONXIAN_GATEWAY_FDC3_PAYMENT_TOKEN`. Without them it returns `501` with a
+  `Failed` transaction result. The Gateway route translates only; signed,
+  attested settlement remains `POST /api/v1/ingress/iso20022`.
+- FDC3 3.0 Security and Identity (`GetUser`) is intentionally not advertised.
+  It is experimental and requires an app signing key, published JWKS, signed
+  `fdc3.security.userRequest`, and audience-scoped wrapped JWT. That is a
+  separate identity-boundary project, not a `StartPayment` dependency.
 - No FDC3 conformity, certification, settlement finality, or custody claim is
   made.
 

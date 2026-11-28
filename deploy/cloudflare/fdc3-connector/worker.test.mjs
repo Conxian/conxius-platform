@@ -1,8 +1,19 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import http from "node:http";
 import worker, { APP_ID, APP_URL } from "./worker.mjs";
 
 const base = "https://app.conxian-labs.com";
+
+async function startMockGateway(handler) {
+  const server = http.createServer(handler);
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const { port } = server.address();
+  return {
+    url: `http://127.0.0.1:${port}/api/v1/ingress/fdc3/payment`,
+    close: () => new Promise((resolve) => server.close(resolve)),
+  };
+}
 
 test("serves the FDC3 connector web app", async () => {
   const response = await worker.fetch(new Request(`${base}/fdc3`), {});
@@ -71,6 +82,86 @@ test("fails payment closed when no Gateway endpoint is configured", async () => 
   const body = await response.json();
   assert.equal(body.type, "fdc3.transactionResult");
   assert.equal(body.status, "Failed");
+});
+
+test("forwards StartPayment to a configured Gateway with bearer auth", async () => {
+  let received;
+  const gateway = await startMockGateway((request, response) => {
+    const chunks = [];
+    request.on("data", (chunk) => chunks.push(chunk));
+    request.on("end", () => {
+      received = {
+        method: request.method,
+        authorization: request.headers.authorization,
+        contentType: request.headers["content-type"],
+        body: Buffer.concat(chunks).toString("utf8"),
+      };
+      response.writeHead(200, { "content-type": "application/json" });
+      response.end(
+        JSON.stringify({
+          type: "fdc3.transactionResult",
+          status: "Created",
+          message: "translated",
+        })
+      );
+    });
+  });
+
+  try {
+    const payment = { type: "fdc3.payment", amount: 12.5, currency: "ZAR" };
+    const response = await worker.fetch(
+      new Request(`${base}/fdc3/payments`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(payment),
+      }),
+      {
+        CONXIAN_GATEWAY_FDC3_PAYMENT_URL: gateway.url,
+        CONXIAN_GATEWAY_FDC3_PAYMENT_TOKEN: "gateway-token",
+      }
+    );
+
+    assert.equal(response.status, 200);
+    assert.equal((await response.json()).status, "Created");
+    assert.equal(received.method, "POST");
+    assert.equal(received.authorization, "Bearer gateway-token");
+    assert.match(received.contentType, /application\/json/);
+    assert.deepEqual(JSON.parse(received.body), payment);
+  } finally {
+    await gateway.close();
+  }
+});
+
+test("preserves a Gateway fdc3.transactionResult failure", async () => {
+  const gateway = await startMockGateway((_request, response) => {
+    response.writeHead(400, { "content-type": "application/json" });
+    response.end(
+      JSON.stringify({
+        type: "fdc3.transactionResult",
+        status: "Failed",
+        message: "creditor.account is required",
+      })
+    );
+  });
+
+  try {
+    const response = await worker.fetch(
+      new Request(`${base}/fdc3/payments`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ type: "fdc3.payment" }),
+      }),
+      { CONXIAN_GATEWAY_FDC3_PAYMENT_URL: gateway.url }
+    );
+
+    assert.equal(response.status, 400);
+    const body = await response.json();
+    assert.equal(body.type, "fdc3.transactionResult");
+    assert.equal(body.status, "Failed");
+    assert.match(body.message, /creditor\.account/);
+  } finally {
+    await gateway.close();
+  }
 });
 
 test("returns 404 for unknown routes", async () => {

@@ -44,6 +44,20 @@ curl -fsS https://app.conxian-labs.com/health
 curl -fsS https://app.conxian-labs.com/fdc3/appd.json
 ```
 
+## Deployment record
+
+Deployed on 2026-11-28:
+
+- Worker: `conxian-fdc3-connector`
+- Version: `a157c7ad-1c4a-428b-b5b8-8ad45dbc9346`
+- Route: `app.conxian-labs.com/*` in zone `conxian-labs.com`
+- DNS: proxied `AAAA 100::` record for `app.conxian-labs.com`
+- Verified: `/health`, `/fdc3`, `/fdc3/appd.json`, and `/v2/apps` return `200`
+
+The first few minutes after route creation can return `522`/`1104` at some
+Cloudflare edges while the route propagates. Re-check before treating an
+isolated failure as a Worker defect.
+
 ## Test
 
 ```bash

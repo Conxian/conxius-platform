@@ -7,6 +7,10 @@ const repositoryRoot = resolve(import.meta.dirname, '..');
 const lockfilePath = resolve(repositoryRoot, 'pnpm-lock.yaml');
 const errors = [];
 const lockfile = readFileSync(lockfilePath, 'utf8');
+// pnpm 12 writes a two-document lockfile: a leading "pnpm toolchain" document
+// (packageManagerDependencies) followed by `---` and the real dependency lock.
+// All importer/override lookups below must operate on that second document.
+const mainLockfile = lockfile.slice(lockfile.lastIndexOf('\n---\n') + '\n---\n'.length);
 const rootPackage = readJson('package.json');
 const dashboardPackage = readJson('services/admin-dashboard/package.json');
 
@@ -58,7 +62,7 @@ function unquote(value) {
 
 function importerSection(importerName) {
   const marker = `  ${importerName}:\n`;
-  const start = lockfile.indexOf(marker);
+  const start = mainLockfile.indexOf(marker);
   if (start < 0) {
     errors.push(`pnpm-lock.yaml is missing importer '${importerName}'.`);
     return '';
@@ -66,8 +70,8 @@ function importerSection(importerName) {
 
   const nextImporterPattern = /^  [^ \n][^\n]*:\n/gm;
   nextImporterPattern.lastIndex = start + marker.length;
-  const nextImporter = nextImporterPattern.exec(lockfile);
-  return lockfile.slice(start + marker.length, nextImporter?.index ?? lockfile.length);
+  const nextImporter = nextImporterPattern.exec(mainLockfile);
+  return mainLockfile.slice(start + marker.length, nextImporter?.index ?? mainLockfile.length);
 }
 
 function importerDependency(importerName, dependencyName) {
@@ -102,7 +106,7 @@ function resolvedVersion(version) {
 const workspaceOverrides = readWorkspaceOverrides();
 const rootNextOverride = workspaceOverrides?.next ?? rootPackage.pnpm?.overrides?.next;
 const dashboardNextSpecifier = dashboardPackage.dependencies?.next;
-const lockNextOverrideMatch = /^  next:\s*(.+)$/m.exec(lockfile);
+const lockNextOverrideMatch = /^  next:\s*(.+)$/m.exec(mainLockfile);
 const lockNextOverride = lockNextOverrideMatch === null ? undefined : unquote(lockNextOverrideMatch[1]);
 
 if (typeof rootNextOverride !== 'string') {

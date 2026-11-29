@@ -1,0 +1,44 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "schemaVersion": "conxian.provider-capability-manifest.v1",
+  "provider": {
+    "id": "gateway",
+    "repository": "Conxian/conxian-gateway",
+    "sourceCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "taxonomyVersion": "gateway-taxonomy-1.0.0",
+    "observedAt": "2026-11-29T12:00:00Z"
+  },
+  "scope": "bitcoin-l1",
+  "binding": {
+    "capabilityDigest": "sha256:8400d637aec1f7772e8dd0683bde2945b9efe1873ca46196880a37e4b292ca27",
+    "trustRoot": "bitcoin-l1"
+  },
+  "signature": {
+    "keyId": "conxian-gateway-release-2026",
+    "algorithm": "ed25519",
+    "signature": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+  },
+  "capabilities": [
+    {
+      "capabilityId": "gateway.route.execute",
+      "lifecycleState": "known",
+      "ownerRepository": "Conxian/conxian-nexus",
+      "operationClasses": [
+        "route"
+      ],
+      "bitcoinRooted": true,
+      "aggregateOnly": false,
+      "custody": false,
+      "evidenceObservedAt": "2026-11-29T12:00:00Z",
+      "maxEvidenceAgeSeconds": 604800,
+      "evidence": {
+        "api": "not_evidenced",
+        "implementation": "not_evidenced",
+        "integration": "not_evidenced",
+        "independentReview": "not_evidenced",
+        "productionSupport": "not_evidenced",
+        "references": []
+      }
+    }
+  ]
+}

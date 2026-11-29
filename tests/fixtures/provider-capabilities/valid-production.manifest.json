@@ -1,0 +1,67 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "schemaVersion": "conxian.provider-capability-manifest.v1",
+  "provider": {
+    "id": "gateway",
+    "repository": "Conxian/conxian-gateway",
+    "sourceCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "taxonomyVersion": "gateway-taxonomy-1.0.0",
+    "observedAt": "2026-11-29T12:00:00Z"
+  },
+  "scope": "bitcoin-l1",
+  "binding": {
+    "capabilityDigest": "sha256:082f476a553e2eab703edb1bcd797a10bda98ce994c1d71dbdabbc191b745b6c",
+    "trustRoot": "bitcoin-l1"
+  },
+  "signature": {
+    "keyId": "conxian-gateway-release-2026",
+    "algorithm": "ed25519",
+    "signature": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+  },
+  "capabilities": [
+    {
+      "capabilityId": "gateway.route.execute",
+      "lifecycleState": "production-supported",
+      "ownerRepository": "Conxian/conxian-gateway",
+      "operationClasses": [
+        "route"
+      ],
+      "bitcoinRooted": true,
+      "aggregateOnly": false,
+      "custody": false,
+      "evidenceObservedAt": "2026-11-29T12:00:00Z",
+      "maxEvidenceAgeSeconds": 604800,
+      "evidence": {
+        "api": "evidenced",
+        "implementation": "evidenced",
+        "integration": "evidenced",
+        "independentReview": "evidenced",
+        "productionSupport": "evidenced",
+        "references": [
+          "https://github.com/Conxian/conxian-gateway/blob/main/docs/CAPABILITIES.md"
+        ]
+      }
+    },
+    {
+      "capabilityId": "gateway.route.observe",
+      "lifecycleState": "known",
+      "ownerRepository": "Conxian/conxian-gateway",
+      "operationClasses": [
+        "observe"
+      ],
+      "bitcoinRooted": true,
+      "aggregateOnly": false,
+      "custody": false,
+      "evidenceObservedAt": "2026-11-29T12:00:00Z",
+      "maxEvidenceAgeSeconds": 604800,
+      "evidence": {
+        "api": "not_evidenced",
+        "implementation": "not_evidenced",
+        "integration": "not_evidenced",
+        "independentReview": "not_evidenced",
+        "productionSupport": "not_evidenced",
+        "references": []
+      }
+    }
+  ]
+}

@@ -40,6 +40,38 @@
 
 ## Session Log
 
+### 2026-11-29 — Capability Contract, Knowledge-Base Integrity & Organization Alignment
+**Trigger**: User asked to work through issues, the knowledge base, organization-wide alignment, and platform capability upgrades.
+
+**What was done**:
+- Added the provider capability manifest contract (JSON Schema 2020-12, taxonomy lock, fail-closed validator, 22 tests with 10 rejection fixtures) and wired it into the lifecycle gate. Resolves the schema/validator/gate criteria of #1426 and #1450.
+- Reconciled `schemas/capabilities.json` from a "Platform–Orbit Capability Registry" into the Conxian Capability Registry with per-record dispositions: 9 historical, 2 unavailable, 5 known, 0 production-supported. Added `check:capabilities-catalog`.
+- Fixed organization model drift: removed `Conxian/Conxian` and `Conxian/conxian_ui` (both HTTP 404), marked `conxian.github.io` archived, added `conxian-tenant0-access` and `conxian-org-site`, and extended `verify_repository_references.py` to reconcile `organizationRepositories`.
+- Repaired the self-evolving knowledge base: structural validation with quarantine, supersession-based compaction, real route-file auth detection replacing `const hasAuthPattern = true`, honest test-file-ratio reporting replacing a fabricated coverage figure, and section resolution against this document. Added `check:knowledge-store`.
+- Audited all 14 organization repositories and recorded the findings in `docs/audits/2026-11-29-organization-alignment-audit.md`.
+
+**Key discoveries**:
+- The knowledge store's `avgConfidence` was `null` because one malformed entry (`type`/`confidenceScore` instead of `category`/`confidence`) made the sum `NaN`, which serialises to `null` and reads as "no data" rather than "corrupt data".
+- Repeated detection runs appended instead of superseding, so 20 stale duplicates asserted the same claims with different numbers. The store went from 28 entries to 7.
+- The pattern detector never inspected a route file; `hasAuthPattern` was hardcoded `true`. Real measurement: 29 of 43 route handlers call `validateAdminAuth`.
+- The reported "22.2% coverage" was a test-file/TS-file ratio. Actual ratio is 26.6% (58/218). No coverage instrumentation exists, so coverage must not be claimed.
+- Two repositories in the organization catalog do not exist, one archived repository was listed active, and two live repositories were missing. The verifier only checked `services[]`, so none of it could fail CI.
+- No repository consumes the 40 reusable workflows hosted in `conxian-business`; org CI is copy-pasted (`branch-promotion-policy.yml` in 10 repos).
+- Dependabot and secret-scanning state is **unknown, not clean**, for all 14 repositories: the token returns HTTP 403 for both APIs.
+
+**Files touched**: `platform/provider-capability-manifest.schema.json`, `platform/provider-taxonomy.lock.json`, `platform/provider-manifests/README.md`, `platform/services.catalog.json`, `platform/repository-references.json`, `schemas/capabilities.json`, `scripts/verify_provider_capabilities.py`, `scripts/verify_capabilities_catalog.py`, `scripts/verify_repository_references.py`, `scripts/verify_platform_economy.py`, `scripts/validate_provider_capabilities.test.ts`, `scripts/kb/knowledge-store.ts`, `scripts/kb/knowledge-store.test.ts`, `scripts/kb/detect-patterns.ts`, `scripts/kb/generate-updates.ts`, `scripts/kb/validate-store.ts`, `scripts/kb/compact-store.ts`, `scripts/ci/run-lifecycle-control-gates.sh`, `tests/fixtures/provider-capabilities/`, `docs/architecture/PROVIDER_CAPABILITY_MANIFEST_CONTRACT_2026.md`, `docs/audits/2026-11-29-organization-alignment-audit.md`, `openspec/changes/2026-11-29-platform-capability-and-kb-integrity/proposal.md`, `docs/GAPS.md`, `docs/README.md`, `package.json`, `AGENTS.md`
+
+**Gaps identified**:
+- Signature authentication and evidence verification are not implemented; the validator checks presence and shape only. Both are provider-owned.
+- No provider taxonomy version is pinned, so no manifest is accepted. This is the correct fail-closed state and must not be "fixed" by inventing a version.
+- Twelve organization-wide actions require owner permissions; all are listed in the alignment audit.
+- Docker/Compose runtime verification still requires a Docker-enabled runner.
+
+**Gotchas**:
+- `Object.values()` on a `Map` returns `[]`. Use `Array.from(map.values())`. This silently emptied the knowledge store on the first compaction attempt.
+- The platform economy scanner is a substring scan over `platform/**`. Contracts that *prohibit* a term (for example `"custody": {"const": false}`) must be allowlisted with justification; test fixtures belong under `tests/` because that path is ignored.
+- `engine-strict=true` and `.nvmrc` pin Node 26. Node 24 fails `pnpm install`.
+
 ### 2026-08-26 — Repository and Service Readiness Audit
 **Trigger**: User requested a full repository, services, workflow, and functionality review with remediation.
 

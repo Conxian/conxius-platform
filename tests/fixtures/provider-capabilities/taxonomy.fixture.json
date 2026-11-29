@@ -1,0 +1,32 @@
+{
+  "schemaVersion": "conxian.provider-taxonomy-lock.v1",
+  "purpose": "Fixture-only taxonomy used by provider capability contract tests. Not a live pin.",
+  "lastReviewed": "2026-11-29",
+  "authority": "Test fixture; carries no provider authority.",
+  "providers": {
+    "gateway": {
+      "repository": "Conxian/conxian-gateway",
+      "acceptedTaxonomyVersions": [
+        "gateway-taxonomy-1.0.0"
+      ]
+    },
+    "nexus": {
+      "repository": "Conxian/conxian-nexus",
+      "acceptedTaxonomyVersions": [
+        "nexus-taxonomy-1.0.0"
+      ]
+    },
+    "core": {
+      "repository": "Conxian/lib-conxian-core",
+      "acceptedTaxonomyVersions": [
+        "core-taxonomy-1.0.0"
+      ]
+    },
+    "sdk": {
+      "repository": "Conxian/conxius-enclave-sdk",
+      "acceptedTaxonomyVersions": [
+        "sdk-taxonomy-1.0.0"
+      ]
+    }
+  }
+}

@@ -45,6 +45,9 @@ run_check() {
 
 run_check "verify_service_catalog" python3 scripts/verify_service_catalog.py
 run_check "verify_managed_nexus_deployment" python3 scripts/verify_managed_nexus_deployment.py
+run_check "verify_provider_capabilities" python3 scripts/verify_provider_capabilities.py
+run_check "verify_capabilities_catalog" python3 scripts/verify_capabilities_catalog.py
+run_check "verify_repository_references" python3 scripts/verify_repository_references.py
 run_check "verify_lifecycle_control_gates" python3 scripts/verify_lifecycle_control_gates.py
 run_check "verify_bos_production_boundary" python3 scripts/verify_bos_production_boundary.py
 run_check "verify_submodule_integrity" python3 scripts/verify_submodule_integrity.py
@@ -52,6 +55,7 @@ run_check "verify_contamination_guard" python3 scripts/verify_contamination_guar
 run_check "verify_tracked_artifacts" python3 scripts/verify_tracked_artifacts.py
 run_check "verify_release_hygiene" python3 scripts/verify_release_hygiene.py
 run_check "verify_knowledge_retention" python3 scripts/verify_knowledge_retention.py
+run_check "verify_knowledge_store" node_modules/.bin/tsx scripts/kb/validate-store.ts
 run_check "verify_compose_env_templates" python3 scripts/verify_compose_env_templates.py
 run_check "verify_submodule_secret_filenames" python3 scripts/verify_submodule_secret_filenames.py
 run_check "verify_pr_bos_classification" python3 scripts/verify_pr_bos_classification.py

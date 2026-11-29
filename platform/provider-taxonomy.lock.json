@@ -1,0 +1,28 @@
+{
+  "schemaVersion": "conxian.provider-taxonomy-lock.v1",
+  "purpose": "Pinned taxonomy versions the platform will accept from each provider. A provider manifest whose taxonomyVersion is absent here fails closed, which surfaces cross-repository contract drift instead of silently rendering an unknown vocabulary.",
+  "lastReviewed": "2026-11-29",
+  "authority": "Cross-repository taxonomy pins require owner coordination with the owning provider repository; this file records what the platform currently accepts, not what a provider may build.",
+  "providers": {
+    "gateway": {
+      "repository": "Conxian/conxian-gateway",
+      "acceptedTaxonomyVersions": [],
+      "note": "No taxonomy version is pinned because the Gateway owner has not published one. Every gateway manifest fails closed until an owner-supplied version is added here."
+    },
+    "nexus": {
+      "repository": "Conxian/conxian-nexus",
+      "acceptedTaxonomyVersions": [],
+      "note": "No taxonomy version is pinned because the Nexus owner has not published one. Every nexus manifest fails closed until an owner-supplied version is added here."
+    },
+    "core": {
+      "repository": "Conxian/lib-conxian-core",
+      "acceptedTaxonomyVersions": [],
+      "note": "No taxonomy version is pinned because the Core owner has not published one."
+    },
+    "sdk": {
+      "repository": "Conxian/conxius-enclave-sdk",
+      "acceptedTaxonomyVersions": [],
+      "note": "No taxonomy version is pinned because the SDK owner has not published one."
+    }
+  }
+}

@@ -1,0 +1,8 @@
+name = "conxian-fdc3-connector"
+main = "worker.mjs"
+compatibility_date = "2026-11-28"
+workers_dev = true
+
+routes = [
+  { pattern = "app.conxian-labs.com/*", zone_name = "conxian-labs.com" }
+]

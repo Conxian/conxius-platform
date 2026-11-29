@@ -32,11 +32,11 @@
 
 ## Implementation Patterns
 
-- **Rust (Gateway)**: Use Actix-web for the API and `tokio` for background orchestration. Maintain modular module boundaries (Mesh, Nexus, Compliance).
+- **Rust (Gateway)**: Use Axum for the HTTP API and `tokio` for background orchestration (per `conxian-gateway`). Maintain modular module boundaries (Mesh, Nexus, Compliance).
 - **TypeScript (UI)**: Use the consolidated `coreApi.ts` for all Gateway interactions. Ensure strict type safety and no `any` types.
 - **Clarity (Contracts)**: Prioritize mathematical certainty and sBTC integration.
 - **Deployment and verification**: Orbit is archived compatibility material and is not an active platform dependency. Current deployment and verification must use versioned platform contracts and an explicitly owned execution surface; until replacement evidence exists, report the capability as unavailable rather than delegating implicitly.
-- **Rust toolchain**: 1.99.1 minimum (canonical pin: conxian-business/.github/LTS_VERSIONS.json).
+- **Rust toolchain**: 1.100.0 minimum (canonical pin: conxian-business/.github/LTS_VERSIONS.json).
 
 ## Session Log
 

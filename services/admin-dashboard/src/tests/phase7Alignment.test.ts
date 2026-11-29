@@ -1,29 +1,92 @@
 import { describe, it, expect, afterEach } from 'vitest';
-import { FDC3Resolver, CJCSJob } from '../lib/fdc3/resolver';
+import { FDC3Resolver, FDC3MappingError, CJCSJob } from '../lib/fdc3/resolver';
+import { assertFdc3AppDirectory, getFdc3AppDirectory } from '../lib/fdc3/appd';
 import { UsageValidator, UsageEvent } from '../lib/sidl/usageValidation';
 import { BitVMBridge, UnavailableBitVMVerifier } from '../lib/support/bitvm';
 import { Bip322Bridge } from '../lib/support/bip322';
 import { makeFloorRequest, makeVerifierRequest } from './fixtures/verifierFixtures';
 
-describe('Phase 7 Alignment: FDC3 Resolver', () => {
-  it('should map DEX_SWAP to fdc3.instrument', () => {
+describe('Phase 7 Alignment: FDC3 3.0 resolver', () => {
+  it('maps a swap pair to fdc3.instrumentList, not a fake single ticker', () => {
     const job: CJCSJob = { id: '1', type: 'DEX_SWAP', instrument: 'BTC/sBTC' };
     const context = FDC3Resolver.mapCJCSToFDC3(job);
-    expect(context.type).toBe('fdc3.instrument');
-    expect(context.name).toBe('BTC/sBTC');
+    expect(context.type).toBe('fdc3.instrumentList');
+    if (context.type !== 'fdc3.instrumentList') throw new Error('wrong context type');
+    expect(context.instruments.map((instrument) => instrument.id.ticker)).toEqual(['BTC', 'sBTC']);
   });
 
-  it('should map SETTLEMENT to fdc3.contact', () => {
-    const job: CJCSJob = { id: '2', type: 'SETTLEMENT', counterparty: 'ubi:btc:test' };
+  it('maps a single instrument to fdc3.instrument', () => {
+    const job: CJCSJob = { id: '1b', type: 'DEX_SWAP', instrument: 'BTC' };
+    const context = FDC3Resolver.mapCJCSToFDC3(job);
+    expect(context.type).toBe('fdc3.instrument');
+    if (context.type !== 'fdc3.instrument') throw new Error('wrong context type');
+    expect(context.id.ticker).toBe('BTC');
+  });
+
+  it('maps SETTLEMENT to fdc3.payment with ISO 20022 fields', () => {
+    const job: CJCSJob = {
+      id: '2',
+      type: 'SETTLEMENT',
+      amount: 150000,
+      currency: 'usd',
+      uetr: '123e4567-e89b-12d3-a456-426614174000',
+      debtor: { name: 'Acme Corp', account: 'GB33BUKB20201555555555' },
+      creditor: { name: 'Global Treasury Ltd', account: 'US33CHAS021000021' },
+    };
+    const context = FDC3Resolver.mapCJCSToFDC3(job);
+    expect(context.type).toBe('fdc3.payment');
+    if (context.type !== 'fdc3.payment') throw new Error('wrong context type');
+    expect(context.id.UETR).toBe('123e4567-e89b-12d3-a456-426614174000');
+    expect(context.currency).toBe('USD');
+    expect(context.debtor.account).toBe('GB33BUKB20201555555555');
+    expect(context.networkRouting?.messageType).toBe('pacs.008');
+  });
+
+  it('fails closed when a settlement lacks payment fields', () => {
+    const job: CJCSJob = { id: '3', type: 'SETTLEMENT', counterparty: 'ubi:btc:test' };
+    expect(() => FDC3Resolver.mapCJCSToFDC3(job)).toThrow(FDC3MappingError);
+  });
+
+  it('maps counterparties to fdc3.contact', () => {
+    const job: CJCSJob = { id: '4', type: 'COUNTERPARTY', counterparty: 'ubi:btc:test' };
     const context = FDC3Resolver.mapCJCSToFDC3(job);
     expect(context.type).toBe('fdc3.contact');
-    expect(context.id?.ubi).toBe('ubi:btc:test');
+    if (context.type !== 'fdc3.contact') throw new Error('wrong context type');
+    expect(context.id.ubi).toBe('ubi:btc:test');
   });
 
-  it('should resolve ViewInstrument intent', () => {
-    const context = { type: 'fdc3.instrument' };
-    const action = FDC3Resolver.resolveIntentToUSI('ViewInstrument', context);
-    expect(action).toBe('usi:monitor_liquidity');
+  it('resolves standard view and payment intents only', () => {
+    expect(FDC3Resolver.resolveIntentToUSI('ViewInstrument', { type: 'fdc3.instrument', id: { ticker: 'BTC' } })).toBe('usi:monitor_liquidity');
+    expect(FDC3Resolver.resolveIntentToUSI('ViewQuote', { type: 'fdc3.instrument', id: { ticker: 'BTC' } })).toBe('usi:quote');
+    expect(FDC3Resolver.resolveIntentToUSI('StartPayment', {
+      type: 'fdc3.payment',
+      id: { UETR: 'x' },
+      amount: 1,
+      currency: 'USD',
+      debtor: { account: 'a' },
+      creditor: { account: 'b' },
+    })).toBe('usi:initiate_settlement');
+    expect(FDC3Resolver.resolveIntentToUSI('ViewAsset', { type: 'fdc3.instrument', id: { ticker: 'BTC' } })).toBe('usi:unknown_action');
+  });
+
+  it('emits a valid FDC3 App Directory record', () => {
+    expect(() => assertFdc3AppDirectory()).not.toThrow();
+    const directory = getFdc3AppDirectory();
+    expect(directory.applications[0]?.appId).toBe('conxian.connector');
+    expect(directory.applications[0]?.version).toBe('0.2.0');
+    expect(directory.applications[0]?.interop.intents.listensFor.StartPayment?.contexts).toEqual(['fdc3.payment']);
+    expect(directory.applications[0]?.interop.intents.listensFor.StartPayment?.resultType).toBe('fdc3.transactionResult');
+    expect(directory.applications[0]?.interop.intents.listensFor.GetUser).toBeUndefined();
+    for (const intent of ['ViewChart', 'ViewNews', 'ViewResearch', 'ViewContact', 'ViewProfile']) {
+      expect(directory.applications[0]?.interop.intents.listensFor[intent]).toBeDefined();
+    }
+    expect(directory.applications[0]?.interop.intents.raises).toBeUndefined();
+    expect(directory.applications[0]?.interop.userChannels).toEqual({
+      listensFor: ['fdc3.instrument'],
+    });
+    expect(directory.applications[0]?.interop.appChannels?.[0]?.listensFor).toEqual([
+      'fdc3.instrument',
+    ]);
   });
 });
 

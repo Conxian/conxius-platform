@@ -6,7 +6,7 @@
 
 1. **OpenSpec First**: All changes must be preceded by an OpenSpec proposal or follow existing change artifacts in `openspec/changes/`.
 2. **Authority Coordination**: Active documents contain conflicting Protocol, Nexus, Gateway, and Platform authority claims. Do not choose a side during maintenance work; follow repository ownership boundaries and defer the cross-repository authority decision to issue #1167.
-3. **Bitcoin Native**: Always prioritize Bitcoin-anchored height (`burn-block-height`) and Nakamoto (Stacks 3.0/3.1) readiness.
+3. **Bitcoin Native**: Always prioritize Bitcoin-anchored height (`burn-block-height`) and Nakamoto readiness (Stacks 4.x; Epoch 4.1 hard fork, SIP-046).
 4. **Sovereign Design Alignment**: Adhere strictly to the **Sovereign Earthy** branding (Forest Green `#2E403B`, Nakamoto Gold `#D4A017`). Follow the **Stitch Pattern** for UI/UX reviews as codified in `DESIGN.md`.
 5. **Sentinel Security**: Follow zero-trust patterns. Never hardcode secrets. Use `provision-secrets.sh`.
 6. **Routing Only**: Conxian is a routing/infrastructure layer — we never touch user data or funds directly. We route payments, settlements, and messages between protocols. We do not hold custody, manage wallets, or execute trades.
@@ -32,11 +32,11 @@
 
 ## Implementation Patterns
 
-- **Rust (Gateway)**: Use Actix-web for the API and `tokio` for background orchestration. Maintain modular module boundaries (Mesh, Nexus, Compliance).
+- **Rust (Gateway)**: Use Axum for the HTTP API and `tokio` for background orchestration (per `conxian-gateway`). Maintain modular module boundaries (Mesh, Nexus, Compliance).
 - **TypeScript (UI)**: Use the consolidated `coreApi.ts` for all Gateway interactions. Ensure strict type safety and no `any` types.
 - **Clarity (Contracts)**: Prioritize mathematical certainty and sBTC integration.
 - **Deployment and verification**: Orbit is archived compatibility material and is not an active platform dependency. Current deployment and verification must use versioned platform contracts and an explicitly owned execution surface; until replacement evidence exists, report the capability as unavailable rather than delegating implicitly.
-- **Rust toolchain**: 1.99.1 minimum (canonical pin: conxian-business/.github/LTS_VERSIONS.json).
+- **Rust toolchain**: 1.100.0 minimum (canonical pin: conxian-business/.github/LTS_VERSIONS.json).
 
 ## Session Log
 

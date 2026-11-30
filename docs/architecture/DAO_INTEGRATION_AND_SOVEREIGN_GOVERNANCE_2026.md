@@ -113,11 +113,16 @@ against ecosystem marketing.
 
 - Off-chain, gasless voting with flexible voting strategies and seven voting types
   including weighted, approval, quadratic, ranked-choice and abstain.
-- Voting power is computed by off-chain strategy modules, which means a strategy can be
-  written to read balances from an external API instead of an EVM contract.
+- Voting power is computed by off-chain strategy modules. The documented `api` strategy
+  "retrieves voting power from an external offchain API", alongside 400+ stock strategies
+  and custom ones. **This is the unlock**: a Conxian space can take voting power from a
+  Stacks balance served over HTTP, with no EVM token and no custom chain integration. Up
+  to 4 strategies combine by default (12 on a paid space).
 - The built-in network list is EVM, and adding a network is an EVM-only paid plan. There
-  is **no native Stacks or Bitcoin network**, so a Conxian space needs a custom strategy
-  rather than a stock one.
+  is **no native Stacks or Bitcoin network**, so the `api` strategy is the path rather
+  than a stock one.
+- Creating a space requires an ENS domain and an Ethereum Mainnet account (stated in the
+  Safe integration guide). A one-off admin cost, not a runtime dependency.
 - **Snapshot X** is the fully on-chain variant (EVM and Starknet) with pluggable
   execution strategies. Two are relevant: `SimpleQuorum` (for > against and total >
   quorum) and `OptimisticQuorum` — optimistic governance as a first-class primitive.
@@ -141,7 +146,7 @@ vote binds nothing.
 
 | Option | Verified state | Fit |
 | --- | --- | --- |
-| **Clarity modular DAO** (`MarvinJanssen/executor-dao`) | "A modular DAO written in Clarity for the Stacks blockchain", structured as a small executor plus `extensions/`, `proposals/` and `traits/`. 52 stars, last push 2022-07-11. | The best existing shape for a Bitcoin-anchored DAO: minimal executor, capability-style extensions, proposal contracts as traits. **Dormant, unaudited, no maintainer** — use as a reference architecture to reimplement, not as a dependency. |
+| **Clarity modular DAO** (`MarvinJanssen/executor-dao`) | "A modular DAO written in Clarity for the Stacks blockchain", structured as a small executor plus `extensions/`, `proposals/` and `traits/`. 52 stars, last push 2022-07-11. | The best existing shape for a Bitcoin-anchored DAO: minimal executor, capability-style extensions, proposal contracts as traits. **Dormant, unaudited, no maintainer.** Not a dependency, and not a reimplementation target — writing a Clarity DAO is exactly the in-house build this programme declines to fund (§5.1.1). There is no maintained alternative either: a GitHub search on 2026-11-30 for Clarity multisig contracts returns only 0-star repositories, none audited. |
 | **SIP process** (Stacks Improvement Proposals) | Off-chain, forum-and-review based protocol governance with on-chain activation by miners and stackers. | The correct precedent for *protocol* changes. Not a product surface. |
 | **Quadratic voting in Clarity** (community repo, 2025-12) | Small community implementation of QV for Stacks DAOs. | Mechanism available if a client wants it; not production evidence. |
 | **StackerDAOs** | The project site no longer resolves. | **Defunct.** Do not cite or plan against it. |
@@ -220,6 +225,37 @@ Modularisation here means four concrete things:
 Explicitly rejected: a platform-side "governance hub" that normalises every vendor into
 one policy engine (that is DAO policy by another name), any default vendor, and any
 embedded vendor SDK.
+
+### 5.1.1 Buy the primitives, build only the adapter
+
+The governing rule is: **do not build what the market already does better.** Conxian's
+value is the routing, evidence and lifecycle layer, not quorum maths, voting strategies,
+proposal UIs, dispute courts or multisig execution. Every layer below has a market leader
+that should be adopted as a product, not reimplemented.
+
+| Layer | Best in industry (verified) | Conxian builds |
+| --- | --- | --- |
+| Signal / voting UX | **Snapshot** — 400+ strategies, the `api` strategy for Stacks-side power, weighted/quadratic/ranked-choice, delegation, aliases, Hub API, webhooks, MCP server | An HTTP read adapter. No voting UI. |
+| Tally / results | Snapshot Hub GraphQL, or the provider's own read API | A display adapter that stamps provider identity, height and freshness. |
+| Execution (EVM) | **Safe** modules and guards, or **OpenZeppelin Governor** | Nothing. The client's treasury executes. |
+| Execution (Stacks) | **No market leader.** `executor-dao` is dormant since 2022; every Clarity multisig found is a 0-star repo | Nothing — and no Clarity DAO is written. Phase 1–3 ship signal only; a client that needs on-chain Stacks execution supplies its own contract and we display the receipt. |
+| Dispute | **Kleros** (EVM arbitration) | A read adapter for claim outcomes. |
+| Private voting | **MACI** (EVM, receipt-free, anti-collusion) | Nothing. Optional provider, later phase. |
+| Roles | **Hats Protocol** model | Nothing on-chain; roles stay in the operator registry. |
+
+Two consequences follow, and they cut against the instinct to "just use the best tool":
+
+1. **The Stacks execution gap is real and should be left open, not closed by us.** There
+   is no best-in-industry Clarity DAO to adopt. The alternatives are to write one
+   (rejected: unaudited, unmaintained ecosystem, high cost, no differentiation) or to run
+   governance as signal and let the client own execution with whatever it already trusts.
+   Signal-only is the honest phase-1 answer.
+2. **Adopting a vendor does not mean embedding it.** The adapter talks HTTP/JSON to the
+   provider. A vendor SDK inside `services/admin-dashboard` would re-couple the platform
+   to that vendor's release cadence and make its incident ours.
+
+The line to hold: the platform may depend on a vendor's *service*; it must not depend on
+a vendor's *library*, and it must never inherit a vendor's defaults as its own policy.
 
 ### 5.2 Capability taxonomy to declare
 
@@ -348,7 +384,7 @@ mirroring `validate_neutral_m2m_intent.test.ts`. Votes are signed by the actor's
 stamped with a burn-block height, and idempotent. Gate: replayed nonce and expired
 `expiresAt` are both rejected. Still unavailable: binding a vote to execution.
 
-**Phase 3 — provider execution.** A client-owned Clarity treasury (or Safe module)
+**Phase 3 — provider execution.** A client-owned Safe module (adopted, not written here)
 executes. The platform displays the provider receipt. Gate: the platform holds no key
 and no treasury route exists in `platform/**`. Still unavailable: cross-provider
 governance portability.
@@ -435,6 +471,12 @@ single most valuable change is not adopting a DAO — it is retiring the hardcod
 the platform is forbidden to hold.
 
 ## 11. Implementation status (2026-11-30)
+
+**Amendment (2026-11-30, after owner review):** the earlier reading of §4.3 — reimplement
+the `executor-dao` shape in Clarity — is withdrawn. See §5.1.1: adopt the market leader at
+every layer, build only the adapter, and leave Stacks on-chain execution as a client-owned
+provider gap rather than an in-house build. Nothing in the landed implementation changes;
+what changes is that no Clarity DAO is now on the roadmap.
 
 Phases 0 and 2 are landed. Phase 1 (live adapters) is not, because it needs a provider
 to point at.

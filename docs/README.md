@@ -12,6 +12,7 @@ This index routes readers through the four-tier model defined by the [Informatio
 - [Organization PaaS Blueprint](./architecture/ORGANIZATION_PAAS_BLUEPRINT_2026.md) — platform role, contracts, and delivery roadmap
 - [Upgrade Alignment Contract](./architecture/UPGRADE_ALIGNMENT_CONTRACT_2026.md) — versioning, capabilities, evidence, and neutral M2M boundaries
 - [Provider Capability Manifest Contract](./architecture/PROVIDER_CAPABILITY_MANIFEST_CONTRACT_2026.md) — lifecycle states, fail-closed ingestion, and catalog reconciliation
+- [Capability Lifecycle Display](./architecture/CAPABILITY_LIFECYCLE_DISPLAY_2026.md) — how the four lifecycle states are resolved, rendered, and refused
 - [Client Onboarding & Unified Installer Spec](./architecture/CLIENT_ONBOARDING_AND_UNIFIED_INSTALLER_SPEC_2026.md) — client purchase, installation journey, inputs, and inter-service connectivity harness
 - [Platform Economy Policy](./architecture/PLATFORM_ECONOMY_POLICY_2026.md) — non-custodial, economically neutral platform rules
 - [Organization Service Capability Review](./audits/2026-08-26-organization-service-capability-review.md) — repository roles, capability ownership, and evidence requirements

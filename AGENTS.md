@@ -40,6 +40,57 @@
 
 ## Session Log
 
+### 2026-11-30 — Capability Lifecycle Display (G-77, G-78)
+**Trigger**: #1426 and #1450 require the control plane to display `known` vs `configured`
+vs `healthy` vs `production-supported` separately.
+
+**What was done**:
+- Added `lib/capability-disposition.ts`: resolves a claim to exactly one lifecycle state,
+  records a named reason for every downgrade. `production-supported` needs all five
+  evidence dimensions, a reference, and a fresh timestamp. Repeated rows for one
+  capability collapse into one disposition and a duplicate can never upgrade a claim.
+- Added `lib/capability-registry.ts`: maps `schemas/capabilities.json` to claims and
+  fails closed when the registry cannot be read (reports unavailable, never empty).
+- Added `/capabilities` route rendering the states separately, plus the nav entry.
+- Declared `bitcoinRooted` per registry disposition and `registryStatus.scope`;
+  `verify_capabilities_catalog.py` now enforces the boundary.
+- Added `capabilityRelationships` (capabilities + upgrade/rollback gates) to every local
+  service; `verify_service_catalog.py` requires it and fails on unresolvable references.
+- 38 new tests (26 disposition, 12 registry); 544 total pass.
+
+**Key discoveries**:
+- The platform had **no** representation of the four states. `live-provider-status.ts`
+  reports liveness, which is a connectivity fact, not a capability fact, and no page
+  read `schemas/capabilities.json` at all.
+- Rendered state: 16 capabilities, **0 production-supported**, 14 Bitcoin-rooted,
+  2 universal-chain; Known 5, Unavailable 2, Historical 9. Zero production support is
+  correct while no provider taxonomy version is pinned.
+- `docs/architecture/ORBIT_CLI_CONTRACT.md` already carried a #1450 reconciliation
+  banner (2026-11-12); it is not a live drift.
+
+**Files touched**: `services/admin-dashboard/src/lib/capability-disposition.ts`,
+`services/admin-dashboard/src/lib/capability-registry.ts`,
+`services/admin-dashboard/src/app/capabilities/page.tsx`,
+`services/admin-dashboard/src/app/layout.tsx`,
+`services/admin-dashboard/src/tests/capabilityDisposition.test.ts`,
+`services/admin-dashboard/src/tests/capabilityRegistry.test.ts`,
+`schemas/capabilities.json`, `platform/services.catalog.json`,
+`scripts/verify_capabilities_catalog.py`, `scripts/verify_service_catalog.py`,
+`docs/architecture/CAPABILITY_LIFECYCLE_DISPLAY_2026.md`,
+`openspec/changes/2026-11-30-capability-lifecycle-display/`, `docs/GAPS.md`,
+`docs/README.md`, `AGENTS.md`
+
+**Gaps identified**:
+- Signature authentication, evidence-reference verification, and a pinned provider
+  taxonomy remain owner-side prerequisites.
+
+**Gotchas**:
+- A `capabilityRelationships` reference must use the UI namespace form
+  (`platform.monitor-control`), not a bare registry id; the verifier rejects bare ids.
+- The admin-dashboard `start` script binds to `$HOSTNAME`, not loopback, so curl
+  `http://127.0.0.1:PORT` fails with exit 7. Use `http://$(hostname):PORT`.
+
+
 ### 2026-11-29 — Capability Contract, Knowledge-Base Integrity & Organization Alignment
 **Trigger**: User asked to work through issues, the knowledge base, organization-wide alignment, and platform capability upgrades.
 

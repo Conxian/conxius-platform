@@ -28,6 +28,13 @@
       "repository": "Conxian/conxius-platform",
       "acceptedTaxonomyVersions": [],
       "note": "Governance is a provider class, not a platform authority. No taxonomy version is pinned because no governance provider has published one, so every governance manifest fails closed. Proposal execution and asset control remain provider-owned."
+    },
+    "platform": {
+      "repository": "Conxian/conxius-platform",
+      "acceptedTaxonomyVersions": [
+        "conxian-platform-2026.11"
+      ],
+      "note": "The platform is the provider for its own operational capabilities (deployment orchestration, monitoring, verification). This version is self-owned and self-published; it can never attest value-bearing capability, which requires an independent reviewer."
     }
   }
 }

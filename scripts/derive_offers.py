@@ -29,6 +29,11 @@ EVIDENCE_ORDER = [
 ]
 
 DELIVERY_MODES = {"managed", "self-hosted", "client-owned"}
+TIER_STATES = {
+    "supported": {"production-supported"},
+    "operational": {"healthy", "production-supported"},
+}
+DEFAULT_TIER = "supported"
 
 
 def evidence_rank(evidence: str) -> int:
@@ -44,18 +49,24 @@ def parse_timestamp(value: str) -> datetime:
     return parsed if parsed.tzinfo else parsed.replace(tzinfo=timezone.utc)
 
 
-def evaluate_capability(capability: dict, minimum_evidence: str, now: datetime) -> list[dict]:
-    """Return the reasons this capability cannot support an offer. Empty means it can."""
+def evaluate_capability(
+    capability: dict, minimum_evidence: str, now: datetime, tier: str = DEFAULT_TIER
+) -> list[dict]:
+    """Return the reasons this capability cannot support an offer tier. Empty means it can."""
     disposition = capability.get("disposition") or {}
+    state = disposition.get("lifecycleState")
     reasons: list[dict] = []
 
     def block(reason: str, detail: str) -> None:
         reasons.append({"reason": reason, "detail": detail})
 
-    if disposition.get("productionSupported") is not True:
-        block("not-production-supported", f"lifecycleState={disposition.get('lifecycleState')!r}")
-    elif disposition.get("lifecycleState") != "production-supported":
-        block("state-contradicts-support", f"lifecycleState={disposition.get('lifecycleState')!r}")
+    if disposition.get("productionSupported") is True and state != "production-supported":
+        block("state-contradicts-support", f"lifecycleState={state!r}")
+    elif state not in TIER_STATES[tier]:
+        block(
+            "not-production-supported" if tier == "supported" else "not-operational",
+            f"lifecycleState={state!r} is below the {tier!r} tier",
+        )
 
     if not disposition.get("evidenceRefs"):
         block("no-evidence-reference", "evidenceRefs is empty")
@@ -83,13 +94,15 @@ def evaluate_capability(capability: dict, minimum_evidence: str, now: datetime) 
 
 
 def derive_offer(offer: dict, capabilities: dict[str, dict], minimum_evidence: str, now: datetime) -> dict:
+    tier = offer.get("tier", DEFAULT_TIER)
+    minimum = offer.get("minimumEvidenceClass", minimum_evidence)
     blocking: list[dict] = []
     for identifier in offer.get("requiresCapabilities", []):
         capability = capabilities.get(identifier)
         if capability is None:
             blocking.append({"capabilityId": identifier, "reason": "capability-missing", "detail": "not in the registry"})
             continue
-        for reason in evaluate_capability(capability, minimum_evidence, now):
+        for reason in evaluate_capability(capability, minimum, now, tier):
             blocking.append({"capabilityId": identifier, **reason})
 
     required = len(offer.get("requiresCapabilities", []))
@@ -98,6 +111,7 @@ def derive_offer(offer: dict, capabilities: dict[str, dict], minimum_evidence: s
         "id": offer.get("id"),
         "name": offer.get("name"),
         "deliveryMode": offer.get("deliveryMode"),
+        "tier": tier,
         "customerFacing": bool(offer.get("customerFacing")),
         "availability": "unavailable" if blocking else "available",
         "requiredCapabilities": required,

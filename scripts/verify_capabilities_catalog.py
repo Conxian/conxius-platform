@@ -20,7 +20,10 @@ SERVICE_CATALOG = ROOT / "platform/services.catalog.json"
 LIFECYCLE_STATES = {"known", "configured", "healthy", "production-supported", "unavailable", "historical"}
 REQUIRED_CAPABILITY = {"id", "name", "owner", "description", "sideEffectClass", "authentication", "retryability", "disposition"}
 REQUIRED_DISPOSITION = {"lifecycleState", "ownerRepository", "productionSupported", "evidence", "evidenceRefs", "bitcoinRooted", "note"}
-DISPOSITION_KEYS = REQUIRED_DISPOSITION
+OPTIONAL_DISPOSITION = {"evidenceObservedAt", "maxEvidenceAgeSeconds"}
+DISPOSITION_KEYS = REQUIRED_DISPOSITION | OPTIONAL_DISPOSITION
+EVIDENCE_CLASSES = {"none", "declaration-only", "code-presence", "provider-manifest", "independent-review"}
+FRESH_CLASSES = {"provider-manifest", "independent-review"}
 
 
 def fail(message: str) -> None:
@@ -103,8 +106,26 @@ def main() -> int:
         if state in {"historical", "unavailable"} and is_supported:
             fail(f"{identifier} is {state} but claims productionSupported")
 
-        if disposition["evidence"] not in {"none", "declaration-only", "code-presence", "provider-manifest", "independent-review"}:
+        if disposition["evidence"] not in EVIDENCE_CLASSES:
             fail(f"{identifier} has an unknown evidence class {disposition['evidence']!r}")
+
+        # A class that implies a provider observation is worthless without the
+        # observation time and its bound, so demand both rather than trusting prose.
+        if disposition["evidence"] in FRESH_CLASSES:
+            observed = disposition.get("evidenceObservedAt")
+            bound = disposition.get("maxEvidenceAgeSeconds")
+            if not isinstance(observed, str) or not observed:
+                fail(f"{identifier} claims {disposition['evidence']} evidence without evidenceObservedAt")
+            if not isinstance(bound, int) or isinstance(bound, bool) or bound <= 0:
+                fail(f"{identifier} claims {disposition['evidence']} evidence without a positive maxEvidenceAgeSeconds")
+            try:
+                from datetime import datetime as _dt
+
+                parsed = _dt.fromisoformat(observed.replace("Z", "+00:00"))
+            except ValueError:
+                fail(f"{identifier} evidenceObservedAt is not ISO 8601: {observed!r}")
+            if parsed.tzinfo is None:
+                fail(f"{identifier} evidenceObservedAt must carry a UTC offset")
 
         if not isinstance(disposition["bitcoinRooted"], bool):
             fail(f"{identifier} disposition.bitcoinRooted must be a boolean")

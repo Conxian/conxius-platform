@@ -21,14 +21,6 @@ _CITREA_CHAIN_IDS: dict[NetworkMode, int] = {
     NetworkMode.DEVNET: 2951,
 }
 
-_CITREA_DEFAULTS: dict[str, int | str] = {
-    "getOperatorCount": 15,
-    "getTotalLockedBTC": 0,
-    "getPendingDepositCount": 0,
-    "getPendingWithdrawalCount": 0,
-    "getLastVerifiedProof": "",
-}
-
 
 class CitreaAdapter(_EVMAdapterBase):
     """Adapter for the Citrea Type-2 zkEVM rollup.
@@ -47,12 +39,3 @@ class CitreaAdapter(_EVMAdapterBase):
     rollup_type = RollupType.CITREA
     bridge_name = "Clementine"
     _CHAIN_IDS = _CITREA_CHAIN_IDS
-
-    async def _call(self, method: str) -> int | str:
-        """Simulate a bridge-contract ``eth_call``.
-
-        In production this would target the Clementine bridge address with
-        the correct ABI-encoded selector.  Returns sensible defaults so the
-        adapter is immediately usable against Citrea testnet.
-        """
-        return _CITREA_DEFAULTS.get(method, 0)

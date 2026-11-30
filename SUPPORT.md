@@ -15,25 +15,31 @@ This document outlines the support expectations, repository taxonomy, release su
 
 For broader repository boundaries across the Conxian ecosystem, refer to [Repository Taxonomy](./docs/REPOSITORY_TAXONOMY.md).
 
+## Public Support Standard
+
+Public repositories are provided **AS-IS** under their repository licence. There is **no guaranteed response or resolution SLA** for public issues, discussions, or pull requests.
+
+Maintainer targets below are non-binding and depend on capacity. Commercial commitments exist only under a signed B2B agreement.
+
 ## Support Tiers
 
 ### 1. Community Support (Public)
 For general technical questions, feature requests, or public bug reports:
 - **Channel**: [GitHub Issues](https://github.com/Conxian/conxius-platform/issues)
 - **Scope**: Platform orchestration, CI workflows, workspace service integrations, and environment setup.
-- **SLA**: Addressed by maintainers on a best-effort basis.
+- **Response target**: Best-effort; no guaranteed response or resolution time.
 
 ### 2. Institutional & Operator Support
 For Conxian Labs partners, node operators, and institutional users:
 - **Channel**: [support@conxian-labs.com](mailto:support@conxian-labs.com)
 - **Scope**: Managed environment deployment, operator runbooks, M2M key rotation, and control-plane setup.
-- **SLA**: Acknowledged within 2 business days.
+- **Response target**: Acknowledged within 5 business days for contracted operators. Public users have no guaranteed response time.
 
 ### 3. Security Support
 For reporting vulnerabilities, secret exposure, or sensitive security concerns:
 - **Channel**: GitHub Private Vulnerability Reporting or [security@conxian-labs.com](mailto:security@conxian-labs.com)
 - **Policy**: See [SECURITY.md](SECURITY.md) for vulnerability submission guidelines and response procedures.
-- **SLA**: Immediate triage and coordinated private remediation.
+- **Response target**: Acknowledge within 3 business days; triage within 10 business days. Remediation is coordinated privately on a best-effort basis.
 
 ## Release Support Lifecycle & Versioning
 

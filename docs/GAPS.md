@@ -177,3 +177,76 @@ The mappings below are retained for provenance only. They do not imply that prot
 | **G-71** | Autonomous Cross-Repository Knowledge Store & OpenSpec Alignment Diagnostic Engine | [REPOSITORY_TAXONOMY.md](./REPOSITORY_TAXONOMY.md) | 🟢 **Implemented & Unit Verified**. Autonomous gap register classification evaluation, OpenSpec change cross-validation, and alignment report generator in `services/admin-dashboard/src/lib/support/kbSentinel.ts`, verified by `kbSentinel.test.ts`. |
 
 - **G-72 (Turnkey Enterprise Infrastructure & Quantitative Economics Alignment)**: 🟢 **Implemented & Spec Verified**. Complete ecosystem upgrade analysis, 30 bps quantitative fee model, BitVM2/3 challenge cost reduction (<0 target), and turnkey enterprise orchestration framework across Gateway, Nexus, Market, and Enclave surfaces.
+---
+
+## 7. Capability Contract and Knowledge-Base Integrity (2026-11-29)
+
+Addresses the schema, validator, lifecycle-gate, and catalog-reconciliation
+acceptance criteria of [#1426](https://github.com/Conxian/conxius-platform/issues/1426)
+and [#1450](https://github.com/Conxian/conxius-platform/issues/1450). See
+[Provider Capability Manifest Contract](./architecture/PROVIDER_CAPABILITY_MANIFEST_CONTRACT_2026.md)
+and the [Organization-Wide Alignment Audit](./audits/2026-11-29-organization-alignment-audit.md).
+
+- **G-73 (Provider Capability Manifest Contract)**: 🟢 **Implemented and gated**.
+  JSON Schema 2020-12 contract, taxonomy lock, fail-closed validator, 22 tests
+  including 10 rejection fixtures, and lifecycle-gate wiring. Four lifecycle
+  states (`known`, `configured`, `healthy`, `production-supported`) with evidence
+  required before any production claim. No provider taxonomy is pinned, so every
+  manifest is rejected and the platform reports zero production-supported
+  capabilities — the correct fail-closed result.
+  **Still unavailable:** signature authentication, evidence verification, and
+  independent acceptance. All three are provider-owned.
+
+- **G-74 (Static Capability Registry Reconciliation)**: 🟢 **Implemented and
+  gated**. `schemas/capabilities.json` is now the Conxian Capability Registry with
+  a per-record `disposition` (lifecycle state, owner, evidence class, references,
+  note). Nine Orbit records are `historical`, two market records `unavailable`,
+  five platform records `known`, zero production-supported.
+  `check:capabilities-catalog` enforces the invariants.
+
+- **G-75 (Knowledge-Base Integrity)**: 🟢 **Implemented and gated**. Structural
+  validation with quarantine, supersession-based compaction, real route-file
+  auth detection, and honest test-file-ratio reporting replacing a fabricated
+  coverage figure. Store reduced from 28 entries to 7 with no duplicates;
+  `avgConfidence` corrected from `null` (NaN) to `0.933`. 16 tests.
+  **Still unavailable:** measured line/branch coverage. The repository collects
+  no coverage instrumentation, so the test-file ratio must not be read as
+  coverage.
+
+- **G-76 (Organization Repository Model Reconciliation)**: 🟢 **Implemented and
+  gated**. Removed two nonexistent repositories, marked `conxian.github.io`
+  archived, added two missing live repositories, and extended
+  `verify_repository_references.py` to reconcile `organizationRepositories`
+  rather than only `services[]`.
+
+- **G-77 (Capability Lifecycle Display)**: 🟢 **Implemented and gated**. The four
+  lifecycle states (`known`, `configured`, `healthy`, `production-supported`) now have
+  a representation, a fail-closed resolver, and a rendered page at `/capabilities`.
+  Previously the only provider surface reported liveness, which is a connectivity fact,
+  not a capability fact, and no page read `schemas/capabilities.json` at all.
+  `production-supported` requires all five evidence dimensions, at least one reference,
+  and a fresh timestamp; every downgrade records a named reason. Repeated rows for one
+  capability collapse into a single disposition, and a duplicate can never upgrade a
+  claim. Measured state: 16 capabilities, **0 production-supported**, 14 Bitcoin-rooted,
+  2 universal-chain. 38 tests.
+  **Still unavailable:** signature authentication, evidence-reference verification, and
+  a pinned provider taxonomy. With no pinned taxonomy every manifest fails closed, so
+  zero production support is the correct result rather than a defect.
+
+- **G-78 (Service Capability Relationships and Change Gates)**: 🟢 **Implemented and
+  gated**. Each local service now declares the capabilities it implements plus upgrade
+  and rollback gates. `verify_service_catalog.py` requires the block, requires non-empty
+  gate lists, and fails if a referenced capability does not resolve to a registry
+  record. A relationship is a declaration of intent and never promotes a capability.
+
+### Organization-wide items that remain owner-coordinated
+
+The alignment audit records 12 actions requiring permissions or decisions this
+repository does not hold. The most consequential:
+
+- Dependabot and secret-scanning state is **unknown, not clean**, for all 14
+  repositories: the audit token returns HTTP 403 for both APIs.
+- `conxian-tenant0-access` has no rulesets, no branch protection, and no `AGENTS.md`.
+- `conxius-enclave-sdk`'s `main` ruleset lacks the `pull_request` rule.
+- No repository consumes the 40 reusable workflows hosted in `conxian-business`.
+- Rust edition is `2021` in four repositories while canonical prescribes `2024`.

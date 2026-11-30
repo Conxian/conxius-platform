@@ -22,6 +22,10 @@ ALLOWLIST = {
     ROOT / "platform" / "platform.manifest.json",
     ROOT / "platform" / "services.catalog.json",
     ROOT / "platform" / "wallet-capability-sdk.contract.json",
+    # These contracts declare custody as a prohibited constant
+    # ("custody": {"const": false}). verify_provider_capabilities.py enforces the
+    # prohibition, so the token appears only as a guard, never as a claim.
+    ROOT / "platform" / "provider-capability-manifest.schema.json",
 }
 IGNORED_DIRS = {"__tests__", "tests", "docs", "openspec", ".next", "node_modules"}
 LEGACY_SURFACES = {

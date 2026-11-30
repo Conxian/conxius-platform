@@ -6,7 +6,7 @@
 
 1. **OpenSpec First**: All changes must be preceded by an OpenSpec proposal or follow existing change artifacts in `openspec/changes/`.
 2. **Authority Coordination**: Active documents contain conflicting Protocol, Nexus, Gateway, and Platform authority claims. Do not choose a side during maintenance work; follow repository ownership boundaries and defer the cross-repository authority decision to issue #1167.
-3. **Bitcoin Native**: Always prioritize Bitcoin-anchored height (`burn-block-height`) and Nakamoto (Stacks 3.0/3.1) readiness.
+3. **Bitcoin Native**: Always prioritize Bitcoin-anchored height (`burn-block-height`) and Nakamoto readiness (Stacks 4.x; Epoch 4.1 hard fork, SIP-046).
 4. **Sovereign Design Alignment**: Adhere strictly to the **Sovereign Earthy** branding (Forest Green `#2E403B`, Nakamoto Gold `#D4A017`). Follow the **Stitch Pattern** for UI/UX reviews as codified in `DESIGN.md`.
 5. **Sentinel Security**: Follow zero-trust patterns. Never hardcode secrets. Use `provision-secrets.sh`.
 6. **Routing Only**: Conxian is a routing/infrastructure layer — we never touch user data or funds directly. We route payments, settlements, and messages between protocols. We do not hold custody, manage wallets, or execute trades.
@@ -32,13 +32,96 @@
 
 ## Implementation Patterns
 
-- **Rust (Gateway)**: Use Actix-web for the API and `tokio` for background orchestration. Maintain modular module boundaries (Mesh, Nexus, Compliance).
+- **Rust (Gateway)**: Use Axum for the HTTP API and `tokio` for background orchestration (per `conxian-gateway`). Maintain modular module boundaries (Mesh, Nexus, Compliance).
 - **TypeScript (UI)**: Use the consolidated `coreApi.ts` for all Gateway interactions. Ensure strict type safety and no `any` types.
 - **Clarity (Contracts)**: Prioritize mathematical certainty and sBTC integration.
 - **Deployment and verification**: Orbit is archived compatibility material and is not an active platform dependency. Current deployment and verification must use versioned platform contracts and an explicitly owned execution surface; until replacement evidence exists, report the capability as unavailable rather than delegating implicitly.
-- **Rust toolchain**: 1.99.1 minimum (canonical pin: conxian-business/.github/LTS_VERSIONS.json).
+- **Rust toolchain**: 1.100.0 minimum (canonical pin: conxian-business/.github/LTS_VERSIONS.json).
 
 ## Session Log
+
+### 2026-11-30 — Capability Lifecycle Display (G-77, G-78)
+**Trigger**: #1426 and #1450 require the control plane to display `known` vs `configured`
+vs `healthy` vs `production-supported` separately.
+
+**What was done**:
+- Added `lib/capability-disposition.ts`: resolves a claim to exactly one lifecycle state,
+  records a named reason for every downgrade. `production-supported` needs all five
+  evidence dimensions, a reference, and a fresh timestamp. Repeated rows for one
+  capability collapse into one disposition and a duplicate can never upgrade a claim.
+- Added `lib/capability-registry.ts`: maps `schemas/capabilities.json` to claims and
+  fails closed when the registry cannot be read (reports unavailable, never empty).
+- Added `/capabilities` route rendering the states separately, plus the nav entry.
+- Declared `bitcoinRooted` per registry disposition and `registryStatus.scope`;
+  `verify_capabilities_catalog.py` now enforces the boundary.
+- Added `capabilityRelationships` (capabilities + upgrade/rollback gates) to every local
+  service; `verify_service_catalog.py` requires it and fails on unresolvable references.
+- 38 new tests (26 disposition, 12 registry); 544 total pass.
+
+**Key discoveries**:
+- The platform had **no** representation of the four states. `live-provider-status.ts`
+  reports liveness, which is a connectivity fact, not a capability fact, and no page
+  read `schemas/capabilities.json` at all.
+- Rendered state: 16 capabilities, **0 production-supported**, 14 Bitcoin-rooted,
+  2 universal-chain; Known 5, Unavailable 2, Historical 9. Zero production support is
+  correct while no provider taxonomy version is pinned.
+- `docs/architecture/ORBIT_CLI_CONTRACT.md` already carried a #1450 reconciliation
+  banner (2026-11-12); it is not a live drift.
+
+**Files touched**: `services/admin-dashboard/src/lib/capability-disposition.ts`,
+`services/admin-dashboard/src/lib/capability-registry.ts`,
+`services/admin-dashboard/src/app/capabilities/page.tsx`,
+`services/admin-dashboard/src/app/layout.tsx`,
+`services/admin-dashboard/src/tests/capabilityDisposition.test.ts`,
+`services/admin-dashboard/src/tests/capabilityRegistry.test.ts`,
+`schemas/capabilities.json`, `platform/services.catalog.json`,
+`scripts/verify_capabilities_catalog.py`, `scripts/verify_service_catalog.py`,
+`docs/architecture/CAPABILITY_LIFECYCLE_DISPLAY_2026.md`,
+`openspec/changes/2026-11-30-capability-lifecycle-display/`, `docs/GAPS.md`,
+`docs/README.md`, `AGENTS.md`
+
+**Gaps identified**:
+- Signature authentication, evidence-reference verification, and a pinned provider
+  taxonomy remain owner-side prerequisites.
+
+**Gotchas**:
+- A `capabilityRelationships` reference must use the UI namespace form
+  (`platform.monitor-control`), not a bare registry id; the verifier rejects bare ids.
+- The admin-dashboard `start` script binds to `$HOSTNAME`, not loopback, so curl
+  `http://127.0.0.1:PORT` fails with exit 7. Use `http://$(hostname):PORT`.
+
+
+### 2026-11-29 — Capability Contract, Knowledge-Base Integrity & Organization Alignment
+**Trigger**: User asked to work through issues, the knowledge base, organization-wide alignment, and platform capability upgrades.
+
+**What was done**:
+- Added the provider capability manifest contract (JSON Schema 2020-12, taxonomy lock, fail-closed validator, 22 tests with 10 rejection fixtures) and wired it into the lifecycle gate. Resolves the schema/validator/gate criteria of #1426 and #1450.
+- Reconciled `schemas/capabilities.json` from a "Platform–Orbit Capability Registry" into the Conxian Capability Registry with per-record dispositions: 9 historical, 2 unavailable, 5 known, 0 production-supported. Added `check:capabilities-catalog`.
+- Fixed organization model drift: removed `Conxian/Conxian` and `Conxian/conxian_ui` (both HTTP 404), marked `conxian.github.io` archived, added `conxian-tenant0-access` and `conxian-org-site`, and extended `verify_repository_references.py` to reconcile `organizationRepositories`.
+- Repaired the self-evolving knowledge base: structural validation with quarantine, supersession-based compaction, real route-file auth detection replacing `const hasAuthPattern = true`, honest test-file-ratio reporting replacing a fabricated coverage figure, and section resolution against this document. Added `check:knowledge-store`.
+- Audited all 14 organization repositories and recorded the findings in `docs/audits/2026-11-29-organization-alignment-audit.md`.
+
+**Key discoveries**:
+- The knowledge store's `avgConfidence` was `null` because one malformed entry (`type`/`confidenceScore` instead of `category`/`confidence`) made the sum `NaN`, which serialises to `null` and reads as "no data" rather than "corrupt data".
+- Repeated detection runs appended instead of superseding, so 20 stale duplicates asserted the same claims with different numbers. The store went from 28 entries to 7.
+- The pattern detector never inspected a route file; `hasAuthPattern` was hardcoded `true`. Real measurement: 29 of 43 route handlers call `validateAdminAuth`.
+- The reported "22.2% coverage" was a test-file/TS-file ratio. Actual ratio is 26.6% (58/218). No coverage instrumentation exists, so coverage must not be claimed.
+- Two repositories in the organization catalog do not exist, one archived repository was listed active, and two live repositories were missing. The verifier only checked `services[]`, so none of it could fail CI.
+- No repository consumes the 40 reusable workflows hosted in `conxian-business`; org CI is copy-pasted (`branch-promotion-policy.yml` in 10 repos).
+- Dependabot and secret-scanning state is **unknown, not clean**, for all 14 repositories: the token returns HTTP 403 for both APIs.
+
+**Files touched**: `platform/provider-capability-manifest.schema.json`, `platform/provider-taxonomy.lock.json`, `platform/provider-manifests/README.md`, `platform/services.catalog.json`, `platform/repository-references.json`, `schemas/capabilities.json`, `scripts/verify_provider_capabilities.py`, `scripts/verify_capabilities_catalog.py`, `scripts/verify_repository_references.py`, `scripts/verify_platform_economy.py`, `scripts/validate_provider_capabilities.test.ts`, `scripts/kb/knowledge-store.ts`, `scripts/kb/knowledge-store.test.ts`, `scripts/kb/detect-patterns.ts`, `scripts/kb/generate-updates.ts`, `scripts/kb/validate_store.py`, `scripts/kb/compact-store.ts`, `scripts/ci/run-lifecycle-control-gates.sh`, `tests/fixtures/provider-capabilities/`, `docs/architecture/PROVIDER_CAPABILITY_MANIFEST_CONTRACT_2026.md`, `docs/audits/2026-11-29-organization-alignment-audit.md`, `openspec/changes/2026-11-29-platform-capability-and-kb-integrity/proposal.md`, `docs/GAPS.md`, `docs/README.md`, `package.json`, `AGENTS.md`
+
+**Gaps identified**:
+- Signature authentication and evidence verification are not implemented; the validator checks presence and shape only. Both are provider-owned.
+- No provider taxonomy version is pinned, so no manifest is accepted. This is the correct fail-closed state and must not be "fixed" by inventing a version.
+- Twelve organization-wide actions require owner permissions; all are listed in the alignment audit.
+- Docker/Compose runtime verification still requires a Docker-enabled runner.
+
+**Gotchas**:
+- `Object.values()` on a `Map` returns `[]`. Use `Array.from(map.values())`. This silently emptied the knowledge store on the first compaction attempt.
+- The platform economy scanner is a substring scan over `platform/**`. Contracts that *prohibit* a term (for example `"custody": {"const": false}`) must be allowlisted with justification; test fixtures belong under `tests/` because that path is ignored.
+- `engine-strict=true` and `.nvmrc` pin Node 26. Node 24 fails `pnpm install`.
 
 ### 2026-08-26 — Repository and Service Readiness Audit
 **Trigger**: User requested a full repository, services, workflow, and functionality review with remediation.

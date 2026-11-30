@@ -497,6 +497,14 @@ to point at.
 | Provider slot registry | `platform/governance-provider-slots.json`, `scripts/verify_governance_provider_slots.py` | **Done, all slots vacant.** Bounded plurality at 3–5 slots. A non-vacant slot fails the build while no governance taxonomy version is pinned, so assignment is impossible by construction. |
 | Slot tests | `scripts/tests/test_governance_provider_slots.py`, `.github/workflows/governance-provider-slot-tests.yml` | **Done.** 24 tests covering the bound, vacant-slot contamination, unpinned assignment, conformance, selection evidence, duplicate providers, namespace escape, the happy path, and a drift guard asserting the verifier reads `acceptedTaxonomyVersions` — the key the provider capability gate reads. The workflow runs them because `pyproject.toml` scopes `testpaths` to `tests/`. |
 
+The boundary in §5.1 is now machine-enforced rather than documented. `verify_platform_economy.py`
+asserts that any offer naming execution or treasury capability stays `deliveryMode: client-owned` and
+`unavailable`, and that every capability in a provider manifest declares `custody: false` — a missing
+key fails, because absence is not a prohibition. Ten tests in `tests/test_platform_economy_scan.py`
+cover it, and the check now runs inside `scripts/ci/run-lifecycle-control-gates.sh`. Until this change
+it ran nowhere, which is why it had been failing on `dev` while the governance boundary was working
+correctly: a substring scan cannot distinguish a prohibition from a claim.
+
 Verification run on 2026-11-30:
 
 - `python3 scripts/verify_capabilities_catalog.py` — PASS (25 records, 0 production-supported).

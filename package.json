@@ -47,6 +47,8 @@
     "check:installer-core-sync": "node scripts/sync-installer-core.mjs --check",
     "check:compose-images": "python3 scripts/verify_compose_images.py",
     "check:offers": "python3 scripts/verify_offers_catalog.py",
+    "check:derived-offers": "python3 scripts/verify_derived_offers_artifact.py",
+    "offers:write": "python3 scripts/derive_offers.py --write",
     "derive:offers": "python3 scripts/derive_offers.py",
     "test:offers": "python3 -m unittest discover -s scripts/tests -p \"test_derive_offers.py\" -v"
   },

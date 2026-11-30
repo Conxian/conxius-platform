@@ -139,7 +139,26 @@ def derive(catalog: dict, registry: dict, now: datetime | None = None) -> dict:
     }
 
 
+ARTIFACT = ROOT / "platform/derived-offers.json"
+
+
 def main(argv: list[str]) -> int:
+    out = None
+    write = False
+    args = list(argv)
+    while args:
+        arg = args.pop(0)
+        if arg == "--write":
+            write = True
+        elif arg == "--out":
+            if not args:
+                print("derive-offers: --out needs a path", file=sys.stderr)
+                return 2
+            out = Path(args.pop(0))
+        else:
+            print(f"derive-offers: unknown argument {arg!r}", file=sys.stderr)
+            return 2
+
     try:
         catalog = json.loads(CATALOG.read_text())
         registry = json.loads(REGISTRY.read_text())
@@ -148,8 +167,12 @@ def main(argv: list[str]) -> int:
         return 2
 
     result = derive(catalog, registry)
-    json.dump(result, sys.stdout, indent=2)
-    sys.stdout.write("\n")
+    payload = json.dumps(result, indent=2) + "\n"
+    if write:
+        (out or ARTIFACT).write_text(payload)
+        print(f"derive-offers: wrote {out or ARTIFACT}", file=sys.stderr)
+        return 0
+    sys.stdout.write(payload)
     return 0
 
 

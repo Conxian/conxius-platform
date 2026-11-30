@@ -19,6 +19,7 @@ jobs:
   release:
     name: Create GitHub Release from tag
     runs-on: ubuntu-24.04
+    environment: release
 
     steps:
       - name: Validate SemVer tag format
@@ -58,6 +59,31 @@ jobs:
             echo "CHANGELOG.md is missing section for version [${version_no_prefix}]"
             false
           fi
+
+      - name: Verify tag matches version manifests
+        env:
+          VERSION: ${{ github.ref_name }}
+        run: |
+          python3 - "$VERSION" <<'PY'
+          import json
+          import sys
+          import tomllib
+          from pathlib import Path
+
+          tag = sys.argv[1]
+          expected = tag[1:] if tag.startswith("v") else tag
+          package_version = json.loads(Path("package.json").read_text())["version"]
+          python_version = tomllib.loads(Path("pyproject.toml").read_text())["project"]["version"]
+          mismatches = {
+              "package.json": package_version,
+              "pyproject.toml": python_version,
+          }
+          mismatches = {name: value for name, value in mismatches.items() if value != expected}
+          if mismatches:
+              print(f"::error::Tag {tag} does not match version manifests: {mismatches}")
+              raise SystemExit(1)
+          print(f"Tag {tag} matches package.json and pyproject.toml")
+          PY
 
       - name: Generate CycloneDX SBOM
         uses: anchore/sbom-action@66cbf4bc1f1c0d2edc94016e65bc221b6bb0ad6c # v0.24.3

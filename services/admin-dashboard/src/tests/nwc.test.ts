@@ -26,7 +26,7 @@ describe('NWCTransport (real nostr-tools, relay publish isolated)', () => {
     expect(eventId).toMatch(/^[0-9a-f]{64}$/);
     expect(publishSpy).toHaveBeenCalledOnce();
 
-    const [relays, event] = publishSpy.mock.calls[0] as [string[], { kind: number; id: string }];
+    const [relays, event] = publishSpy.mock.calls[0];
     expect(relays[0]).toBe('wss://relay.example');
     expect(event.kind).toBe(23194);
     expect(event.id).toBe(eventId);

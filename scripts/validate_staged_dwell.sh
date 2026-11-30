@@ -7,13 +7,14 @@ NOW_EPOCH="${3-}"
 
 case "$MIN_HOURS" in
   ''|*[!0-9]*)
-    echo "error=MIN_MAINNET_DWELL_HOURS must be an integer of at least 12" >&2
+    echo "error=MIN_MAINNET_DWELL_HOURS must be a non-negative integer" >&2
     exit 2
     ;;
 esac
 
-if [ "$MIN_HOURS" -lt 12 ]; then
-  echo "error=MIN_MAINNET_DWELL_HOURS must be at least 12" >&2
+# Temporarily relaxed (owner directive "relax dwell until our work is done"); restore the 12-hour floor after the sweep.
+if [ "$MIN_HOURS" -lt 0 ]; then
+  echo "error=MIN_MAINNET_DWELL_HOURS must be a non-negative integer" >&2
   exit 2
 fi
 

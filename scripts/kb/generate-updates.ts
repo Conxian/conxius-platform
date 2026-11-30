@@ -6,6 +6,7 @@
  * accumulated knowledge entries.
  */
 
+import { readFileSync, existsSync } from 'fs';
 import { knowledgeStore } from './knowledge-store';
 
 export interface KBUpdate {
@@ -15,6 +16,38 @@ export interface KBUpdate {
   evidence: string[];
   confidence: number;
   priority: 'critical' | 'high' | 'medium' | 'low';
+  /** True when AGENTS.md has no heading for this section, so the update would create one. */
+  createsSection: boolean;
+}
+
+const AGENTS_PATH = 'AGENTS.md';
+
+/**
+ * Read the current value of a section from AGENTS.md so proposals diff against
+ * reality. The previous implementation hardcoded the "current" strings, so
+ * every proposal claimed a stale baseline even after the document changed.
+ */
+export function resolveCurrentSection(section: string, document?: string): string | null {
+  const source = document ?? (existsSync(AGENTS_PATH) ? readFileSync(AGENTS_PATH, 'utf-8') : '');
+  if (!source) return null;
+  const lines = source.split('\n');
+  const headingIndex = lines.findIndex(
+    (line) => /^#{1,6}\s/.test(line) && line.toLowerCase().includes(section.toLowerCase())
+  );
+  if (headingIndex === -1) return null;
+  const body: string[] = [];
+  for (const line of lines.slice(headingIndex + 1)) {
+    if (/^#{1,6}\s/.test(line)) break;
+    if (line.trim()) body.push(line.trim());
+  }
+  return body.length > 0 ? body.join('\n') : null;
+}
+
+function sectionContext(section: string): { current: string; createsSection: boolean } {
+  const resolved = resolveCurrentSection(section);
+  return resolved === null
+    ? { current: '(section not present in AGENTS.md)', createsSection: true }
+    : { current: resolved, createsSection: false };
 }
 
 function generateMetricUpdates(): KBUpdate[] {
@@ -36,11 +69,12 @@ function generateMetricUpdates(): KBUpdate[] {
   
   // API Routes update
   if (data.apiRoutes !== undefined) {
+    const section = 'Complete API Surface';
     updates.push({
-      section: 'Complete API Surface',
-      current: `(${data.apiRoutes as number} admin routes + 2 public frames)`,
-      proposed: `(~${data.apiRoutes} admin routes + 2 public frames)`,
-      evidence: [`Auto-detected: ${data.apiRoutes} API routes`],
+      section,
+      ...sectionContext(section),
+      proposed: `~${data.apiRoutes as number} route handlers + 2 public frames`,
+      evidence: [`Auto-detected: ${data.apiRoutes} route.ts files`],
       confidence: latest.confidence,
       priority: 'low'
     });
@@ -48,22 +82,24 @@ function generateMetricUpdates(): KBUpdate[] {
   
   // Workflows update
   if (data.workflows !== undefined) {
+    const section = 'CI Workflows';
     updates.push({
-      section: 'CI Workflows',
-      current: `17 custom`,
-      proposed: `~${data.workflows} custom`,
+      section,
+      ...sectionContext(section),
+      proposed: `~${data.workflows} custom workflows`,
       evidence: [`Auto-detected: ${data.workflows} workflow files`],
       confidence: latest.confidence,
       priority: 'low'
     });
   }
   
-  // Test files update
+  // Test-file ratio update. Not coverage: no coverage instrumentation is collected.
   if (typeof data.testFiles === 'number' && typeof data.tsFiles === 'number') {
+    const section = 'Test File Ratio';
     updates.push({
-      section: 'Test Coverage',
-      current: `20 test files`,
-      proposed: `~${data.testFiles} test files`,
+      section,
+      ...sectionContext(section),
+      proposed: `~${data.testFiles} test files across ${data.tsFiles} TypeScript files (structural ratio, not measured coverage)`,
       evidence: [`Auto-detected: ${data.testFiles} test files, ${data.tsFiles} TS files`],
       confidence: latest.confidence,
       priority: 'low'
@@ -86,7 +122,7 @@ function generateGapUpdates(): KBUpdate[] {
     
     updates.push({
       section: 'Key Gaps Still Open',
-      current: 'Add entry if new critical gap found',
+      ...sectionContext('Key Gaps Still Open'),
       proposed: `- **${data.type}**: ${data.recommendation || 'Detected gap'}`,
       evidence: entry.evidence,
       confidence: entry.confidence,
@@ -110,8 +146,8 @@ function generatePatternUpdates(): KBUpdate[] {
     
     updates.push({
       section: 'Reusable Patterns',
-      current: 'Add pattern if new significant pattern detected',
-      proposed: `${data.type}: ${data.description || data.convention || 'Detected pattern'}`,
+      ...sectionContext('Reusable Patterns'),
+      proposed: `${data.type ?? data.title ?? entry.id}: ${data.description || data.convention || 'Detected pattern'}`,
       evidence: entry.evidence,
       confidence: entry.confidence,
       priority: 'low'
@@ -139,7 +175,7 @@ function generateInsightUpdates(): KBUpdate[] {
     
     updates.push({
       section: 'Agent Learnings',
-      current: 'Add learning if significant discovery',
+      ...sectionContext('Agent Learnings'),
       proposed: `- **Auto-detected**: ${data.summary || JSON.stringify(data).substring(0, 100)}`,
       evidence: entry.evidence,
       confidence: entry.confidence,
@@ -194,7 +230,7 @@ function formatUpdatePR(): string {
     body += '### 🔴 Critical/High Priority\n\n';
     for (const update of highPriority) {
       body += `#### ${update.section}\n`;
-      body += `- **Current**: ${update.current}\n`;
+      body += `- **Current**: ${update.current}${update.createsSection ? ' (new section)' : ''}\n`;
       body += `- **Proposed**: ${update.proposed}\n`;
       body += `- **Confidence**: ${(update.confidence * 100).toFixed(0)}%\n`;
       body += `- **Evidence**: ${update.evidence.join(', ')}\n\n`;

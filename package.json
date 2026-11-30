@@ -5,10 +5,10 @@
   "private": true,
   "scripts": {
     "lint": "pnpm -r --if-present run lint",
-    "test": "if command -v pytest >/dev/null 2>&1; then pnpm run test:python; fi && pnpm run test:agent-discovery && pnpm run test:agent-coordination && pnpm run test:protocol-revenue-observation && pnpm -r --if-present run test",
+    "test": "if command -v pytest >/dev/null 2>&1; then pnpm run test:python; fi && pnpm run test:agent-discovery && pnpm run test:agent-coordination && pnpm run test:protocol-revenue-observation && pnpm run test:knowledge-store && pnpm run test:provider-capabilities && pnpm -r --if-present run test",
     "test:python": "PYTHONPATH=src pytest",
     "build": "pnpm -r --if-present run build",
-    "typecheck": "pnpm run typecheck:agent-discovery && pnpm run typecheck:agent-coordination && pnpm run typecheck:protocol-revenue-observation && pnpm -r --if-present run typecheck",
+    "typecheck": "pnpm run typecheck:agent-discovery && pnpm run typecheck:agent-coordination && pnpm run typecheck:protocol-revenue-observation && pnpm run typecheck:knowledge-store && pnpm -r --if-present run typecheck",
     "agent-discovery": "tsx scripts/agent-discovery.ts",
     "test:agent-discovery": "tsx --test scripts/agent-discovery.test.ts",
     "test:org-readiness": "tsx --test scripts/verify_org_readiness.test.ts",
@@ -22,8 +22,11 @@
     "check:lifecycle-control": "bash scripts/ci/run-lifecycle-control-gates.sh",
     "check:service-catalog": "python3 scripts/verify_service_catalog.py",
     "check:managed-nexus-deployment": "python3 scripts/verify_managed_nexus_deployment.py",
+    "check:provider-capabilities": "python3 scripts/verify_provider_capabilities.py",
+    "test:provider-capabilities": "tsx --test scripts/validate_provider_capabilities.test.ts",
     "check:org-readiness": "python3 scripts/verify_org_readiness.py",
     "check:repository-references": "python3 scripts/verify_repository_references.py",
+    "check:capabilities-catalog": "python3 scripts/verify_capabilities_catalog.py",
     "test:neutral-m2m-intent": "tsx --test scripts/validate_neutral_m2m_intent.test.ts",
     "check:platform-economy": "python3 scripts/verify_platform_economy.py",
     "check:phase6:sequence1": "bash scripts/ci/run-cross-repo-harness-mvp.sh",
@@ -32,7 +35,11 @@
     "kb:patterns": "tsx scripts/kb/detect-patterns.ts",
     "kb:research": "tsx scripts/kb/external-research.ts",
     "kb:update": "tsx scripts/kb/generate-updates.ts",
-    "kb:status": "tsx -e \"import {knowledgeStore} from './scripts/kb/knowledge-store'; console.log(JSON.stringify(knowledgeStore.getStats(), null, 2))\""
+    "kb:status": "tsx -e \"import {knowledgeStore} from './scripts/kb/knowledge-store'; console.log(JSON.stringify(knowledgeStore.getStats(), null, 2))\"",
+    "test:knowledge-store": "tsx --test scripts/kb/knowledge-store.test.ts",
+    "check:knowledge-store": "python3 scripts/kb/validate_store.py",
+    "kb:compact": "tsx scripts/kb/compact-store.ts",
+    "typecheck:knowledge-store": "tsc --noEmit --strict --target ES2022 --module ESNext --moduleResolution Bundler --skipLibCheck --ignoreConfig --typeRoots services/elizaos-plugin-conxian/node_modules/@types --types node scripts/kb/knowledge-store.ts scripts/kb/knowledge-store.test.ts scripts/kb/detect-patterns.ts scripts/kb/generate-updates.ts"
   },
   "packageManager": "pnpm@12.21.0",
   "engines": {

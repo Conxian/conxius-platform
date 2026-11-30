@@ -1,0 +1,65 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "schemaVersion": "conxian.provider-capability-manifest.v1",
+  "provider": {
+    "id": "gateway",
+    "repository": "Conxian/conxian-gateway",
+    "sourceCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "taxonomyVersion": "gateway-taxonomy-1.0.0",
+    "observedAt": "2026-11-29T12:00:00Z"
+  },
+  "scope": "bitcoin-l1",
+  "binding": {
+    "capabilityDigest": "sha256:dfa654a11839b0b48930d1a5f3af2c62d9626fe36e4a68ba96f5dabd9cb65c1f",
+    "trustRoot": "bitcoin-l1"
+  },
+  "signature": {
+    "keyId": "conxian-gateway-release-2026",
+    "algorithm": "ed25519",
+    "signature": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+  },
+  "capabilities": [
+    {
+      "capabilityId": "gateway.route.execute",
+      "lifecycleState": "known",
+      "ownerRepository": "Conxian/conxian-gateway",
+      "operationClasses": [
+        "route"
+      ],
+      "bitcoinRooted": true,
+      "aggregateOnly": false,
+      "custody": false,
+      "evidenceObservedAt": "2026-11-29T12:00:00Z",
+      "maxEvidenceAgeSeconds": 604800,
+      "evidence": {
+        "api": "not_evidenced",
+        "implementation": "not_evidenced",
+        "integration": "not_evidenced",
+        "independentReview": "not_evidenced",
+        "productionSupport": "not_evidenced",
+        "references": []
+      }
+    },
+    {
+      "capabilityId": "gateway.route.observe",
+      "lifecycleState": "known",
+      "ownerRepository": "Conxian/conxian-gateway",
+      "operationClasses": [
+        "observe"
+      ],
+      "bitcoinRooted": true,
+      "aggregateOnly": false,
+      "custody": false,
+      "evidenceObservedAt": "2026-11-29T12:00:00Z",
+      "maxEvidenceAgeSeconds": 604800,
+      "evidence": {
+        "api": "not_evidenced",
+        "implementation": "not_evidenced",
+        "integration": "not_evidenced",
+        "independentReview": "not_evidenced",
+        "productionSupport": "not_evidenced",
+        "references": []
+      }
+    }
+  ]
+}

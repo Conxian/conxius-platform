@@ -49,15 +49,17 @@
     {"repository": "Conxian/conxius-wallet", "role": "wallet-provider", "state": "active"},
     {"repository": "Conxian/conxius-enclave-sdk", "role": "enclave-sdk", "state": "active"},
     {"repository": "Conxian/conxian-business", "role": "business-and-protocol-coordination", "state": "active"},
-    {"repository": "Conxian/Conxian", "role": "organization-and-research", "state": "active"},
+    {"repository": "Conxian/conxian-tenant0-access", "role": "tenant-access", "state": "active"},
     {"repository": "Conxian/conxian_market", "role": "market-surface", "state": "active"},
-    {"repository": "Conxian/conxian_ui", "role": "shared-ui-surface", "state": "active"},
     {"repository": "Conxian/conxian-labs-site", "role": "public-site", "state": "active"},
-    {"repository": "Conxian/conxian.github.io", "role": "public-docs-site", "state": "active"},
+    {"repository": "Conxian/conxian-org-site", "role": "organization-site", "state": "active"},
     {"repository": "Conxian/.github", "role": "organization-governance", "state": "active"},
     {"repository": "Conxian/.github-private", "role": "private-organization-governance", "state": "active"},
+    {"repository": "Conxian/conxian.github.io", "role": "public-docs-site", "state": "archived"},
     {"repository": "Conxian/conxius-orbit", "role": "archived-compatibility-reference", "state": "archived"}
   ],
+  "organizationRepositoriesVerifiedAt": "2026-11-29",
+  "organizationRepositoriesNote": "Active entries were reconciled against the live organization listing. Conxian/Conxian and Conxian/conxian_ui were removed because both resolve to HTTP 404. conxian.github.io is archived and must not be treated as an active surface. conxius-orbit is retained as an archived compatibility reference even though it is not resolvable with a read-scoped token; absence of evidence is not evidence of deletion, so the retirement decision stays with its owner.",
   "externalRepositories": [
     {
       "repository": "Conxian/conxius-wallet",

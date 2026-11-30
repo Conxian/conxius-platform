@@ -54,6 +54,12 @@ def load(path: Path) -> tuple[object | None, str | None]:
 
 
 def governance_taxonomy_pinned(lock: object) -> bool:
+    """A governance version is pinned only when the lock lists a usable version.
+
+    The key is `acceptedTaxonomyVersions` — the same key `verify_provider_capabilities.py`
+    reads. A missing key, an empty list, or a list of blanks all count as unpinned, so a
+    malformed lock can never silently unblock a slot.
+    """
     if not isinstance(lock, dict):
         return False
     providers = lock.get("providers")
@@ -62,8 +68,10 @@ def governance_taxonomy_pinned(lock: object) -> bool:
     entry = providers.get("governance")
     if not isinstance(entry, dict):
         return False
-    accepted = entry.get("acceptedVersions")
-    return isinstance(accepted, list) and len(accepted) > 0
+    accepted = entry.get("acceptedTaxonomyVersions")
+    if not isinstance(accepted, list):
+        return False
+    return any(isinstance(version, str) and version.strip() for version in accepted)
 
 
 def published_manifests() -> set[str]:

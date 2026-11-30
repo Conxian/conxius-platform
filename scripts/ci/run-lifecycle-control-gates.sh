@@ -51,6 +51,7 @@ run_check "verify_offers_catalog" python3 scripts/verify_offers_catalog.py
 run_check "verify_derived_offers_artifact" python3 scripts/verify_derived_offers_artifact.py
 run_check "verify_governance_provider_slots" python3 scripts/verify_governance_provider_slots.py
 run_check "verify_repository_references" python3 scripts/verify_repository_references.py
+run_check "verify_platform_economy" python3 scripts/verify_platform_economy.py
 run_check "verify_lifecycle_control_gates" python3 scripts/verify_lifecycle_control_gates.py
 run_check "verify_bos_production_boundary" python3 scripts/verify_bos_production_boundary.py
 run_check "verify_submodule_integrity" python3 scripts/verify_submodule_integrity.py

@@ -1,37 +1,34 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, afterEach } from 'vitest';
+import * as nostr from 'nostr-tools';
 import { NWCTransport } from '../lib/support/nwc';
 
-// Mock nostr-tools
-vi.mock('nostr-tools', () => {
-  return {
-    nip47: {
-      parseConnectionString: vi.fn().mockReturnValue({
-        pubkey: 'test-pubkey',
-        relays: ['wss://test-relay']
-      }),
-      makeNwcRequestEvent: vi.fn().mockResolvedValue({
-        id: 'test-event-id',
-        kind: 23194,
-        content: 'encrypted-payload'
-      })
-    },
-    SimplePool: class {
-      publish = vi.fn().mockReturnValue(Promise.resolve());
-      destroy = vi.fn();
-    },
-    generateSecretKey: vi.fn().mockReturnValue(new Uint8Array(32))
-  };
-});
+describe('NWCTransport (real nostr-tools, relay publish isolated)', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
 
-describe('NWCTransport', () => {
-  it('should initialize and send a payment request', async () => {
+  it('parses a real connection string and builds a real NIP-47 kind-23194 event', async () => {
+    const secret = nostr.generateSecretKey();
+    const walletPubkey = nostr.getPublicKey(secret);
+    const connectionString =
+      `nostr+walletconnect://${walletPubkey}?relay=${encodeURIComponent('wss://relay.example')}` +
+      `&secret=${Buffer.from(secret).toString('hex')}`;
+
+    // Only the relay publish is external I/O; parsing and event construction are real.
+    const publishSpy = vi
+      .spyOn(nostr.SimplePool.prototype, 'publish')
+      .mockResolvedValue(['']);
+
     const transport = new NWCTransport();
-    const eventId = await transport.payInvoice(
-      'nostr+walletconnect://test-pubkey?relay=wss://test-relay',
-      'lnbc100n1...'
-    );
-
-    expect(eventId).toBe('test-event-id');
+    const eventId = await transport.payInvoice(connectionString, 'lnbc100n1exampleinvoice');
     transport.close();
+
+    expect(eventId).toMatch(/^[0-9a-f]{64}$/);
+    expect(publishSpy).toHaveBeenCalledOnce();
+
+    const [relays, event] = publishSpy.mock.calls[0] as [string[], { kind: number; id: string }];
+    expect(relays[0]).toBe('wss://relay.example');
+    expect(event.kind).toBe(23194);
+    expect(event.id).toBe(eventId);
   });
 });

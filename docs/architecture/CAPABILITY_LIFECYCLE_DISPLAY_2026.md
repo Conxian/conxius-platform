@@ -140,3 +140,49 @@ bound evidence.
 | `capabilityDisposition.test.ts` | 26 | Every state, every refusal rule, row collapsing, ordering |
 | `capabilityRegistry.test.ts` | 12 | Namespacing, rooting, rejection of malformed records, fail-closed loader, the checked-in registry |
 | `validate_provider_capabilities.test.ts` | 22 | Contract rejections (10 classes) |
+
+## Offers are derived, not declared
+
+The lifecycle states describe what the system can do. An **offer** describes what a
+client can buy. The rule is that the second is a function of the first: an offer names
+the capabilities it requires, and its availability is computed from their dispositions
+and evidence. Nothing in `platform/offers.catalog.json` can mark an offer available —
+`verify_offers_catalog.py` rejects the field outright, so over-claiming is impossible by
+construction rather than by review discipline.
+
+`scripts/derive_offers.py` emits the derived view:
+
+```json
+{"summary": {"total": 4, "available": 0, "unavailable": 4}, "offers": [...]}
+```
+
+Each offer carries `availability`, `supportedCapabilities`, and a `blocking` list naming
+every blocking capability with a reason code. An unavailable offer that does not say
+*why* is indistinguishable from a bug, so a reason is mandatory.
+
+Reason codes, all fail-closed:
+
+| Reason | Meaning |
+| --- | --- |
+| `not-production-supported` | The disposition does not claim support |
+| `state-contradicts-support` | `productionSupported` is true but the lifecycle state disagrees |
+| `no-evidence-reference` | Support is claimed with nothing to point at |
+| `evidence-class-insufficient` | Below the catalog's `minimumEvidenceClass` (`provider-manifest` by default) |
+| `no-observation-timestamp` | Freshness cannot be established, so the capability is treated as stale |
+| `no-freshness-bound` | No `maxEvidenceAgeSeconds`, so no staleness can be detected |
+| `evidence-stale` | Older than the bound |
+| `capability-missing` | The offer references an id that is not in the registry |
+
+Measured today: **4 offers, 0 available**. `managed-gateway` and `self-hosted-stack` are
+blocked on platform capabilities that are `known` with `declaration-only` evidence;
+`governance-signal` is blocked the same way; `governance-execution` requires the two
+capabilities the registry declares `unavailable`. That is the honest answer, and it is
+the answer a customer-facing surface should be forced to show.
+
+The gate also refuses an offer whose required capability is owned by an archived
+repository, which is how the first draft of the catalog was caught: it had attached the
+managed gateway to `wallet`, a capability that belongs to archived `conxius-orbit`.
+
+Tests: `scripts/tests/test_derive_offers.py` — 17 cases covering each reason code, the
+"one good capability cannot carry a bad one" case, and the gate's refusal of a declared
+`availability` or `price` field.

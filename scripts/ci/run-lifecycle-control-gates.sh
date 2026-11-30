@@ -47,6 +47,7 @@ run_check "verify_service_catalog" python3 scripts/verify_service_catalog.py
 run_check "verify_managed_nexus_deployment" python3 scripts/verify_managed_nexus_deployment.py
 run_check "verify_provider_capabilities" python3 scripts/verify_provider_capabilities.py
 run_check "verify_capabilities_catalog" python3 scripts/verify_capabilities_catalog.py
+run_check "verify_offers_catalog" python3 scripts/verify_offers_catalog.py
 run_check "verify_governance_provider_slots" python3 scripts/verify_governance_provider_slots.py
 run_check "verify_repository_references" python3 scripts/verify_repository_references.py
 run_check "verify_lifecycle_control_gates" python3 scripts/verify_lifecycle_control_gates.py

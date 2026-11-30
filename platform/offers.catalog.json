@@ -1,0 +1,62 @@
+{
+  "$schema": "../schemas/offers.schema.json",
+  "title": "Conxian offer catalog",
+  "description": "What a client can buy is a function of what the system can do and what it can prove. An offer names the capabilities it requires; its availability is computed from the capability registry's dispositions and is never declared here. There is no field in this file that can mark an offer available.",
+  "contractVersion": "1.0.0",
+  "published": "2026-11-30",
+  "derivationRule": "An offer is available only when every capability it requires is production-supported, carries at least provider-manifest evidence with a non-empty reference set, and its most recent observation is inside maxEvidenceAgeSeconds. Anything else renders the offer unavailable with the blocking capability named.",
+  "minimumEvidenceClass": "provider-manifest",
+  "offers": [
+    {
+      "id": "managed-gateway",
+      "name": "Managed Conxian Gateway",
+      "description": "Hosted routing and settlement gateway operated by Conxian for a client, with health, quote and wallet observation.",
+      "deliveryMode": "managed",
+      "customerFacing": true,
+      "requiresCapabilities": [
+        "deploy-orchestrate",
+        "monitor-control",
+        "verify-deployment"
+      ],
+      "note": "The only offer with a payment path. It cannot be sold until its capabilities carry provider evidence; today none do."
+    },
+    {
+      "id": "self-hosted-stack",
+      "name": "Self-hosted Conxian stack",
+      "description": "A client runs the platform on their own infrastructure, installed and verified by the unified CLI.",
+      "deliveryMode": "self-hosted",
+      "customerFacing": true,
+      "requiresCapabilities": [
+        "lifecycle-gate",
+        "promote-environment",
+        "verify-deployment"
+      ],
+      "note": "Depends on signed images that do not exist yet, so the installer would pin tags it cannot pull."
+    },
+    {
+      "id": "governance-signal",
+      "name": "Governance signal",
+      "description": "Observation and display of proposals, votes and tallies from a client-chosen governance provider. Non-binding by contract.",
+      "deliveryMode": "client-owned",
+      "customerFacing": true,
+      "requiresCapabilities": [
+        "proposal-observe",
+        "vote-cast",
+        "tally-observe"
+      ],
+      "note": "Signal only. Execution and treasury stay with the client's provider."
+    },
+    {
+      "id": "governance-execution",
+      "name": "Governance execution",
+      "description": "Execution of passed proposals and treasury observation, performed by a client-owned provider contract.",
+      "deliveryMode": "client-owned",
+      "customerFacing": false,
+      "requiresCapabilities": [
+        "proposal-execute",
+        "treasury-observe"
+      ],
+      "note": "Declared unavailable in the registry. The platform holds no key and no treasury route; this offer exists so the boundary is visible rather than implied."
+    }
+  ]
+}

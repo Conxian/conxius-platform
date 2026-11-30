@@ -1,0 +1,44 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "schemaVersion": "conxian.provider-capability-manifest.v1",
+  "provider": {
+    "id": "governance",
+    "repository": "Conxian/conxius-platform",
+    "sourceCommit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "taxonomyVersion": "governance-taxonomy-1.0.0",
+    "observedAt": "2026-11-30T12:00:00Z"
+  },
+  "scope": "bitcoin-l1",
+  "binding": {
+    "capabilityDigest": "sha256:320debfb28b43190f6467a309687d7cf5b87bb658d8f81f225fb90f1be455c01",
+    "trustRoot": "bitcoin-l1"
+  },
+  "signature": {
+    "keyId": "conxian-governance-release-2026",
+    "algorithm": "ed25519",
+    "signature": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+  },
+  "capabilities": [
+    {
+      "capabilityId": "governance.proposal-observe",
+      "lifecycleState": "known",
+      "ownerRepository": "Conxian/conxius-platform",
+      "operationClasses": [
+        "observe"
+      ],
+      "bitcoinRooted": true,
+      "aggregateOnly": false,
+      "custody": false,
+      "evidenceObservedAt": "2026-11-30T12:00:00Z",
+      "maxEvidenceAgeSeconds": 604800,
+      "evidence": {
+        "api": "not_evidenced",
+        "implementation": "not_evidenced",
+        "integration": "not_evidenced",
+        "independentReview": "not_evidenced",
+        "productionSupport": "not_evidenced",
+        "references": []
+      }
+    }
+  ]
+}

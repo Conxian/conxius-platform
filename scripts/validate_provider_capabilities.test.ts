@@ -69,6 +69,7 @@ test('rejections carry a specific reason, not a generic failure', () => {
     'rejected-cross-provider-ownership.manifest.json': /does not match the manifest provider/,
     'rejected-custody.manifest.json': /custody must be false/,
     'rejected-duplicate-capability.manifest.json': /is duplicated/,
+    'rejected-governance-taxonomy-drift.manifest.json': /not pinned .* contract drift/,
     'rejected-healthy-without-integration.manifest.json': /healthy without integration evidence/,
     'rejected-production-without-evidence.manifest.json': /production-supported without evidence/,
     'rejected-stale-evidence.manifest.json': /evidence is stale/,

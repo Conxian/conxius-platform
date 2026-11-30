@@ -21,14 +21,6 @@ _STRATA_CHAIN_IDS: dict[NetworkMode, int] = {
     NetworkMode.DEVNET: 2953,
 }
 
-_STRATA_DEFAULTS: dict[str, int | str] = {
-    "getOperatorCount": 8,
-    "getTotalLockedBTC": 0,
-    "getPendingDepositCount": 0,
-    "getPendingWithdrawalCount": 0,
-    "getLastVerifiedProof": "",
-}
-
 
 class StrataAdapter(_EVMAdapterBase):
     """Adapter for the Strata validity rollup.
@@ -47,9 +39,6 @@ class StrataAdapter(_EVMAdapterBase):
     rollup_type = RollupType.STRATA
     bridge_name = "Strata Bridge"
     _CHAIN_IDS = _STRATA_CHAIN_IDS
-
-    async def _call(self, method: str) -> int | str:
-        return _STRATA_DEFAULTS.get(method, 0)
 
     def _bridge_healthy(self, operator_count: int, locked: int) -> bool:
         """Strata bridge is healthy as long as operators are online."""

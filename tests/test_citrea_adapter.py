@@ -4,8 +4,14 @@ from unittest.mock import AsyncMock, patch
 
 import pytest
 
+from conxian_nexus.adapters._evm_base import BridgeConfigurationError
 from conxian_nexus.adapters.citrea import CitreaAdapter
+from conxian_nexus.adapters._evm_base import _EVMAdapterBase
 from conxian_nexus.types import MonitorMode, NetworkMode, RollupType
+
+
+def adapter_selector(method: str) -> str:
+    return _EVMAdapterBase._selector_for(method)
 
 
 @pytest.fixture
@@ -105,12 +111,34 @@ async def test_get_transaction_not_found(adapter):
 
 
 @pytest.mark.asyncio
-async def test_get_bridge_status(adapter):
+async def test_get_bridge_status_requires_configured_bridge(adapter):
+    with pytest.raises(BridgeConfigurationError, match="bridge address is not configured"):
+        await adapter.get_bridge_status()
+
+
+@pytest.mark.asyncio
+async def test_get_bridge_status_uses_configured_bridge():
+    adapter = CitreaAdapter(
+        rpc_url="https://rpc.testnet.citrea.xyz",
+        mode=NetworkMode.TESTNET,
+        bridge_address="0x0000000000000000000000000000000000000001",
+    )
+    adapter._eth_call = AsyncMock(side_effect=[15, 100, 2, 1, "0xproof"])
+
     status = await adapter.get_bridge_status()
+
     assert status.rollup_type == RollupType.CITREA
     assert status.bridge_name == "Clementine"
     assert status.operator_count == 15
-    assert status.is_healthy is False  # locked BTC = 0
+    assert status.locked_btc == 100
+    assert status.is_healthy is True
+    assert status.last_verified_proof == "0xproof"
+
+
+def test_bridge_selectors_are_keccak256():
+    assert adapter_selector("getOperatorCount") == "0x1a4a7c61"
+    assert adapter_selector("getTotalLockedBTC") == "0xea9d4835"
+    assert adapter_selector("getLastVerifiedProof") == "0x728c3690"
 
 
 @pytest.mark.asyncio

@@ -436,8 +436,11 @@ export async function runPreFlightDiagnostics(
   );
 
   // 8. M2M token — format only. Scope enforcement happens at the gateway, not here.
+  // A missing token is an "unauthorized" finding, not a crash: a preflight that
+  // throws on an absent token cannot tell you the token is absent.
   const m2mStart = Date.now();
-  const tokenValid = config.m2mToken.startsWith('cx_live_') || config.m2mToken.startsWith('cx_test_');
+  const m2mToken = typeof config.m2mToken === 'string' ? config.m2mToken : '';
+  const tokenValid = m2mToken.startsWith('cx_live_') || m2mToken.startsWith('cx_test_');
   components.push({
     component: 'm2m-token',
     status: tokenValid ? 'healthy' : 'unauthorized',

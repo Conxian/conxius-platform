@@ -1,15 +1,18 @@
 from __future__ import annotations
 
+import contextlib
 import copy
 from datetime import datetime, timedelta, timezone
 import importlib.util
 import json
 from pathlib import Path
+import tempfile
 import unittest
 
 ROOT = Path(__file__).resolve().parents[2]
 DERIVE = ROOT / "scripts" / "derive_offers.py"
 VERIFY = ROOT / "scripts" / "verify_offers_catalog.py"
+ARTIFACT_GATE = ROOT / "scripts" / "verify_derived_offers_artifact.py"
 CATALOG = ROOT / "platform" / "offers.catalog.json"
 REGISTRY = ROOT / "schemas" / "capabilities.json"
 
@@ -25,7 +28,25 @@ def _load(name: str, path: Path):
 
 
 derive_module = _load("derive_offers", DERIVE)
+
+@contextlib.contextmanager
+def _temp_artifact(payload: dict):
+    original = artifact_module.ARTIFACT
+    with tempfile.TemporaryDirectory() as tmp:
+        path = Path(tmp) / "derived-offers.json"
+        path.write_text(json.dumps(payload))
+        artifact_module.ARTIFACT = path
+        try:
+            yield path
+        finally:
+            artifact_module.ARTIFACT = original
+
+
+def _tempdir():
+    return tempfile.TemporaryDirectory()
+
 verify_module = _load("verify_offers_catalog", VERIFY)
+artifact_module = _load("verify_derived_offers_artifact", ARTIFACT_GATE)
 
 
 def supported(capability_id: str = "cap-a", **overrides) -> dict:
@@ -283,6 +304,59 @@ class OperationalGateTests(unittest.TestCase):
         result = derive_module.derive(cat, registry(supported(productionSupported=False, lifecycleState="healthy")), NOW)
         self.assertEqual(result["offers"][0]["availability"], "unavailable")
         self.run_gate(cat, registry(supported(productionSupported=False, lifecycleState="healthy")))
+
+
+
+class ArtifactDriftTest(unittest.TestCase):
+    """A published artifact that disagrees with the derivation is a customer lie."""
+
+    def setUp(self) -> None:
+        self.derived = derive_module.derive(
+            json.loads(CATALOG.read_text()), json.loads(REGISTRY.read_text())
+        )
+
+    def test_committed_artifact_matches_current_derivation(self) -> None:
+        artifact_module.check(self.derived, artifact_module.ARTIFACT)
+
+    def test_observed_at_alone_does_not_count_as_drift(self) -> None:
+        published = json.loads(artifact_module.ARTIFACT.read_text())
+        published["observedAt"] = "1999-01-01T00:00:00Z"
+        artifact_module.check(self.derived, _write(published))
+
+    def test_promoting_an_offer_in_the_artifact_is_rejected(self) -> None:
+        published = json.loads(artifact_module.ARTIFACT.read_text())
+        target = next(o for o in published["offers"] if o["availability"] == "unavailable")
+        target["availability"] = "available"
+        with self.assertRaises(SystemExit) as caught:
+            artifact_module.check(self.derived, _write(published))
+        self.assertEqual(caught.exception.code, 1)
+
+    def test_dropping_an_offer_from_the_artifact_is_rejected(self) -> None:
+        published = json.loads(artifact_module.ARTIFACT.read_text())
+        published["offers"] = published["offers"][1:]
+        with self.assertRaises(SystemExit) as caught:
+            artifact_module.check(self.derived, _write(published))
+        self.assertEqual(caught.exception.code, 1)
+
+    def test_missing_artifact_is_rejected(self) -> None:
+        with self.assertRaises(SystemExit) as caught:
+            artifact_module.check(self.derived, Path("/nonexistent/derived-offers.json"))
+        self.assertEqual(caught.exception.code, 1)
+
+    def test_malformed_artifact_is_rejected(self) -> None:
+        tmp = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        bad = tmp / "derived-offers.json"
+        bad.write_text("{not json")
+        with self.assertRaises(SystemExit) as caught:
+            artifact_module.check(self.derived, bad)
+        self.assertEqual(caught.exception.code, 1)
+
+
+def _write(payload: dict) -> Path:
+    tmp = Path(tempfile.mkdtemp())
+    path = tmp / "derived-offers.json"
+    path.write_text(json.dumps(payload))
+    return path
 
 
 if __name__ == "__main__":

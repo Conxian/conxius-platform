@@ -224,3 +224,20 @@ managed gateway to `wallet`, a capability that belongs to archived `conxius-orbi
 Tests: `scripts/tests/test_derive_offers.py` — 27 cases covering each reason code, both
 tiers, the write-class refusal, the "one good capability cannot carry a bad one" case, and
 the gate's refusal of a declared `availability` or `price` field.
+
+## Published offer artifact (`platform/derived-offers.json`)
+
+The derivation is only useful to a customer surface if it can be read without
+access to this repository's internals. `platform/derived-offers.json` is that
+read surface: the exact output of `scripts/derive_offers.py --write`, committed.
+
+It is a gate, not a build output. `scripts/verify_derived_offers_artifact.py`
+re-derives from `platform/offers.catalog.json` and `schemas/capabilities.json`
+and fails when the committed file disagrees, so a stale artifact cannot reach a
+customer as a claim the system cannot currently prove. `observedAt` is excluded
+from the comparison because it records when the derivation ran, not what it
+concluded.
+
+Consumer rule: a surface reads the artifact and treats anything it cannot read,
+parse, or match as `unavailable`. It never derives availability itself, and it
+never adds a second gate that can *raise* an offer's state.

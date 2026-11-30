@@ -1,0 +1,276 @@
+{
+  "contractVersion": "1.0.0",
+  "observedAt": "2026-11-30T12:03:16.149997Z",
+  "minimumEvidenceClass": "provider-manifest",
+  "summary": {
+    "total": 5,
+    "available": 1,
+    "unavailable": 4
+  },
+  "offers": [
+    {
+      "id": "managed-gateway",
+      "name": "Managed Conxian Gateway",
+      "deliveryMode": "managed",
+      "tier": "supported",
+      "customerFacing": true,
+      "availability": "unavailable",
+      "requiredCapabilities": 3,
+      "supportedCapabilities": 0,
+      "blocking": [
+        {
+          "capabilityId": "deploy-orchestrate",
+          "reason": "not-production-supported",
+          "detail": "lifecycleState='known' is below the 'supported' tier"
+        },
+        {
+          "capabilityId": "deploy-orchestrate",
+          "reason": "no-evidence-reference",
+          "detail": "evidenceRefs is empty"
+        },
+        {
+          "capabilityId": "deploy-orchestrate",
+          "reason": "evidence-class-insufficient",
+          "detail": "'declaration-only' below 'provider-manifest'"
+        },
+        {
+          "capabilityId": "deploy-orchestrate",
+          "reason": "no-observation-timestamp",
+          "detail": "evidenceObservedAt is absent, so freshness cannot be established"
+        },
+        {
+          "capabilityId": "monitor-control",
+          "reason": "not-production-supported",
+          "detail": "lifecycleState='healthy' is below the 'supported' tier"
+        },
+        {
+          "capabilityId": "verify-deployment",
+          "reason": "not-production-supported",
+          "detail": "lifecycleState='known' is below the 'supported' tier"
+        },
+        {
+          "capabilityId": "verify-deployment",
+          "reason": "no-evidence-reference",
+          "detail": "evidenceRefs is empty"
+        },
+        {
+          "capabilityId": "verify-deployment",
+          "reason": "evidence-class-insufficient",
+          "detail": "'declaration-only' below 'provider-manifest'"
+        },
+        {
+          "capabilityId": "verify-deployment",
+          "reason": "no-observation-timestamp",
+          "detail": "evidenceObservedAt is absent, so freshness cannot be established"
+        }
+      ]
+    },
+    {
+      "id": "self-hosted-stack",
+      "name": "Self-hosted Conxian stack",
+      "deliveryMode": "self-hosted",
+      "tier": "supported",
+      "customerFacing": true,
+      "availability": "unavailable",
+      "requiredCapabilities": 3,
+      "supportedCapabilities": 0,
+      "blocking": [
+        {
+          "capabilityId": "lifecycle-gate",
+          "reason": "not-production-supported",
+          "detail": "lifecycleState='known' is below the 'supported' tier"
+        },
+        {
+          "capabilityId": "lifecycle-gate",
+          "reason": "no-evidence-reference",
+          "detail": "evidenceRefs is empty"
+        },
+        {
+          "capabilityId": "lifecycle-gate",
+          "reason": "evidence-class-insufficient",
+          "detail": "'declaration-only' below 'provider-manifest'"
+        },
+        {
+          "capabilityId": "lifecycle-gate",
+          "reason": "no-observation-timestamp",
+          "detail": "evidenceObservedAt is absent, so freshness cannot be established"
+        },
+        {
+          "capabilityId": "promote-environment",
+          "reason": "not-production-supported",
+          "detail": "lifecycleState='known' is below the 'supported' tier"
+        },
+        {
+          "capabilityId": "promote-environment",
+          "reason": "no-evidence-reference",
+          "detail": "evidenceRefs is empty"
+        },
+        {
+          "capabilityId": "promote-environment",
+          "reason": "evidence-class-insufficient",
+          "detail": "'declaration-only' below 'provider-manifest'"
+        },
+        {
+          "capabilityId": "promote-environment",
+          "reason": "no-observation-timestamp",
+          "detail": "evidenceObservedAt is absent, so freshness cannot be established"
+        },
+        {
+          "capabilityId": "verify-deployment",
+          "reason": "not-production-supported",
+          "detail": "lifecycleState='known' is below the 'supported' tier"
+        },
+        {
+          "capabilityId": "verify-deployment",
+          "reason": "no-evidence-reference",
+          "detail": "evidenceRefs is empty"
+        },
+        {
+          "capabilityId": "verify-deployment",
+          "reason": "evidence-class-insufficient",
+          "detail": "'declaration-only' below 'provider-manifest'"
+        },
+        {
+          "capabilityId": "verify-deployment",
+          "reason": "no-observation-timestamp",
+          "detail": "evidenceObservedAt is absent, so freshness cannot be established"
+        }
+      ]
+    },
+    {
+      "id": "governance-signal",
+      "name": "Governance signal",
+      "deliveryMode": "client-owned",
+      "tier": "supported",
+      "customerFacing": true,
+      "availability": "unavailable",
+      "requiredCapabilities": 3,
+      "supportedCapabilities": 0,
+      "blocking": [
+        {
+          "capabilityId": "proposal-observe",
+          "reason": "not-production-supported",
+          "detail": "lifecycleState='known' is below the 'supported' tier"
+        },
+        {
+          "capabilityId": "proposal-observe",
+          "reason": "no-evidence-reference",
+          "detail": "evidenceRefs is empty"
+        },
+        {
+          "capabilityId": "proposal-observe",
+          "reason": "evidence-class-insufficient",
+          "detail": "'declaration-only' below 'provider-manifest'"
+        },
+        {
+          "capabilityId": "proposal-observe",
+          "reason": "no-observation-timestamp",
+          "detail": "evidenceObservedAt is absent, so freshness cannot be established"
+        },
+        {
+          "capabilityId": "vote-cast",
+          "reason": "not-production-supported",
+          "detail": "lifecycleState='known' is below the 'supported' tier"
+        },
+        {
+          "capabilityId": "vote-cast",
+          "reason": "no-evidence-reference",
+          "detail": "evidenceRefs is empty"
+        },
+        {
+          "capabilityId": "vote-cast",
+          "reason": "evidence-class-insufficient",
+          "detail": "'declaration-only' below 'provider-manifest'"
+        },
+        {
+          "capabilityId": "vote-cast",
+          "reason": "no-observation-timestamp",
+          "detail": "evidenceObservedAt is absent, so freshness cannot be established"
+        },
+        {
+          "capabilityId": "tally-observe",
+          "reason": "not-production-supported",
+          "detail": "lifecycleState='known' is below the 'supported' tier"
+        },
+        {
+          "capabilityId": "tally-observe",
+          "reason": "no-evidence-reference",
+          "detail": "evidenceRefs is empty"
+        },
+        {
+          "capabilityId": "tally-observe",
+          "reason": "evidence-class-insufficient",
+          "detail": "'declaration-only' below 'provider-manifest'"
+        },
+        {
+          "capabilityId": "tally-observe",
+          "reason": "no-observation-timestamp",
+          "detail": "evidenceObservedAt is absent, so freshness cannot be established"
+        }
+      ]
+    },
+    {
+      "id": "governance-execution",
+      "name": "Governance execution",
+      "deliveryMode": "client-owned",
+      "tier": "supported",
+      "customerFacing": false,
+      "availability": "unavailable",
+      "requiredCapabilities": 2,
+      "supportedCapabilities": 0,
+      "blocking": [
+        {
+          "capabilityId": "proposal-execute",
+          "reason": "not-production-supported",
+          "detail": "lifecycleState='unavailable' is below the 'supported' tier"
+        },
+        {
+          "capabilityId": "proposal-execute",
+          "reason": "no-evidence-reference",
+          "detail": "evidenceRefs is empty"
+        },
+        {
+          "capabilityId": "proposal-execute",
+          "reason": "evidence-class-insufficient",
+          "detail": "'none' below 'provider-manifest'"
+        },
+        {
+          "capabilityId": "proposal-execute",
+          "reason": "no-observation-timestamp",
+          "detail": "evidenceObservedAt is absent, so freshness cannot be established"
+        },
+        {
+          "capabilityId": "treasury-observe",
+          "reason": "not-production-supported",
+          "detail": "lifecycleState='unavailable' is below the 'supported' tier"
+        },
+        {
+          "capabilityId": "treasury-observe",
+          "reason": "no-evidence-reference",
+          "detail": "evidenceRefs is empty"
+        },
+        {
+          "capabilityId": "treasury-observe",
+          "reason": "evidence-class-insufficient",
+          "detail": "'none' below 'provider-manifest'"
+        },
+        {
+          "capabilityId": "treasury-observe",
+          "reason": "no-observation-timestamp",
+          "detail": "evidenceObservedAt is absent, so freshness cannot be established"
+        }
+      ]
+    },
+    {
+      "id": "gateway-observability",
+      "name": "Gateway observability",
+      "deliveryMode": "managed",
+      "tier": "operational",
+      "customerFacing": true,
+      "availability": "available",
+      "requiredCapabilities": 1,
+      "supportedCapabilities": 1,
+      "blocking": []
+    }
+  ]
+}

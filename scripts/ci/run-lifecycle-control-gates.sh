@@ -57,6 +57,7 @@ run_check "verify_release_hygiene" python3 scripts/verify_release_hygiene.py
 run_check "verify_knowledge_retention" python3 scripts/verify_knowledge_retention.py
 run_check "verify_knowledge_store" python3 scripts/kb/validate_store.py
 run_check "verify_compose_env_templates" python3 scripts/verify_compose_env_templates.py
+run_check "verify_compose_images" python3 scripts/verify_compose_images.py
 run_check "verify_submodule_secret_filenames" python3 scripts/verify_submodule_secret_filenames.py
 run_check "verify_pr_bos_classification" python3 scripts/verify_pr_bos_classification.py
 

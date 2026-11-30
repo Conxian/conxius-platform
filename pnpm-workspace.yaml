@@ -1,5 +1,6 @@
 packages:
   - "services/*"
+  - "packages/*"
 
 overrides:
   next: 16.4.6

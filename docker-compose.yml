@@ -24,6 +24,32 @@ services:
       retries: 3
       start_period: 10s
 
+  # Nexus Glass Node - placeholder default until an OCI image is published.
+  # The real image is owner-side (see #1555); set NEXUS_IMAGE to a pinned tag to
+  # run the real service. scripts/verify_compose_images.py reports every
+  # placeholder so a stub is never mistaken for the real thing.
+  nexus:
+    image: ${NEXUS_IMAGE:-nginx:1.27-alpine}
+    restart: unless-stopped
+    ports:
+      - "${NEXUS_PORT:-8081}:8080"
+    environment:
+      - BITCOIN_RPC_URL=${CORE_BITCOIN_RPC_URL}
+      - STACKS_RPC_URL=${CORE_STACKS_RPC_URL}
+      - KWIL_URL=${CORE_KWIL_URL:-internal://local-kwil}
+      - GATEWAY_URL=http://gateway:8080
+    networks:
+      - conxian-network
+    depends_on:
+      gateway:
+        condition: service_started
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:80"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
   # Admin Dashboard - Managed locally in this monorepo
   admin-dashboard:
     build:

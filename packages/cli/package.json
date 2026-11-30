@@ -1,0 +1,35 @@
+{
+  "name": "@conxian/cli",
+  "version": "2026.2.0",
+  "description": "Conxian self-hosted installer, deployment generator, and fail-closed diagnostics",
+  "type": "module",
+  "bin": {
+    "conxian": "./dist/cli.js",
+    "conxian-installer": "./dist/cli.js"
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=26"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json --typeRoots ../../services/elizaos-plugin-conxian/node_modules/@types --types node",
+    "typecheck": "tsc -p tsconfig.json --noEmit --typeRoots ../../services/elizaos-plugin-conxian/node_modules/@types --types node",
+    "test": "vitest run"
+  },
+  "license": "MIT",
+  "private": false,
+  "devDependencies": {
+    "vitest": "^5.1.1"
+  }
+}

@@ -69,6 +69,30 @@ export type EvaluateInput = {
 
 export const GOVERNANCE_ACTION_DOMAIN = "conxian.governance-action.v1";
 
+/**
+ * Recorded anchor families (owner decision, #1712 Decision 2). Both are Bitcoin-referencing;
+ * a Stacks burn-block height commits to a Bitcoin block (PoX), so the two families differ by
+ * commitment path and depth, never by "strength". The platform enforces that a family is
+ * recognized; the confirmation *depth* is client-owned policy, not a platform default.
+ */
+export const ANCHOR_FAMILIES = ["stacks-burn", "bitcoin-l1"] as const;
+export type AnchorFamily = (typeof ANCHOR_FAMILIES)[number];
+
+/** Recorded minimum confirmations per family (#1712 Decision 2). Informational — the platform
+ * does not enforce depth; a client's governance provider does. */
+export const REQUIRED_CONFIRMATIONS: Record<AnchorFamily, number> = {
+  "stacks-burn": 1,
+  "bitcoin-l1": 6
+};
+
+/** Recorded staleness windows in seconds (#1712 Decision 2). */
+export const STALENESS_SECONDS = {
+  onchainRead: 1_800,
+  offchainRead: 3_600,
+  bindingAnchorAge: 21_600,
+  priceOracle: 3_600
+} as const;
+
 /** JCS-shaped canonical JSON: object keys sorted lexicographically, no insignificant whitespace. */
 function canonicalJson(value: unknown): string {
   if (Array.isArray(value)) {
@@ -175,6 +199,9 @@ export function evaluateGovernanceAction(input: EvaluateInput): GovernanceAction
 
   if (action.binding && !action.anchor) {
     return { state: "rejected", reason: "a binding action requires an anchor" };
+  }
+  if (action.anchor && !ANCHOR_FAMILIES.includes(action.anchor.family as AnchorFamily)) {
+    return { state: "rejected", reason: `anchor family ${action.anchor.family} is not recognized` };
   }
   if (action.binding && !action.signature) {
     return { state: "rejected", reason: "a binding action requires a signature" };

@@ -121,3 +121,52 @@ stays `misconfigured`. It must not be reported as healthy on the strength of a w
 
 Nothing in this run promotes a capability. The estate is 2/8 on the product preflight and the
 customer-facing surfaces are honest about it, which is the intended state.
+
+## Verified after deployment (12:38–12:57 UTC)
+
+The fixes in this run were promoted and deployed, then re-probed. Recording the outcome separately
+from the findings above, because "merged" and "live" are different claims.
+
+`conxian-labs-site#288` (staged→main) merged 12:38Z. Deployment `83053159` (`force_build: true`)
+finished 12:56Z. Six consecutive probes of `https://www.conxian-labs.com/api/health`:
+
+```
+infrastructure: {"status":"unverified","provider":"digitalocean-app-platform"}
+```
+
+`unverified` remains correct: a process can read its own `HOSTING_PROVIDER` value but cannot prove
+the host it runs on, so it must not claim to. The defect was naming a host it does not run on.
+
+The two-gate offer boundary also holds end to end. `GET /api/pricing/managed`:
+
+```json
+{"id":"managed","pricingStatus":"reference-only","availability":"unavailable",
+ "productionSupported":false,"blockedBy":"billing-rail-unconfigured",
+ "platformOffer":{"id":"managed-gateway","availability":"unavailable",
+   "source":"https://raw.githubusercontent.com/Conxian/conxius-platform/dev/platform/derived-offers.json",
+   "evidenceStatus":"verified","error":null},
+ "qualificationRequired":["payment","entitlement","runtime-provisioning"]}
+```
+
+The site read `platform/derived-offers.json` successfully (`evidenceStatus: verified` describes the
+read, not the offer) and still refuses to sell the tier, because the artifact reports
+`managed-gateway: unavailable` and no billing rail is configured. Either gate alone is sufficient to
+block; both are closed.
+
+## Deployment gotcha: `ACTIVE` does not mean "built"
+
+Three `PUT /v2/apps/{id}` spec updates each produced a deployment that reached `ACTIVE` without
+building anything. The API is explicit once asked for logs:
+`cannot get build logs for deployments with all components log task status skipped`. The previous
+image kept serving, so the health endpoint continued to report the old code and a phase-watcher would
+have concluded the deploy had worked.
+
+Only `POST /v2/apps/{id}/deployments` with `{"force_build": true}` rebuilds from the branch. During
+the rolling cutover, probes alternate between old and new instances for about a minute, so a single
+probe is not evidence either.
+
+## Owner-side follow-up
+
+Findings 1–3 above (stale `api` A record, unverifiable Bitcoin/Lightning node, no database
+reachability path) are tracked in `#1746` with the specific actions required. They are unchanged by
+this deployment.

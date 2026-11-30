@@ -1,0 +1,141 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://platform.example.invalid/schemas/neutral-governance-action-v1.json",
+  "title": "Neutral Governance Action",
+  "description": "A signed, expiring, idempotent governance action relayed by the platform to a governance provider. The platform transports the action and displays provider evidence; it never authors policy, computes voting power, applies a quorum default, or executes a proposal. Governance parameters are client-owned inputs.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "actionId",
+    "domain",
+    "actor",
+    "provider",
+    "proposalDigest",
+    "selection",
+    "weightSource",
+    "nonce",
+    "expiresAt",
+    "idempotencyKey",
+    "binding"
+  ],
+  "properties": {
+    "schemaVersion": { "const": "governance-action/v1" },
+    "actionId": { "type": "string", "minLength": 16, "maxLength": 128, "pattern": "^[A-Za-z0-9._:-]+$" },
+    "domain": { "type": "string", "minLength": 1, "maxLength": 128 },
+    "actor": { "$ref": "#/$defs/actor" },
+    "provider": { "$ref": "#/$defs/provider" },
+    "proposalDigest": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$",
+      "description": "sha256 over the canonical proposal document. A vote is bound to a digest, never to a mutable row."
+    },
+    "selection": { "$ref": "#/$defs/selection" },
+    "weightSource": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "description": "Where the actor's voting power comes from, stated by the client (for example a contribution-claim total, a balance at a height, or a role badge). The platform holds no default and does not compute weight."
+    },
+    "nonce": { "type": "string", "pattern": "^[1-9][0-9]*$" },
+    "expiresAt": { "type": "string", "format": "date-time" },
+    "idempotencyKey": { "type": "string", "minLength": 16, "maxLength": 256 },
+    "binding": {
+      "type": "boolean",
+      "description": "True only when the action can change provider state. A non-binding action is a signal and must never be rendered as passed."
+    },
+    "anchor": { "$ref": "#/$defs/anchor" },
+    "signature": { "$ref": "#/$defs/signature" }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "binding": { "const": true } }, "required": ["binding"] },
+      "then": {
+        "required": ["anchor", "signature"],
+        "properties": {
+          "anchor": { "$ref": "#/$defs/anchor" },
+          "signature": { "$ref": "#/$defs/signature" }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "weights": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 64,
+      "items": { "type": "integer", "minimum": 0 }
+    },
+    "actor": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "keyId"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 256 },
+        "keyId": { "type": "string", "minLength": 1, "maxLength": 256 }
+      }
+    },
+    "provider": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "capabilityId"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "capabilityId": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*(\\.[a-z0-9]+(-[a-z0-9]+)*){1,4}$"
+        }
+      }
+    },
+    "selection": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "options"],
+      "properties": {
+        "kind": { "enum": ["single-choice", "weighted", "approval", "abstain"] },
+        "options": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 64,
+          "uniqueItems": true,
+          "items": { "type": "string", "minLength": 1, "maxLength": 128 }
+        },
+        "weights": { "$ref": "#/$defs/weights" }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "kind": { "const": "weighted" } }, "required": ["kind"] },
+          "then": {
+            "required": ["weights"],
+            "properties": { "weights": { "$ref": "#/$defs/weights" } }
+          }
+        },
+        {
+          "if": { "properties": { "kind": { "const": "abstain" } }, "required": ["kind"] },
+          "then": { "properties": { "options": { "type": "array", "maxItems": 1 } } }
+        }
+      ]
+    },
+    "anchor": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["family", "height"],
+      "description": "The chain position a governance record is anchored to. A record without an anchor is not final and must render unavailable rather than passed.",
+      "properties": {
+        "family": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "height": { "type": "integer", "minimum": 1 },
+        "blockHash": { "type": "string", "minLength": 16, "maxLength": 128 }
+      }
+    },
+    "signature": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["algorithm", "keyId", "value"],
+      "properties": {
+        "algorithm": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "keyId": { "type": "string", "minLength": 1, "maxLength": 256 },
+        "value": { "type": "string", "minLength": 1, "maxLength": 1024 }
+      }
+    }
+  }
+}

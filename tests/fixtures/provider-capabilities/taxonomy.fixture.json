@@ -27,6 +27,10 @@
       "acceptedTaxonomyVersions": [
         "sdk-taxonomy-1.0.0"
       ]
+    },
+    "governance": {
+      "repository": "Conxian/conxius-platform",
+      "acceptedTaxonomyVersions": []
     }
   }
 }

@@ -23,6 +23,11 @@
       "repository": "Conxian/conxius-enclave-sdk",
       "acceptedTaxonomyVersions": [],
       "note": "No taxonomy version is pinned because the SDK owner has not published one."
+    },
+    "governance": {
+      "repository": "Conxian/conxius-platform",
+      "acceptedTaxonomyVersions": [],
+      "note": "Governance is a provider class, not a platform authority. No taxonomy version is pinned because no governance provider has published one, so every governance manifest fails closed. Proposal execution and asset control remain provider-owned."
     }
   }
 }

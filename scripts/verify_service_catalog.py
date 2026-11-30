@@ -12,7 +12,7 @@ CAPABILITY_REGISTRY = ROOT / "schemas/capabilities.json"
 ALLOWED_STATES = {"active", "source-consumed", "quarantined", "deprecated", "archived"}
 REQUIRED = {"id", "path", "state", "ownerRepository", "runtime", "entrypoint", "contracts", "dependencies", "deployment", "removalCriteria", "capabilityRelationships"}
 REQUIRED_RELATIONSHIP = {"capabilities", "upgradeGates", "rollbackGates"}
-OWNER_NAMESPACE = {"platform": "platform", "orbit": "orbit", "market": "market"}
+OWNER_NAMESPACE = {"platform": "platform", "orbit": "orbit", "market": "market", "governance": "governance"}
 
 
 def registry_capability_ids() -> set[str]:

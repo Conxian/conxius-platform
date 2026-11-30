@@ -14,7 +14,7 @@
       "required": ["id", "repository", "sourceCommit", "taxonomyVersion", "observedAt"],
       "additionalProperties": false,
       "properties": {
-        "id": { "enum": ["gateway", "nexus", "core", "sdk"] },
+        "id": { "enum": ["gateway", "nexus", "core", "sdk", "governance"] },
         "repository": { "type": "string", "pattern": "^Conxian/[A-Za-z0-9._-]{1,100}$" },
         "sourceCommit": { "type": "string", "pattern": "^[0-9a-f]{40}$" },
         "taxonomyVersion": { "type": "string", "minLength": 1, "maxLength": 64 },

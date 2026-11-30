@@ -129,11 +129,13 @@ seven hostnames at a platform that is switched off.**
 
 Three DigitalOcean droplets, all active, all tagged `conxian`:
 
-| Droplet | IP | Serves |
+| Droplet | IP (redacted) | Serves |
 |---|---|---|
-| `conxian-gateway-node` | 46.101.214.172 | Gateway v0.1.5 (current release) |
-| `conxian-app` | 206.81.26.238 | BOS |
-| `conxian-lightning-node` | 206.189.48.98 | bitcoind / lightningd / lnbits |
+| `conxian-gateway-node` | 46.101.x.x | Gateway v0.1.5 (current release) |
+| `conxian-app` | 206.81.x.x | BOS |
+| `conxian-lightning-node` | 206.189.x.x | bitcoind / lightningd / lnbits |
+
+_Full droplet IP evidence is retained in restricted, need-to-know internal records._
 
 The gateway droplet runs **v0.1.5**, which matches the newest tag — so although
 `deploy.yml` has been failing since 2026-11-22, the live binary is current. It was almost

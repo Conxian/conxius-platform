@@ -13,6 +13,8 @@ This index routes readers through the four-tier model defined by the [Informatio
 - [Upgrade Alignment Contract](./architecture/UPGRADE_ALIGNMENT_CONTRACT_2026.md) — versioning, capabilities, evidence, and neutral M2M boundaries
 - [Provider Capability Manifest Contract](./architecture/PROVIDER_CAPABILITY_MANIFEST_CONTRACT_2026.md) — lifecycle states, fail-closed ingestion, and catalog reconciliation
 - [Capability Lifecycle Display](./architecture/CAPABILITY_LIFECYCLE_DISPLAY_2026.md) — how the four lifecycle states are resolved, rendered, and refused
+- [Unified CLI and Client Support Boundary](./architecture/UNIFIED_CLI_AND_CLIENT_SUPPORT_BOUNDARY_2026.md) — the install command, doctor remediation classes, and who provides what
+- [Business Operations Evidence Contract](./operations/BUSINESS_OPERATIONS_EVIDENCE_CONTRACT_2026.md) — the work-item contract, state vocabulary, and evidence boundaries (#1552)
 - [Client Onboarding & Unified Installer Spec](./architecture/CLIENT_ONBOARDING_AND_UNIFIED_INSTALLER_SPEC_2026.md) — client purchase, installation journey, inputs, and inter-service connectivity harness
 - [Platform Economy Policy](./architecture/PLATFORM_ECONOMY_POLICY_2026.md) — non-custodial, economically neutral platform rules
 - [Organization Service Capability Review](./audits/2026-08-26-organization-service-capability-review.md) — repository roles, capability ownership, and evidence requirements

@@ -1,9 +1,13 @@
 /**
- * Conxian Sovereign Enterprise Installer & Pre-Flight Diagnostic Engine (G-66 & G-67)
+ * GENERATED FILE - do not edit directly.
  *
- * Provides declarative client installation configuration generation, fail-closed
- * environment validation, M2M token binding, and pre-flight connectivity diagnostics
- * across Gateway, Nexus, Database (Neon/Postgres), RPC nodes, and Enclave KMS surfaces.
+ * Canonical source: packages/cli/src/installer.ts
+ * Regenerate with:  pnpm run sync:installer-core
+ * CI fails when this copy is stale (check:installer-core-sync).
+ *
+ * The copy exists because the admin-dashboard Dockerfile builds from
+ * services/admin-dashboard alone; a workspace dependency on @conxian/cli would
+ * break the client image build.
  */
 
 import { createLogger } from './logger';

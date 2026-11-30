@@ -298,7 +298,7 @@ capability: the platform may not assert what it cannot evidence.
 
 **Assignment is impossible today, by construction.** A slot may only leave `vacant` once a
 governance taxonomy version is pinned, and none is. The verifier enforces that directly:
-with `provider-taxonomy.lock.json` carrying an empty `acceptedVersions` list for
+with `provider-taxonomy.lock.json` carrying an empty `acceptedTaxonomyVersions` list for
 `governance`, any non-vacant slot fails the build. The registry therefore ships with
 `slots: []` and the gate reports `0/5 declared, 0 assigned`.
 
@@ -453,7 +453,7 @@ to point at.
 | Vote frame | `services/admin-dashboard/src/app/frames/vote/route.ts`, `.../image/route.tsx` | **Done.** Provider-gated; `unavailable` render with a reason and no write path when unbound; "Signal" wording; image states the signal is non-binding. |
 | Frame tests | `services/admin-dashboard/src/tests/governanceFrame.test.ts` | **Done.** 3 tests: unavailable render, no vote recorded, configured binding labels the tally non-binding. |
 | Provider slot registry | `platform/governance-provider-slots.json`, `scripts/verify_governance_provider_slots.py` | **Done, all slots vacant.** Bounded plurality at 3–5 slots. A non-vacant slot fails the build while no governance taxonomy version is pinned, so assignment is impossible by construction. |
-| Slot tests | `scripts/tests/test_governance_provider_slots.py` | **Done.** 19 tests covering the bound, vacant-slot contamination, unpinned assignment, conformance, selection evidence, duplicate providers, namespace escape and the happy path. |
+| Slot tests | `scripts/tests/test_governance_provider_slots.py`, `.github/workflows/governance-provider-slot-tests.yml` | **Done.** 24 tests covering the bound, vacant-slot contamination, unpinned assignment, conformance, selection evidence, duplicate providers, namespace escape, the happy path, and a drift guard asserting the verifier reads `acceptedTaxonomyVersions` — the key the provider capability gate reads. The workflow runs them because `pyproject.toml` scopes `testpaths` to `tests/`. |
 
 Verification run on 2026-11-30:
 
@@ -464,7 +464,7 @@ Verification run on 2026-11-30:
   `verify_platform_economy.py`, `verify_documentation.py` — PASS.
 - `validate_provider_capabilities.test.ts` — 23 tests pass, including the governance fixture.
 - `validate_neutral_governance_action.test.ts` — 13 tests pass.
-- `scripts/tests/test_governance_provider_slots.py` — 19 tests pass.
+- `scripts/tests/test_governance_provider_slots.py` — 24 tests pass via `unittest discover`.
 - `services/admin-dashboard` — 48 test files, 452 tests pass; `tsc --noEmit` clean.
 
 Still unavailable, and it must stay that way until an owner acts:

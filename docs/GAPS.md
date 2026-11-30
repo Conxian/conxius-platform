@@ -319,8 +319,13 @@ Proposal: `openspec/changes/2026-11-30-dao-governance-provider-boundary/`.
   `community-recorded-evidence`, and an assigned slot requires passing conformance, an
   https evidence list, and a recorded selection (recorder, reference, timestamp). Because
   `provider-taxonomy.lock.json` pins no governance version, any non-vacant slot fails the
-  build — assignment is impossible by construction, not by convention. 19 tests in
-  `scripts/tests/test_governance_provider_slots.py`. **Still unavailable:** any assignment,
+  build — assignment is impossible by construction, not by convention. The verifier reads
+  `acceptedTaxonomyVersions`, the same lock key `verify_provider_capabilities.py` reads, and
+  treats a missing, empty, non-list or blank-only value as unpinned. 24 tests in
+  `scripts/tests/test_governance_provider_slots.py`, executed in CI by
+  `.github/workflows/governance-provider-slot-tests.yml` (`pyproject.toml` sets
+  `testpaths = ["tests"]`, so `scripts/tests/` is not part of `pnpm test:python`).
+  **Still unavailable:** any assignment,
   because a slot needs a pinned taxonomy version and a provider manifest, and neither
   exists. Owner-side, tracked in #1712.
 

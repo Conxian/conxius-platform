@@ -279,3 +279,80 @@ repository does not hold. The most consequential:
 - `conxius-enclave-sdk`'s `main` ruleset lacks the `pull_request` rule.
 - No repository consumes the 40 reusable workflows hosted in `conxian-business`.
 - Rust edition is `2021` in four repositories while canonical prescribes `2024`.
+
+## 8. Governance Provider Boundary (2026-11-30)
+
+Addresses the DAO integration question in
+[DAO Integration and Sovereign Governance](./architecture/DAO_INTEGRATION_AND_SOVEREIGN_GOVERNANCE_2026.md).
+Proposal: `openspec/changes/2026-11-30-dao-governance-provider-boundary/`.
+
+- **G-83 (Governance Provider Class and Signed Action Envelope)**: 🟢 **Implemented and
+  gated**. `governance` is a declared provider class in
+  `platform/provider-capability-manifest.schema.json` and
+  `scripts/verify_provider_capabilities.py`; the taxonomy lock carries a `governance`
+  entry with no accepted version, so every governance manifest fails closed. Nine
+  capability ids are declared in `schemas/capabilities.json` (seven `known`, two
+  `unavailable`), and `productionSupportedCount` remains 0.
+  `platform/neutral-governance-action.schema.json` plus
+  `scripts/neutral-governance-action.ts` give a signed, expiring, idempotent action with
+  replay, expiry, and binding-without-anchor rejection (13 tests). The hardcoded
+  `conxian-sbtc-yield-policy` Farcaster poll is removed; `/frames/vote` renders
+  `unavailable` with a reason and records nothing until a provider is bound (3 tests).
+  **Still unavailable:** any provider taxonomy version, actor signature verification
+  (same gap as G-73), a live observe adapter against a real Snapshot space or Clarity
+  contract, proposal execution, treasury custody, and the anchoring policy decision.
+  All are provider- or owner-side.
+
+- **G-84 (DAO vendor integration)**: ⚪ **Deliberately not pursued as a platform
+  dependency.** The platform declares the provider boundary and does not embed a DAO
+  vendor SDK. Connect-to-all is disallowed by
+  `UPGRADE_ALIGNMENT_CONTRACT_2026.md:29` (no DAO policy in the platform) and is
+  self-defeating because the platform cannot independently evidence N vendors.
+  Deprecated or defunct options are excluded with reasons in the architecture document:
+  UMA `oSnap` (support ended 2025-12-15), Colony (left the category), StackerDAOs (dead),
+  DAOstack (inactive). EVM-only systems (Aragon OSx, Safe, Hats, Tally/Cactus) remain
+  permanently non-promotable under `bitcoin-l1` scope, which is the correct behaviour.
+- **G-86 (Governance provider slots)**: 🟢 **Implemented as a fail-closed registry; all
+  slots vacant.** `platform/governance-provider-slots.json` bounds plurality at 3–5
+  governance providers and `scripts/verify_governance_provider_slots.py` enforces it in the
+  lifecycle gate. The platform does not rank providers: `selectionModel.basis` must be
+  `community-recorded-evidence`, and an assigned slot requires passing conformance, an
+  https evidence list, and a recorded selection (recorder, reference, timestamp). Because
+  `provider-taxonomy.lock.json` pins no governance version, any non-vacant slot fails the
+  build — assignment is impossible by construction, not by convention. The verifier reads
+  `acceptedTaxonomyVersions`, the same lock key `verify_provider_capabilities.py` reads, and
+  treats a missing, empty, non-list or blank-only value as unpinned. 24 tests in
+  `scripts/tests/test_governance_provider_slots.py`, executed in CI by
+  `.github/workflows/governance-provider-slot-tests.yml` (`pyproject.toml` sets
+  `testpaths = ["tests"]`, so `scripts/tests/` is not part of `pnpm test:python`).
+  **Still unavailable:** any assignment,
+  because a slot needs a pinned taxonomy version and a provider manifest, and neither
+  exists. Owner-side, tracked in #1712.
+
+## 9. Community Funding and Dev Cycles (2026-11-30)
+
+Addresses how community-funded development cycles work against registered issues. See
+[Community Funding and Dev Cycles](./architecture/COMMUNITY_FUNDING_AND_DEV_CYCLES_2026.md)
+and the [Governance Challenges](./community/GOVERNANCE_CHALLENGES.md) ladder.
+
+- **G-85 (Community-funded dev cycles)**: 🟡 **Recognition available, conversion
+  gated, funding observation unavailable.** The accounting half already exists
+  (`openspec/specs/contributor-claim-ledger-policy.spec.md`: category base CU, multipliers,
+  40 CU monthly cap, append-only ledger, dispute and revocation paths) and the gate half
+  exists (`evaluateActivationGates()`, `GET /api/v1/governance/claims/activation-status`,
+  `BOUNTY_PAYOUT_ACTIVE=false`). Dev cycles are defined as labelled batches of registered
+  issues, so scope is public and CU accrues at merge time without a platform-side pricing
+  policy.
+  **Recommended model:** retroactive funding over merged work now; upfront bounties only
+  after the four activation gates pass; streaming retainers for long-running maintainers.
+  **Verified landscape:** Optimism `Retro-Funding` publishes season data and algorithms
+  (pushed 2026-02-11) and is the best pattern fit; Drips `app`/`rpgf` are active and suit
+  streaming and round management but are EVM/SIWE-shaped vendors; Octant is active
+  (2026-08-17); Gitcoin Allo v2 (2025-04-08) and Juicebox v3 (2024-02-19) are dormant and
+  must not be depended on; the Stacks Foundation grants programme has no verifiable
+  repository or API surface.
+  **Still unavailable:** the pool itself (`P`), the ratified snapshot coordinates, and any
+  platform display of funding state — that would be `governance.treasury-observe`, which is
+  declared `unavailable`. `PLATFORM_ECONOMY_POLICY_2026.md` prohibits the platform from
+  owning contributor payouts, treasury control, or custody, so the pool must be
+  community-owned. All owner-side; recorded in #1712.

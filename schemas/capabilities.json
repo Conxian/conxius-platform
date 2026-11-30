@@ -22,7 +22,16 @@
     "config",
     "wallet",
     "market-quote",
-    "market-swap"
+    "market-swap",
+    "membership-observe",
+    "proposal-observe",
+    "proposal-submit",
+    "vote-cast",
+    "tally-observe",
+    "delegate-observe",
+    "dispute-open",
+    "proposal-execute",
+    "treasury-observe"
   ],
   "capabilities": [
     {
@@ -440,6 +449,240 @@
         "note": "Owned by the product repository, not the platform. The platform does not execute market economics, pricing, or swaps.",
         "bitcoinRooted": false
       }
+    },
+    {
+      "id": "membership-observe",
+      "name": "Governance Membership Observation",
+      "owner": "governance",
+      "description": "Reads the declared franchise for a governance domain: roles, badges and eligibility, resolved from the operator registry and any provider role surface. Observation only; the platform never decides who may vote.",
+      "inputSchema": {
+        "ref": "platform/neutral-governance-action.schema.json",
+        "description": "Signed governance action envelope."
+      },
+      "outputSchema": {
+        "ref": "schemas/verification-result.schema.json",
+        "description": "Provider receipt or typed unavailable result."
+      },
+      "sideEffectClass": "read",
+      "authentication": "Read-only platform service account",
+      "retryability": "safe to retry \u2014 observation has no side effects",
+      "disposition": {
+        "lifecycleState": "known",
+        "ownerRepository": "Conxian/conxius-platform",
+        "productionSupported": false,
+        "evidence": "declaration-only",
+        "evidenceRefs": [],
+        "bitcoinRooted": true,
+        "note": "Platform-owned governance adapter declaration. Not production-supported until a governance provider publishes a taxonomy version and supplies independent evidence."
+      }
+    },
+    {
+      "id": "proposal-observe",
+      "name": "Governance Proposal Observation",
+      "owner": "governance",
+      "description": "Reads proposals from a configured governance provider with provider identity, content digest, observed chain height and freshness. Stale or unanchored proposals render unavailable rather than empty.",
+      "inputSchema": {
+        "ref": "platform/neutral-governance-action.schema.json",
+        "description": "Signed governance action envelope."
+      },
+      "outputSchema": {
+        "ref": "schemas/verification-result.schema.json",
+        "description": "Provider receipt or typed unavailable result."
+      },
+      "sideEffectClass": "read",
+      "authentication": "Read-only platform service account",
+      "retryability": "safe to retry \u2014 observation has no side effects",
+      "disposition": {
+        "lifecycleState": "known",
+        "ownerRepository": "Conxian/conxius-platform",
+        "productionSupported": false,
+        "evidence": "declaration-only",
+        "evidenceRefs": [],
+        "bitcoinRooted": true,
+        "note": "Platform-owned governance adapter declaration. Not production-supported until a governance provider publishes a taxonomy version and supplies independent evidence."
+      }
+    },
+    {
+      "id": "proposal-submit",
+      "name": "Governance Proposal Submission",
+      "owner": "governance",
+      "description": "Relays a client-authored, content-addressed proposal to a configured governance provider. The platform never authors governance policy and applies no default quorum or threshold.",
+      "inputSchema": {
+        "ref": "platform/neutral-governance-action.schema.json",
+        "description": "Signed governance action envelope."
+      },
+      "outputSchema": {
+        "ref": "schemas/verification-result.schema.json",
+        "description": "Provider receipt or typed unavailable result."
+      },
+      "sideEffectClass": "write",
+      "authentication": "Actor signature over the governance action envelope",
+      "retryability": "idempotent \u2014 retry with the same idempotency key and proposal digest",
+      "disposition": {
+        "lifecycleState": "known",
+        "ownerRepository": "Conxian/conxius-platform",
+        "productionSupported": false,
+        "evidence": "declaration-only",
+        "evidenceRefs": [],
+        "bitcoinRooted": true,
+        "note": "Platform-owned governance adapter declaration. Not production-supported until a governance provider publishes a taxonomy version and supplies independent evidence."
+      }
+    },
+    {
+      "id": "vote-cast",
+      "name": "Governance Vote Cast",
+      "owner": "governance",
+      "description": "Relays a signed vote to a configured governance provider. The actor signs; the platform holds no key and computes no voting power of its own.",
+      "inputSchema": {
+        "ref": "platform/neutral-governance-action.schema.json",
+        "description": "Signed governance action envelope."
+      },
+      "outputSchema": {
+        "ref": "schemas/verification-result.schema.json",
+        "description": "Provider receipt or typed unavailable result."
+      },
+      "sideEffectClass": "write",
+      "authentication": "Actor signature over the governance action envelope",
+      "retryability": "idempotent \u2014 retry with the same nonce is rejected as a replay",
+      "disposition": {
+        "lifecycleState": "known",
+        "ownerRepository": "Conxian/conxius-platform",
+        "productionSupported": false,
+        "evidence": "declaration-only",
+        "evidenceRefs": [],
+        "bitcoinRooted": true,
+        "note": "Platform-owned governance adapter declaration. Not production-supported until a governance provider publishes a taxonomy version and supplies independent evidence."
+      }
+    },
+    {
+      "id": "tally-observe",
+      "name": "Governance Tally Observation",
+      "owner": "governance",
+      "description": "Displays the provider's tally with an evidence reference and observation height. The platform never computes quorum, weighting or outcome itself.",
+      "inputSchema": {
+        "ref": "platform/neutral-governance-action.schema.json",
+        "description": "Signed governance action envelope."
+      },
+      "outputSchema": {
+        "ref": "schemas/verification-result.schema.json",
+        "description": "Provider receipt or typed unavailable result."
+      },
+      "sideEffectClass": "read",
+      "authentication": "Read-only platform service account",
+      "retryability": "safe to retry \u2014 observation has no side effects",
+      "disposition": {
+        "lifecycleState": "known",
+        "ownerRepository": "Conxian/conxius-platform",
+        "productionSupported": false,
+        "evidence": "declaration-only",
+        "evidenceRefs": [],
+        "bitcoinRooted": true,
+        "note": "Platform-owned governance adapter declaration. Not production-supported until a governance provider publishes a taxonomy version and supplies independent evidence."
+      }
+    },
+    {
+      "id": "delegate-observe",
+      "name": "Governance Delegation Observation",
+      "owner": "governance",
+      "description": "Displays delegation state reported by a governance provider. Delegation rules are client-owned inputs; the platform holds no default.",
+      "inputSchema": {
+        "ref": "platform/neutral-governance-action.schema.json",
+        "description": "Signed governance action envelope."
+      },
+      "outputSchema": {
+        "ref": "schemas/verification-result.schema.json",
+        "description": "Provider receipt or typed unavailable result."
+      },
+      "sideEffectClass": "read",
+      "authentication": "Read-only platform service account",
+      "retryability": "safe to retry \u2014 observation has no side effects",
+      "disposition": {
+        "lifecycleState": "known",
+        "ownerRepository": "Conxian/conxius-platform",
+        "productionSupported": false,
+        "evidence": "declaration-only",
+        "evidenceRefs": [],
+        "bitcoinRooted": true,
+        "note": "Platform-owned governance adapter declaration. Not production-supported until a governance provider publishes a taxonomy version and supplies independent evidence."
+      }
+    },
+    {
+      "id": "dispute-open",
+      "name": "Governance Dispute Opening",
+      "owner": "governance",
+      "description": "Relays a dispute referencing a proposal digest or a contribution claim, for arbitration by a provider-owned dispute surface.",
+      "inputSchema": {
+        "ref": "platform/neutral-governance-action.schema.json",
+        "description": "Signed governance action envelope."
+      },
+      "outputSchema": {
+        "ref": "schemas/verification-result.schema.json",
+        "description": "Provider receipt or typed unavailable result."
+      },
+      "sideEffectClass": "write",
+      "authentication": "Actor signature over the governance action envelope",
+      "retryability": "not retryable \u2014 a dispute is a new record each time it is opened",
+      "disposition": {
+        "lifecycleState": "known",
+        "ownerRepository": "Conxian/conxius-platform",
+        "productionSupported": false,
+        "evidence": "declaration-only",
+        "evidenceRefs": [],
+        "bitcoinRooted": true,
+        "note": "Platform-owned governance adapter declaration. Not production-supported until a governance provider publishes a taxonomy version and supplies independent evidence."
+      }
+    },
+    {
+      "id": "proposal-execute",
+      "name": "Governance Proposal Execution",
+      "owner": "governance",
+      "description": "Executes an accepted proposal against a provider-owned treasury or contract. Declared so the boundary is visible: the platform routes governance intent and never executes it.",
+      "inputSchema": {
+        "ref": "platform/neutral-governance-action.schema.json",
+        "description": "Signed governance action envelope."
+      },
+      "outputSchema": {
+        "ref": "schemas/verification-result.schema.json",
+        "description": "Provider receipt or typed unavailable result."
+      },
+      "sideEffectClass": "write",
+      "authentication": "Provider-owned; the platform holds no execution authority",
+      "retryability": "not retryable \u2014 execution is provider-owned and non-idempotent",
+      "disposition": {
+        "lifecycleState": "unavailable",
+        "ownerRepository": "Conxian/conxius-platform",
+        "productionSupported": false,
+        "evidence": "none",
+        "evidenceRefs": [],
+        "bitcoinRooted": true,
+        "note": "Declared unavailable. This capability is provider-owned and is never a platform capability. No provider repository owns it yet; the record exists so the boundary is visible and cannot be promoted by declaration."
+      }
+    },
+    {
+      "id": "treasury-observe",
+      "name": "Governance Treasury Observation",
+      "owner": "governance",
+      "description": "Observes a provider-owned governance treasury. Custody, balances and asset movement never enter platform state.",
+      "inputSchema": {
+        "ref": "platform/neutral-governance-action.schema.json",
+        "description": "Signed governance action envelope."
+      },
+      "outputSchema": {
+        "ref": "schemas/verification-result.schema.json",
+        "description": "Provider receipt or typed unavailable result."
+      },
+      "sideEffectClass": "read",
+      "authentication": "Provider-owned; no platform custody or signing authority",
+      "retryability": "safe to retry \u2014 observation has no side effects",
+      "disposition": {
+        "lifecycleState": "unavailable",
+        "ownerRepository": "Conxian/conxius-platform",
+        "productionSupported": false,
+        "evidence": "none",
+        "evidenceRefs": [],
+        "bitcoinRooted": true,
+        "note": "Declared unavailable. This capability is provider-owned and is never a platform capability. No provider repository owns it yet; the record exists so the boundary is visible and cannot be promoted by declaration."
+      }
     }
   ],
   "sideEffectClasses": {
@@ -465,10 +708,11 @@
   "registryStatus": {
     "dispositionModel": "known | configured | healthy | production-supported | unavailable | historical",
     "productionSupportedCount": 0,
-    "unavailableCount": 11,
+    "unavailableCount": 13,
     "note": "No capability in this registry is production-supported. Declarations without provider-owned evidence cannot be promoted.",
     "scope": "bitcoin-l1",
-    "scopeNote": "Platform and historical Orbit records are Bitcoin-rooted. Market records are declared not Bitcoin-rooted because the market product routes multiple chains; they are product-owned and unavailable here."
+    "scopeNote": "Platform and historical Orbit records are Bitcoin-rooted. Market records are declared not Bitcoin-rooted because the market product routes multiple chains; they are product-owned and unavailable here.",
+    "governanceBoundary": "Governance is a provider class. The platform observes and relays signed governance actions; it never executes proposals, holds treasury custody, or applies a default quorum, voting weight, delegation rule or proposal threshold. Governance parameters are client-owned inputs."
   },
   "orbitDisposition": {
     "repository": "Conxian/conxius-orbit",

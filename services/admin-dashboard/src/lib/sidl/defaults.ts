@@ -1,15 +1,11 @@
 import type { CartMandate, FrontendEntry, OperatorEntry, SidlProposal } from "./types";
 
-export const DEFAULT_SIDL_PROPOSALS: Record<string, SidlProposal> = {
-  "conxian-sbtc-yield-policy": {
-    id: "conxian-sbtc-yield-policy",
-    title: "Conxian sBTC yield policy",
-    description: "Reference proposal used by the SIDL vote frame and governance API.",
-    status: "open",
-    createdAtIso: "2026-04-01T00:00:00.000Z",
-    updatedAtIso: "2026-04-01T00:00:00.000Z",
-  },
-};
+/**
+ * No proposal is seeded. The platform relays governance actions to a configured provider
+ * and never authors a proposal, because a platform-owned proposal would assert policy
+ * authority the platform does not hold.
+ */
+export const DEFAULT_SIDL_PROPOSALS: Record<string, SidlProposal> = {};
 
 export const DEFAULT_CART_MANDATES: Record<string, CartMandate> = {
   "sbtc-yield-frame": {

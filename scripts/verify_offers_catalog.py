@@ -22,7 +22,8 @@ CATALOG = ROOT / "platform/offers.catalog.json"
 REGISTRY = ROOT / "schemas/capabilities.json"
 REFERENCES = ROOT / "platform/repository-references.json"
 
-REQUIRED_OFFER = {"id", "name", "description", "deliveryMode", "customerFacing", "requiresCapabilities"}
+REQUIRED_OFFER = {"id", "name", "description", "deliveryMode", "customerFacing", "tier", "requiresCapabilities"}
+TIERS = {"supported", "operational"}
 FORBIDDEN_OFFER_KEYS = {"availability", "available", "productionSupported", "supported", "price", "priceUsd"}
 NON_SELLABLE_STATES = {"historical", "unavailable"}
 
@@ -71,6 +72,8 @@ def main() -> int:
                 f"{identifier} declares {sorted(forbidden)}. Availability is derived, never declared; "
                 "remove the field rather than keeping it in sync by hand"
             )
+        if offer.get("tier") not in TIERS:
+            fail(f"{identifier} has unknown tier {offer.get('tier')!r}")
         if offer["deliveryMode"] not in DELIVERY_MODES:
             fail(f"{identifier} has unknown deliveryMode {offer['deliveryMode']!r}")
         if not isinstance(offer["customerFacing"], bool):
@@ -83,6 +86,13 @@ def main() -> int:
             fail(f"{identifier} repeats a capability")
         for capability_id in required:
             capability = capabilities.get(capability_id)
+            if capability is not None and offer.get("tier") == "operational":
+                effect = capability.get("sideEffectClass")
+                if effect != "read":
+                    fail(
+                        f"{identifier} is an operational-tier offer but requires {capability_id!r} with "
+                        f"sideEffectClass {effect!r}; only read-class capability may be sold below the supported tier"
+                    )
             if capability is None:
                 fail(f"{identifier} requires {capability_id!r}, which is not in the registry")
             disposition = capability.get("disposition") or {}
@@ -93,11 +103,15 @@ def main() -> int:
     derived = derive(catalog, registry)
     supported = sum(1 for item in capabilities.values() if (item.get("disposition") or {}).get("productionSupported"))
 
-    if supported == 0 and derived["summary"]["available"] != 0:
+    supported_tier_available = [item["id"] for item in derived["offers"] if item["tier"] == "supported" and item["availability"] == "available"]
+    if supported == 0 and supported_tier_available:
         fail(
-            f"{derived['summary']['available']} offer(s) derive as available while the registry reports "
+            f"{supported_tier_available} derive as available at the supported tier while the registry reports "
             "0 production-supported capabilities; the two sources disagree"
         )
+    for offer in derived["offers"]:
+        if offer["tier"] == "supported" and offer["availability"] == "available" and supported == 0:
+            fail(f"{offer['id']} is available at the supported tier with nothing production-supported")
 
     for offer in derived["offers"]:
         if offer["availability"] == "available":

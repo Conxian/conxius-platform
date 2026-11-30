@@ -28,10 +28,11 @@ ROOT = Path(__file__).resolve().parents[1]
 SCHEMA = ROOT / "platform/provider-capability-manifest.schema.json"
 TAXONOMY_LOCK = ROOT / "platform/provider-taxonomy.lock.json"
 MANIFEST_DIR = ROOT / "platform/provider-manifests"
+TRUST_ROOTS = ROOT / "platform/provider-trust-roots.json"
 DEFAULT_MANIFESTS = sorted(MANIFEST_DIR.glob("*.manifest.json"))
 
 SCHEMA_VERSION = "conxian.provider-capability-manifest.v1"
-PROVIDER_IDS = {"gateway", "nexus", "core", "sdk", "governance"}
+PROVIDER_IDS = {"gateway", "nexus", "core", "sdk", "governance", "platform"}
 ALGORITHMS = {"ed25519", "secp256k1"}
 LIFECYCLE_STATES = {"known", "configured", "healthy", "production-supported"}
 OPERATION_CLASSES = {"read", "write", "route", "settle", "observe"}
@@ -91,6 +92,49 @@ def check_closed_object(value: object, expected: set[str], label: str) -> dict:
     if missing:
         raise Rejection(f"{label} is missing fields: {sorted(missing)}")
     return value
+
+
+def load_trust_roots() -> dict:
+    if not TRUST_ROOTS.exists():
+        return {}
+    try:
+        document = json.loads(TRUST_ROOTS.read_text())
+    except (OSError, json.JSONDecodeError) as exc:
+        raise Rejection(f"provider trust roots are unreadable: {exc}") from exc
+    return document.get("providers") or {}
+
+
+def verify_signature(provider_id: str, signature: dict, capabilities: list[dict]) -> None:
+    """Verify the Ed25519 signature when a trust root exists for the provider.
+
+    A provider with a registered trust root cannot opt out by inventing a key id,
+    so this closes the bypass for every provider that has published a key.
+    Providers without a trust root are shape-checked only, which is the residual
+    gap recorded in docs/GAPS.md.
+    """
+    roots = load_trust_roots()
+    root = roots.get(provider_id)
+    if root is None:
+        return
+    if signature["keyId"] != root.get("keyId"):
+        raise Rejection(
+            f"provider {provider_id!r} has a registered trust root {root.get('keyId')!r} but the "
+            f"manifest is signed by {signature['keyId']!r}"
+        )
+    if signature["algorithm"] != root.get("algorithm"):
+        raise Rejection(f"signature algorithm {signature['algorithm']!r} does not match the registered trust root")
+    try:
+        from cryptography.exceptions import InvalidSignature
+        from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
+    except ImportError as exc:  # pragma: no cover - dependency is present in CI
+        raise Rejection(f"cannot verify signature: {exc}") from exc
+
+    public_key = Ed25519PublicKey.from_public_bytes(bytes.fromhex(root["publicKeyHex"]))
+    digest = capability_digest(capabilities)
+    try:
+        public_key.verify(bytes.fromhex(signature["signature"]), digest.encode("utf-8"))
+    except (InvalidSignature, ValueError) as exc:
+        raise Rejection(f"signature does not verify against the registered trust root: {exc}") from exc
 
 
 def validate_manifest(manifest: object, taxonomy: dict, now: datetime) -> dict:
@@ -224,6 +268,8 @@ def validate_manifest(manifest: object, taxonomy: dict, now: datetime) -> dict:
 
     if observed_at > now + timedelta(minutes=5):
         raise Rejection("provider.observedAt is in the future")
+
+    verify_signature(provider_id, signature, capabilities)
 
     computed = capability_digest(capabilities)
     if computed != binding["capabilityDigest"]:

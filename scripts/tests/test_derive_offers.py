@@ -41,7 +41,7 @@ def supported(capability_id: str = "cap-a", **overrides) -> dict:
         "maxEvidenceAgeSeconds": 86400,
     }
     disposition.update(overrides)
-    return {"id": capability_id, "disposition": disposition}
+    return {"id": capability_id, "sideEffectClass": "read", "disposition": disposition}
 
 
 def catalog(*requires: str) -> dict:
@@ -55,6 +55,7 @@ def catalog(*requires: str) -> dict:
                 "description": "fixture",
                 "deliveryMode": "managed",
                 "customerFacing": True,
+                "tier": "supported",
                 "requiresCapabilities": list(requires) or ["cap-a"],
             }
         ],
@@ -179,18 +180,109 @@ class CatalogGateTests(unittest.TestCase):
     def test_the_gate_passes_a_fully_evidenced_offer(self):
         self.run_gate(catalog(), registry())
 
-    def test_the_shipped_catalog_offers_nothing_while_nothing_is_proven(self):
+    def test_the_shipped_catalog_offers_only_what_is_operational(self):
         catalog_payload = json.loads(CATALOG.read_text("utf-8"))
         registry_payload = json.loads(REGISTRY.read_text("utf-8"))
         result = derive_module.derive(catalog_payload, registry_payload, NOW)
         supported_count = sum(
             1 for item in registry_payload["capabilities"] if item["disposition"].get("productionSupported")
         )
-        self.assertEqual(supported_count, 0)
-        self.assertEqual(result["summary"]["available"], 0)
-        self.assertEqual(result["summary"]["unavailable"], result["summary"]["total"])
+        self.assertEqual(supported_count, 0, "nothing is production-supported, so no supported-tier offer may sell")
+
+        supported_available = [o["id"] for o in result["offers"] if o["tier"] == "supported" and o["availability"] == "available"]
+        self.assertEqual(supported_available, [], "a supported-tier offer is available with nothing production-supported")
+
+        available = [o["id"] for o in result["offers"] if o["availability"] == "available"]
+        self.assertEqual(available, ["gateway-observability"], "only the operational-tier offer may be available")
+
         for offer in result["offers"]:
-            self.assertTrue(offer["blocking"], f"{offer['id']} has no blocking reason, which hides why it is unavailable")
+            if offer["availability"] == "unavailable":
+                self.assertTrue(offer["blocking"], f"{offer['id']} hides why it is unavailable")
+
+
+class TierTests(unittest.TestCase):
+    def derive(self, offer_tier: str, state: str, **disposition) -> dict:
+        cat = catalog()
+        cat["offers"][0]["tier"] = offer_tier
+        capability = supported(productionSupported=state == "production-supported", lifecycleState=state, **disposition)
+        return derive_module.derive(cat, registry(capability), NOW)
+
+    def test_a_healthy_capability_cannot_back_a_supported_tier_offer(self):
+        result = self.derive("supported", "healthy")
+        self.assertEqual(result["offers"][0]["availability"], "unavailable")
+        self.assertIn("not-production-supported", [item["reason"] for item in result["offers"][0]["blocking"]])
+
+    def test_a_healthy_capability_can_back_an_operational_tier_offer(self):
+        result = self.derive("operational", "healthy")
+        self.assertEqual(result["offers"][0]["availability"], "available")
+
+    def test_a_known_capability_cannot_back_an_operational_tier_offer(self):
+        result = self.derive("operational", "known")
+        self.assertEqual(result["offers"][0]["availability"], "unavailable")
+        self.assertIn("not-operational", [item["reason"] for item in result["offers"][0]["blocking"]])
+
+    def test_an_operational_tier_still_demands_fresh_evidence(self):
+        observed = (NOW - timedelta(days=3)).isoformat().replace("+00:00", "Z")
+        result = self.derive("operational", "healthy", evidenceObservedAt=observed)
+        self.assertEqual(result["offers"][0]["availability"], "unavailable")
+        self.assertIn("evidence-stale", [item["reason"] for item in result["offers"][0]["blocking"]])
+
+    def test_an_operational_tier_still_demands_provider_evidence(self):
+        result = self.derive("operational", "healthy", evidence="code-presence")
+        self.assertIn("evidence-class-insufficient", [item["reason"] for item in result["offers"][0]["blocking"]])
+
+    def test_the_tier_is_reported_on_the_offer(self):
+        result = self.derive("operational", "healthy")
+        self.assertEqual(result["offers"][0]["tier"], "operational")
+
+
+class OperationalGateTests(unittest.TestCase):
+    def setUp(self) -> None:
+        import tempfile
+
+        self._tmp = tempfile.TemporaryDirectory()
+        self.tmp = self._tmp.name
+
+    def tearDown(self) -> None:
+        self._tmp.cleanup()
+
+    def write(self, payload: dict) -> Path:
+        base = Path(self.tmp)
+        path = base / f"{len(list(base.iterdir()))}.json"
+        path.write_text(json.dumps(payload), encoding="utf-8")
+        return path
+
+    def run_gate(self, cat: dict, reg: dict) -> None:
+        verify_module.CATALOG = self.write(cat)
+        verify_module.REGISTRY = self.write(reg)
+        verify_module.REFERENCES = self.write({"repositories": {"Conxian/conxius-platform": {"state": "active"}}})
+        verify_module.main()
+
+    def test_an_operational_offer_may_not_require_a_write_capability(self):
+        cat = catalog()
+        cat["offers"][0]["tier"] = "operational"
+        write_capability = supported(productionSupported=False, lifecycleState="healthy")
+        write_capability["sideEffectClass"] = "write"
+        with self.assertRaises(SystemExit):
+            self.run_gate(cat, registry(write_capability))
+
+    def test_an_operational_offer_may_require_a_read_capability(self):
+        cat = catalog()
+        cat["offers"][0]["tier"] = "operational"
+        self.run_gate(cat, registry(supported(productionSupported=False, lifecycleState="healthy")))
+
+    def test_an_unknown_tier_fails_the_gate(self):
+        cat = catalog()
+        cat["offers"][0]["tier"] = "premium"
+        with self.assertRaises(SystemExit):
+            self.run_gate(cat, registry())
+
+    def test_a_supported_offer_derives_unavailable_on_a_healthy_capability(self):
+        cat = catalog()
+        cat["offers"][0]["tier"] = "supported"
+        result = derive_module.derive(cat, registry(supported(productionSupported=False, lifecycleState="healthy")), NOW)
+        self.assertEqual(result["offers"][0]["availability"], "unavailable")
+        self.run_gate(cat, registry(supported(productionSupported=False, lifecycleState="healthy")))
 
 
 if __name__ == "__main__":

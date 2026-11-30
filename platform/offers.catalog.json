@@ -18,7 +18,8 @@
         "monitor-control",
         "verify-deployment"
       ],
-      "note": "The only offer with a payment path. It cannot be sold until its capabilities carry provider evidence; today none do."
+      "note": "The only offer with a payment path. It cannot be sold until its capabilities carry provider evidence; today none do.",
+      "tier": "supported"
     },
     {
       "id": "self-hosted-stack",
@@ -31,7 +32,8 @@
         "promote-environment",
         "verify-deployment"
       ],
-      "note": "Depends on signed images that do not exist yet, so the installer would pin tags it cannot pull."
+      "note": "Depends on signed images that do not exist yet, so the installer would pin tags it cannot pull.",
+      "tier": "supported"
     },
     {
       "id": "governance-signal",
@@ -44,7 +46,8 @@
         "vote-cast",
         "tally-observe"
       ],
-      "note": "Signal only. Execution and treasury stay with the client's provider."
+      "note": "Signal only. Execution and treasury stay with the client's provider.",
+      "tier": "supported"
     },
     {
       "id": "governance-execution",
@@ -56,7 +59,21 @@
         "proposal-execute",
         "treasury-observe"
       ],
-      "note": "Declared unavailable in the registry. The platform holds no key and no treasury route; this offer exists so the boundary is visible rather than implied."
+      "note": "Declared unavailable in the registry. The platform holds no key and no treasury route; this offer exists so the boundary is visible rather than implied.",
+      "tier": "supported"
+    },
+    {
+      "id": "gateway-observability",
+      "name": "Gateway observability",
+      "description": "Read-only monitoring of a client's gateway: provider identity, health state and observation freshness, surfaced with the evidence behind it.",
+      "deliveryMode": "managed",
+      "customerFacing": true,
+      "tier": "operational",
+      "requiresCapabilities": [
+        "monitor-control"
+      ],
+      "note": "The only offer this system can honestly make today. Self-attested: independently reviewed? No. That is stated on the surface, not hidden."
     }
-  ]
+  ],
+  "tierRule": "An offer declares a tier. 'supported' needs production-supported capability with all five evidence dimensions, including independentReview. 'operational' needs a capability observed healthy with api, implementation, integration and productionSupport evidence, and is labelled self-attested. An operational-tier offer may not require a write-class capability, so value-bearing surfaces cannot be sold below the supported tier."
 }

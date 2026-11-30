@@ -173,16 +173,54 @@ Reason codes, all fail-closed:
 | `evidence-stale` | Older than the bound |
 | `capability-missing` | The offer references an id that is not in the registry |
 
-Measured today: **4 offers, 0 available**. `managed-gateway` and `self-hosted-stack` are
-blocked on platform capabilities that are `known` with `declaration-only` evidence;
-`governance-signal` is blocked the same way; `governance-execution` requires the two
-capabilities the registry declares `unavailable`. That is the honest answer, and it is
-the answer a customer-facing surface should be forced to show.
+### Two tiers, because one bar forces a false choice
+
+A single evidence bar fails in both directions: set it at `provider-manifest` and a
+custody claim sells on our own say-so; set it at `independent-review` and monitoring
+cannot be sold until a stranger audits a health endpoint. So an offer declares a tier.
+
+| Tier | Needs | May require |
+| --- | --- | --- |
+| `supported` | `production-supported` — all five evidence dimensions, including `independentReview` | any capability |
+| `operational` | `healthy` — api, implementation, integration and productionSupport evidenced, `independentReview` explicitly `not_evidenced` | **read-class only** |
+
+The second column is enforced: `verify_offers_catalog.py` refuses an `operational` offer
+that requires a capability whose `sideEffectClass` is not `read`. Value-bearing surfaces
+therefore cannot be sold below `supported`, and no amount of editing the catalog changes
+that.
+
+Measured today: **5 offers, 1 available**. `gateway-observability` is available at the
+`operational` tier on `monitor-control`, which a signed platform manifest attests as
+`healthy`. The four `supported`-tier offers remain unavailable: `managed-gateway` and
+`self-hosted-stack` are blocked on capabilities that are `known` with `declaration-only`
+evidence, `governance-signal` the same, and `governance-execution` on the two capabilities
+the registry declares `unavailable`.
+
+### Why nothing is production-supported, and why that is not an oversight
+
+`platform.monitor-control` cannot reach `production-supported` because that state requires
+**all five** evidence dimensions, and `independentReview` is `not_evidenced`. The verifier
+enforces this, so the platform cannot promote itself. The gap is a review we do not have,
+not a check we forgot.
+
+### Signatures are verified, not merely present
+
+`platform/provider-trust-roots.json` registers the public half of the key that may attest
+this repository's capability. When a provider has a trust root, `verify_provider_capabilities.py`
+verifies the Ed25519 signature over the capability digest and rejects a manifest signed by
+any other key id — so a provider cannot opt out of verification by inventing a key id.
+Editing a signed manifest breaks the digest and the gate says so; that was tested by
+adding one operation class and observing the rejection.
+
+The platform key is one-shot: its private half was discarded at generation, so the manifest
+cannot be re-signed. `maxEvidenceAgeSeconds` is therefore 90 days rather than 24 hours. A
+custodied key is what allows a short freshness bound, and it is the next step for anyone
+who wants this capability to stay attested.
 
 The gate also refuses an offer whose required capability is owned by an archived
 repository, which is how the first draft of the catalog was caught: it had attached the
 managed gateway to `wallet`, a capability that belongs to archived `conxius-orbit`.
 
-Tests: `scripts/tests/test_derive_offers.py` — 17 cases covering each reason code, the
-"one good capability cannot carry a bad one" case, and the gate's refusal of a declared
-`availability` or `price` field.
+Tests: `scripts/tests/test_derive_offers.py` — 27 cases covering each reason code, both
+tiers, the write-class refusal, the "one good capability cannot carry a bad one" case, and
+the gate's refusal of a declared `availability` or `price` field.

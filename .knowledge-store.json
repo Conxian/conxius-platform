@@ -204,19 +204,105 @@
         "63 test files for 246 TypeScript files",
         "Test-file ratio: 25.6%"
       ]
+    },
+    "research-dao-governance-landscape-2026": {
+      "id": "research-dao-governance-landscape-2026",
+      "category": "research",
+      "source": "external",
+      "data": {
+        "type": "dao-governance-landscape",
+        "title": "DAO and governance systems that fit a protocol-agnostic control plane (2026)",
+        "document": "docs/architecture/DAO_INTEGRATION_AND_SOVEREIGN_GOVERNANCE_2026.md",
+        "verdict": "Declare a governance provider class and modularise; do not embed a DAO vendor.",
+        "adoptable": [
+          "Snapshot: off-chain signal with custom strategies; EVM-only stock networks",
+          "Snapshot X: OptimisticQuorum and SimpleQuorum execution strategies",
+          "Safe: smart account with modules and guards; treasury stays outside the platform",
+          "Clarity executor-dao (MarvinJanssen): minimal executor with extensions and traits, dormant since 2022-07-11",
+          "Mechanisms: optimistic governance, bicameral houses, futarchy, MACI, Kleros arbitration"
+        ],
+        "excluded": [
+          "UMA oSnap: deprecated, support ends 2025-12-15",
+          "Colony: pivoted to DeFi for Teams, no longer a governance framework",
+          "StackerDAOs: domain dead",
+          "DAOstack: inactive",
+          "Aragon OSx, Hats, Tally/Cactus, Moloch v3: EVM-only, non-promotable under bitcoin-l1 scope"
+        ]
+      },
+      "confidence": 0.86,
+      "lastUpdated": "2026-11-30T07:40:00.000Z",
+      "tags": [
+        "governance",
+        "dao",
+        "provider-boundary",
+        "bitcoin",
+        "stacks",
+        "snapshot",
+        "safe"
+      ],
+      "evidence": [
+        "docs.snapshot.box: voting strategies, voting types, Snapshot X execution strategies",
+        "docs.safe.global: smart account, modules, guards, transaction and queue services",
+        "docs.uma.xyz: oSnap deprecation effective 2025-12-15",
+        "colony.io: product repositioned as a payments suite",
+        "github.com/MarvinJanssen/executor-dao: 52 stars, last push 2022-07-11",
+        "docs.hatsprotocol.xyz and github.com/hats-protocol/hats-protocol: core contracts last pushed 2024-07-23"
+      ]
+    },
+    "pattern-agent-governance-provider-boundary": {
+      "id": "pattern-agent-governance-provider-boundary",
+      "category": "pattern",
+      "source": "synthesis",
+      "data": {
+        "type": "governance-provider-boundary",
+        "title": "Governance is a provider class, never a platform authority",
+        "pattern": "Declare one governance provider class with an observe/route/delegated-execute interface, require a signed action envelope with a content digest and a chain anchor, and refuse to render any proposal the platform may not own.",
+        "appliesTo": [
+          "platform/provider-capability-manifest.schema.json (provider.id)",
+          "platform/neutral-governance-action.schema.json",
+          "schemas/capabilities.json (governance.* ids)",
+          "services/admin-dashboard/src/app/frames/vote/route.ts"
+        ],
+        "rules": [
+          "No quorum, voting-weight, delegation or threshold default may exist in the platform",
+          "Execution and treasury custody are provider-owned and declared unavailable",
+          "A binding record needs a provider, a proposal digest, a signature and an anchor",
+          "An unbound surface renders unavailable with a reason and records nothing",
+          "The platform never embeds a vendor SDK; providers publish manifests"
+        ]
+      },
+      "confidence": 0.92,
+      "lastUpdated": "2026-11-30T07:40:00.000Z",
+      "tags": [
+        "governance",
+        "provider-boundary",
+        "fail-closed",
+        "capability-lifecycle"
+      ],
+      "evidence": [
+        "docs/architecture/UPGRADE_ALIGNMENT_CONTRACT_2026.md:29 forbids DAO policy in the platform",
+        "scripts/verify_capabilities_catalog.py:111 forces non-bitcoin-rooted capabilities to unavailable",
+        "platform/provider-capability-manifest.schema.json requires custody const false",
+        "13 governance envelope tests and 3 frame tests pass on 2026-11-30"
+      ]
     }
   },
   "relationships": {
     "metric-internal-codebase-metrics": [],
-    "gap-synthesis-test-coverage": [],
     "pattern-internal-api-auth": [],
     "pattern-internal-ci-workflows": [],
     "research-decentralized-systems-2026": [],
     "pattern-decentralized-system-triage": [],
     "metric-decentralized-monetization-models": [],
-    "gap-synthesis-test-file-ratio": []
+    "gap-synthesis-test-file-ratio": [],
+    "research-dao-governance-landscape-2026": [
+      "pattern-agent-governance-provider-boundary"
+    ],
+    "pattern-agent-governance-provider-boundary": [
+      "research-dao-governance-landscape-2026"
+    ]
   },
-  "version": 128,
-  "lastSync": "2026-11-30T01:19:07.765Z",
+  "version": 129,
+  "lastSync": "2026-11-30T07:40:00.000Z",
   "quarantined": []
 }

@@ -31,7 +31,7 @@ MANIFEST_DIR = ROOT / "platform/provider-manifests"
 DEFAULT_MANIFESTS = sorted(MANIFEST_DIR.glob("*.manifest.json"))
 
 SCHEMA_VERSION = "conxian.provider-capability-manifest.v1"
-PROVIDER_IDS = {"gateway", "nexus", "core", "sdk"}
+PROVIDER_IDS = {"gateway", "nexus", "core", "sdk", "governance"}
 ALGORITHMS = {"ed25519", "secp256k1"}
 LIFECYCLE_STATES = {"known", "configured", "healthy", "production-supported"}
 OPERATION_CLASSES = {"read", "write", "route", "settle", "observe"}

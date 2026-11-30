@@ -40,6 +40,108 @@
 
 ## Session Log
 
+### 2026-11-30 — DAO Governance Provider Boundary (G-83, G-84)
+**Trigger**: Which DAO system should a client run, and does the platform modularise or
+connect to all?
+
+**What was done**:
+- Added `governance` to the provider class enum
+  (`platform/provider-capability-manifest.schema.json`, `PROVIDER_IDS` in
+  `scripts/verify_provider_capabilities.py`) and a `governance` taxonomy entry with an
+  empty accepted list, so every governance manifest fails closed.
+- Declared nine governance capabilities in `schemas/capabilities.json` (7 `known`,
+  2 `unavailable`); added `governance` to `OWNER_NAMESPACE` so ids resolve as
+  `governance.<id>`; added `registryStatus.governanceBoundary`. `productionSupportedCount`
+  stays 0.
+- Added `platform/neutral-governance-action.schema.json` (closed object; `anchor` and
+  `signature` required when `binding` is true; `weightSource` required) plus
+  `scripts/neutral-governance-action.ts` for replay/expiry/binding rejection. 13 tests.
+- Removed the hardcoded `conxian-sbtc-yield-policy` poll from `defaults.ts`; `/frames/vote`
+  is now provider-gated (`CONXIAN_GOVERNANCE_PROVIDER`, `CONXIAN_GOVERNANCE_PROPOSAL_ID`),
+  renders `unavailable` with a reason, records nothing when unbound, and labels the tally
+  a non-binding signal. 3 tests.
+- Wrote `docs/architecture/DAO_INTEGRATION_AND_SOVEREIGN_GOVERNANCE_2026.md` (vendor
+  assessment, five-layer model, modularise-vs-connect-to-all decision, sequencing) and
+  registered G-83/G-84 in `docs/GAPS.md`.
+
+**Key discoveries**:
+- The platform could not accept a governance manifest at all: `provider.id` was an enum
+  of four values and the runtime verifier hardcoded the same set in a second place. Both
+  had to change, or the schema and the gate would disagree.
+- `verify_capabilities_catalog.py` requires `firstWaveCapabilitySet` to equal the declared
+  id set *exactly*, so adding a capability is never a one-line edit.
+- `verify_service_catalog.py` maps `owner` to a namespace through a hardcoded
+  `OWNER_NAMESPACE`; a new owner value fails the catalog gate even though the registry
+  gate passes.
+- Ajv `strict: true` rejects `required` inside `if/then` when the property is only defined
+  in the parent, and rejects `maxItems` without a local `type: "array"`. Both surfaced as
+  schema-compile errors, not validation errors.
+- The KB validator checks dangling relationship *targets* only, never dangling *keys*, so
+  a stale empty key passes CI. Pruned the one that existed and linked the two new entries.
+
+**Files touched**: `platform/provider-capability-manifest.schema.json`,
+`platform/provider-taxonomy.lock.json`, `platform/neutral-governance-action.schema.json`,
+`schemas/capabilities.json`, `scripts/verify_provider_capabilities.py`,
+`scripts/verify_service_catalog.py`, `scripts/neutral-governance-action.ts`,
+`scripts/validate_neutral_governance_action.test.ts`,
+`scripts/validate_provider_capabilities.test.ts`,
+`tests/fixtures/provider-capabilities/{taxonomy.fixture.json,rejected-governance-taxonomy-drift.manifest.json}`,
+`services/admin-dashboard/src/lib/sidl/defaults.ts`,
+`services/admin-dashboard/src/app/frames/vote/route.ts`,
+`services/admin-dashboard/src/app/frames/vote/image/route.tsx`,
+`services/admin-dashboard/src/tests/governanceFrame.test.ts`,
+`docs/architecture/DAO_INTEGRATION_AND_SOVEREIGN_GOVERNANCE_2026.md`, `docs/GAPS.md`,
+`docs/README.md`, `.knowledge-store.json`, `package.json`,
+`openspec/changes/2026-11-30-dao-governance-provider-boundary/`, `AGENTS.md`
+
+**Gaps identified**:
+- No governance provider taxonomy version is pinned, so no governance manifest is
+  accepted. That is the correct fail-closed state and must not be "fixed" by inventing a
+  version.
+- Actor signature verification is presence-and-shape only (same gap as G-73/G-77).
+- No live observe adapter exists against a real Snapshot space or Clarity contract.
+
+**Gotchas**:
+- `pnpm` is unavailable in this sandbox and `.npmrc` sets `engine-strict=true` against
+  Node 26, so verification used `npm install --no-save --no-package-lock
+  --engine-strict=false` plus `./node_modules/.bin/{tsx,vitest,tsc}`.
+- The frame state attribute is HTML-escaped, so assertions must match `&quot;`, not `"`.
+- `renderFarcasterFrameHtml` renders buttons only; there is no text body, so an
+  `unavailable` state must be expressed through the image URL and button set.
+
+**Community and funding alignment (same session, follow-up)**:
+- Opened #1707 (umbrella: what shipped, what is still unavailable, acceptance),
+  #1708 (Snapshot observe adapter), #1709 (Clarity observe adapter),
+  #1710 (signature verification — highest-value gap), #1711 (manifest example and
+  conformance proof, `good first issue`), #1712 (owner decisions: taxonomy version,
+  anchoring policy, community DAO ownership — not code-completable, not bountiable).
+- Posted an alignment record on #1167 so the protocol-handoff issue stays accurate: the
+  platform declares a governance provider class and claims no protocol or community
+  authority.
+- Added `docs/community/GOVERNANCE_CHALLENGES.md` (contribution ladder, acceptance rules,
+  funding status) and `docs/architecture/COMMUNITY_FUNDING_AND_DEV_CYCLES_2026.md`
+  (funding landscape, dev cycles against registered issues, model comparison). Registered
+  G-85.
+- No bounty labels were applied: `BOUNTY_PAYOUT_ACTIVE=false` and
+  `docs/BOUNTY_POLICY.md` rule 2 forbid opening a funded bounty before the rail and the
+  gates exist. Challenges are `help wanted`, and every issue says so explicitly.
+
+**Funding findings worth keeping**:
+- The repository already has both halves of a community-funded cycle: the CU ledger
+  (`openspec/specs/contributor-claim-ledger-policy.spec.md` — 12/8/6/4/3 base CU, 40 CU
+  monthly cap, append-only, revocation paths) and the four activation gates
+  (`evaluateActivationGates()`, surfaced read-only at
+  `/api/v1/governance/claims/activation-status`). What is missing is the pool, and
+  `PLATFORM_ECONOMY_POLICY_2026.md` forbids the platform from being it.
+- Verified by GitHub API: `ethereum-optimism/Retro-Funding` pushed 2026-02-11 (season data
+  and algorithms published), `drips-network/app` 2026-11-23 and `drips-network/rpgf` (round
+  service, SIWE/EVM), `golemfoundation/octant` 2026-08-17, while `allo-protocol/allo-v2`
+  (2025-04-08) and `jbx-protocol/juice-contracts-v3` (2024-02-19) are dormant. Recommendation:
+  retroactive funding over merged work now, upfront bounties only after the gates, streaming
+  for retainers.
+- Tavily was over quota this session; verification fell back to the GitHub API, which is a
+  better primary source for "is this project alive" anyway.
+
 ### 2026-11-30 — Unified CLI Installer (G-79..G-82, #1555)
 **Trigger**: #1555 requires a client to self-host a Conxian stack with one command.
 

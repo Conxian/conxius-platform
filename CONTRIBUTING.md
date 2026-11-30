@@ -45,9 +45,30 @@ validation commands, and the exact limits of `make auth`.
 
 ## Change workflow
 
-1. Create a branch from `main` with a descriptive name.
+1. Create a branch from `dev` with a descriptive name.
 2. Keep changes scoped and include documentation updates when behavior changes.
 3. For significant architecture/process changes, add an OpenSpec proposal under `openspec/changes/`.
+
+### Branch naming and promotion
+
+Branches feed a three-stage promotion lane (`dev` -> `staged` -> `main`). Only
+`dev` accepts ordinary work branches; `staged` and `main` accept promotion
+candidates only.
+
+Work branches must start with one of these prefixes:
+
+```text
+feat/  feature/  fix/  docs/  chore/  hotfix/  dependabot/  infra/
+ops/   ci/       security/  proof/  agent/  openhands/  work/
+```
+
+`scripts/branch_promotion_policy.py` enforces this list and fails the
+`Enforce branch promotion rules` check for any other prefix, including
+tool-specific names such as `bountyops/`. Open pull requests against `dev`.
+
+Pull requests into `dev` must also carry the feature checklist marker
+`<!-- PROMOTION:FEATURE->DEV -->` (or a `### Feature -> dev promotion checklist`
+heading) in the body. Do not open work branches directly against `main`.
 
 ## Validation
 

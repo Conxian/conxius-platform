@@ -1,0 +1,21 @@
+name: Staged entry topology
+
+on:
+  push:
+    branches: [staged]
+
+permissions:
+  contents: read
+
+jobs:
+  topology:
+    name: staged head is a two-parent merge commit
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # ratchet:actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Validate staged entry evidence
+        run: bash scripts/validate_staged_dwell.sh 0 "$GITHUB_SHA" "$(date +%s)"

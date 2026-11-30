@@ -15,9 +15,10 @@ describe('NWCTransport (real nostr-tools, relay publish isolated)', () => {
       `&secret=${Buffer.from(secret).toString('hex')}`;
 
     // Only the relay publish is external I/O; parsing and event construction are real.
+    // publish() resolves one promise per relay, so the return value is Promise<string>[].
     const publishSpy = vi
       .spyOn(nostr.SimplePool.prototype, 'publish')
-      .mockResolvedValue(['']);
+      .mockReturnValue([Promise.resolve('')]);
 
     const transport = new NWCTransport();
     const eventId = await transport.payInvoice(connectionString, 'lnbc100n1exampleinvoice');

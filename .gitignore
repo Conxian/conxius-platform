@@ -61,3 +61,7 @@ blob-report/
 .secrets/
 service-key-registry.json
 service-key-registry.json.*
+
+# Agent working state (local memory, temp observations)
+.openhands/
+.agent_tmp/

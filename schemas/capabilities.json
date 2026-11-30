@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/Conxian/conxius-platform/schemas/capabilities.json",
-  "title": "Platform\u2013Orbit Capability Registry",
-  "description": "First-wave capability registry defining the boundary between conxius-platform (control plane) and conxius-orbit (execution surface). Each capability record includes ownership, schema references, side-effect classification, authentication expectations, and retryability semantics.",
+  "title": "Conxian Capability Registry",
+  "description": "Capability registry for the Conxian control plane. Each record declares an intended capability, its owning surface, side-effect class, authentication expectation, retryability semantics, and an explicit lifecycle disposition. Registry presence is a declaration, never evidence that a capability is available: a record is only production-supported when its disposition says so and carries provider-owned evidence references. conxius-orbit is an archived compatibility reference, so every orbit-owned record is historical and unavailable.",
   "contractVersion": "1.0.0",
   "published": "2026-07-03",
   "canonicalContract": "https://github.com/Conxian/conxius-platform/blob/main/docs/REPO_BOUNDARY_CONTRACT_V1.md",
@@ -40,7 +40,15 @@
       },
       "sideEffectClass": "write",
       "authentication": "GitHub Actions OIDC or platform service account",
-      "retryability": "idempotent \u2014 retry with same manifest produces same target state"
+      "retryability": "idempotent \u2014 retry with same manifest produces same target state",
+      "disposition": {
+        "lifecycleState": "known",
+        "ownerRepository": "Conxian/conxius-platform",
+        "productionSupported": false,
+        "evidence": "declaration-only",
+        "evidenceRefs": [],
+        "note": "Platform-owned declaration. Not production-supported until a provider capability manifest carries independent evidence."
+      }
     },
     {
       "id": "promote-environment",
@@ -57,7 +65,15 @@
       },
       "sideEffectClass": "write",
       "authentication": "GitHub Actions OIDC with promotion gate approval",
-      "retryability": "idempotent \u2014 promotion to same target with same evidence is safe to retry"
+      "retryability": "idempotent \u2014 promotion to same target with same evidence is safe to retry",
+      "disposition": {
+        "lifecycleState": "known",
+        "ownerRepository": "Conxian/conxius-platform",
+        "productionSupported": false,
+        "evidence": "declaration-only",
+        "evidenceRefs": [],
+        "note": "Platform-owned declaration. Not production-supported until a provider capability manifest carries independent evidence."
+      }
     },
     {
       "id": "verify-deployment",
@@ -74,7 +90,15 @@
       },
       "sideEffectClass": "read",
       "authentication": "Platform CI/CD service account",
-      "retryability": "safe to retry \u2014 verification is a pure read-side check"
+      "retryability": "safe to retry \u2014 verification is a pure read-side check",
+      "disposition": {
+        "lifecycleState": "known",
+        "ownerRepository": "Conxian/conxius-platform",
+        "productionSupported": false,
+        "evidence": "declaration-only",
+        "evidenceRefs": [],
+        "note": "Platform-owned declaration. Not production-supported until a provider capability manifest carries independent evidence."
+      }
     },
     {
       "id": "lifecycle-gate",
@@ -91,7 +115,15 @@
       },
       "sideEffectClass": "read",
       "authentication": "GitHub Actions with repo-scoped token",
-      "retryability": "safe to retry \u2014 gate evaluation is deterministic"
+      "retryability": "safe to retry \u2014 gate evaluation is deterministic",
+      "disposition": {
+        "lifecycleState": "known",
+        "ownerRepository": "Conxian/conxius-platform",
+        "productionSupported": false,
+        "evidence": "declaration-only",
+        "evidenceRefs": [],
+        "note": "Platform-owned declaration. Not production-supported until a provider capability manifest carries independent evidence."
+      }
     },
     {
       "id": "monitor-control",
@@ -108,7 +140,15 @@
       },
       "sideEffectClass": "read",
       "authentication": "Prometheus service account with read-scoped tokens",
-      "retryability": "safe to retry \u2014 metric collection is lossy-tolerant"
+      "retryability": "safe to retry \u2014 metric collection is lossy-tolerant",
+      "disposition": {
+        "lifecycleState": "known",
+        "ownerRepository": "Conxian/conxius-platform",
+        "productionSupported": false,
+        "evidence": "declaration-only",
+        "evidenceRefs": [],
+        "note": "Platform-owned declaration. Not production-supported until a provider capability manifest carries independent evidence."
+      }
     },
     {
       "id": "deploy-chain",
@@ -125,7 +165,15 @@
       },
       "sideEffectClass": "write",
       "authentication": "Chain-specific deployer key (non-custodial, no protocol-signing custody)",
-      "retryability": "conditional \u2014 retry safe if previous attempt failed before on-chain confirmation; requires idempotency check"
+      "retryability": "conditional \u2014 retry safe if previous attempt failed before on-chain confirmation; requires idempotency check",
+      "disposition": {
+        "lifecycleState": "historical",
+        "ownerRepository": "Conxian/conxius-orbit",
+        "productionSupported": false,
+        "evidence": "none",
+        "evidenceRefs": [],
+        "note": "Orbit is archived. Historical contract description only; no current execution surface, no production support."
+      }
     },
     {
       "id": "monitor-chain",
@@ -142,7 +190,15 @@
       },
       "sideEffectClass": "read",
       "authentication": "Read-only chain RPC access (no signing keys)",
-      "retryability": "safe to retry \u2014 monitoring is continuous and lossy-tolerant"
+      "retryability": "safe to retry \u2014 monitoring is continuous and lossy-tolerant",
+      "disposition": {
+        "lifecycleState": "historical",
+        "ownerRepository": "Conxian/conxius-orbit",
+        "productionSupported": false,
+        "evidence": "none",
+        "evidenceRefs": [],
+        "note": "Orbit is archived. Historical contract description only; no current execution surface, no production support."
+      }
     },
     {
       "id": "diagnose",
@@ -159,7 +215,15 @@
       },
       "sideEffectClass": "read",
       "authentication": "Read-only chain RPC access",
-      "retryability": "safe to retry \u2014 diagnostics are pure read-side operations"
+      "retryability": "safe to retry \u2014 diagnostics are pure read-side operations",
+      "disposition": {
+        "lifecycleState": "historical",
+        "ownerRepository": "Conxian/conxius-orbit",
+        "productionSupported": false,
+        "evidence": "none",
+        "evidenceRefs": [],
+        "note": "Orbit is archived. Historical contract description only; no current execution surface, no production support."
+      }
     },
     {
       "id": "detect",
@@ -176,7 +240,15 @@
       },
       "sideEffectClass": "read",
       "authentication": "Read-only chain RPC and event stream access",
-      "retryability": "safe to retry \u2014 detection is event-driven and replayable"
+      "retryability": "safe to retry \u2014 detection is event-driven and replayable",
+      "disposition": {
+        "lifecycleState": "historical",
+        "ownerRepository": "Conxian/conxius-orbit",
+        "productionSupported": false,
+        "evidence": "none",
+        "evidenceRefs": [],
+        "note": "Orbit is archived. Historical contract description only; no current execution surface, no production support."
+      }
     },
     {
       "id": "template",
@@ -193,7 +265,15 @@
       },
       "sideEffectClass": "write",
       "authentication": "Local filesystem access (no remote auth required)",
-      "retryability": "safe to retry \u2014 template generation is deterministic for same inputs"
+      "retryability": "safe to retry \u2014 template generation is deterministic for same inputs",
+      "disposition": {
+        "lifecycleState": "historical",
+        "ownerRepository": "Conxian/conxius-orbit",
+        "productionSupported": false,
+        "evidence": "none",
+        "evidenceRefs": [],
+        "note": "Orbit is archived. Historical contract description only; no current execution surface, no production support."
+      }
     },
     {
       "id": "devnet",
@@ -210,7 +290,15 @@
       },
       "sideEffectClass": "write",
       "authentication": "Local or container-scoped (no production credentials)",
-      "retryability": "destructive \u2014 retry tears down and recreates the devnet from scratch"
+      "retryability": "destructive \u2014 retry tears down and recreates the devnet from scratch",
+      "disposition": {
+        "lifecycleState": "historical",
+        "ownerRepository": "Conxian/conxius-orbit",
+        "productionSupported": false,
+        "evidence": "none",
+        "evidenceRefs": [],
+        "note": "Orbit is archived. Historical contract description only; no current execution surface, no production support."
+      }
     },
     {
       "id": "verify-chain",
@@ -227,7 +315,15 @@
       },
       "sideEffectClass": "read",
       "authentication": "Read-only chain RPC access",
-      "retryability": "safe to retry \u2014 verification is deterministic against on-chain state"
+      "retryability": "safe to retry \u2014 verification is deterministic against on-chain state",
+      "disposition": {
+        "lifecycleState": "historical",
+        "ownerRepository": "Conxian/conxius-orbit",
+        "productionSupported": false,
+        "evidence": "none",
+        "evidenceRefs": [],
+        "note": "Orbit is archived. Historical contract description only; no current execution surface, no production support."
+      }
     },
     {
       "id": "config",
@@ -244,7 +340,15 @@
       },
       "sideEffectClass": "write",
       "authentication": "Local filesystem access (no remote auth required)",
-      "retryability": "safe to retry \u2014 config init/validate is deterministic"
+      "retryability": "safe to retry \u2014 config init/validate is deterministic",
+      "disposition": {
+        "lifecycleState": "historical",
+        "ownerRepository": "Conxian/conxius-orbit",
+        "productionSupported": false,
+        "evidence": "none",
+        "evidenceRefs": [],
+        "note": "Orbit is archived. Historical contract description only; no current execution surface, no production support."
+      }
     },
     {
       "id": "wallet",
@@ -261,7 +365,15 @@
       },
       "sideEffectClass": "write",
       "authentication": "Local entropy and filesystem (no remote transmission of private keys)",
-      "retryability": "not retryable \u2014 key generation produces new material each invocation; lost keys cannot be recovered"
+      "retryability": "not retryable \u2014 key generation produces new material each invocation; lost keys cannot be recovered",
+      "disposition": {
+        "lifecycleState": "historical",
+        "ownerRepository": "Conxian/conxius-orbit",
+        "productionSupported": false,
+        "evidence": "none",
+        "evidenceRefs": [],
+        "note": "Orbit is archived. Historical contract description only; no current execution surface, no production support."
+      }
     },
     {
       "id": "market-quote",
@@ -278,7 +390,15 @@
       },
       "sideEffectClass": "read",
       "authentication": "chain-read-only",
-      "retryability": "safe-to-retry"
+      "retryability": "safe-to-retry",
+      "disposition": {
+        "lifecycleState": "unavailable",
+        "ownerRepository": "Conxian/conxian_market",
+        "productionSupported": false,
+        "evidence": "none",
+        "evidenceRefs": [],
+        "note": "Owned by the product repository, not the platform. The platform does not execute market economics, pricing, or swaps."
+      }
     },
     {
       "id": "market-swap",
@@ -295,7 +415,15 @@
       },
       "sideEffectClass": "read",
       "authentication": "chain-deployer-key",
-      "retryability": "safe-to-retry"
+      "retryability": "safe-to-retry",
+      "disposition": {
+        "lifecycleState": "unavailable",
+        "ownerRepository": "Conxian/conxian_market",
+        "productionSupported": false,
+        "evidence": "none",
+        "evidenceRefs": [],
+        "note": "Owned by the product repository, not the platform. The platform does not execute market economics, pricing, or swaps."
+      }
     }
   ],
   "sideEffectClasses": {
@@ -317,5 +445,18 @@
     "conditional": "Retry is safe only under specific preconditions (e.g., no prior on-chain confirmation).",
     "destructive": "Retry tears down and recreates state. Not safe for live environments.",
     "not-retryable": "Each invocation produces unique, non-recoverable output."
+  },
+  "registryStatus": {
+    "dispositionModel": "known | configured | healthy | production-supported | unavailable | historical",
+    "productionSupportedCount": 0,
+    "unavailableCount": 11,
+    "note": "No capability in this registry is production-supported. Declarations without provider-owned evidence cannot be promoted."
+  },
+  "orbitDisposition": {
+    "repository": "Conxian/conxius-orbit",
+    "state": "archived",
+    "referenceClass": "historical",
+    "activeDependency": false,
+    "note": "Orbit-owned records are retained as historical contract descriptions. They are not an execution surface and must not be cited as current runtime availability. Replacement coverage requires a platform-owned deployment and verification contract with current execution evidence."
   }
 }

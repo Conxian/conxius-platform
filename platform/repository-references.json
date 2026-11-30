@@ -11,7 +11,17 @@
       "state": "archived",
       "referenceClass": "historical",
       "activeDependency": false,
-      "replacement": "platform-owned deployment and verification contract plus current execution surface"
+      "replacement": "platform-owned deployment and verification contract plus current execution surface",
+      "verifiedAt": "2026-11-29",
+      "note": "Not resolvable with a read-scoped token. Retained as archived compatibility material; deletion is an owner decision."
+    },
+    "Conxian/conxian.github.io": {
+      "state": "archived",
+      "referenceClass": "historical",
+      "activeDependency": false,
+      "replacement": "Conxian/conxian-labs-site and Conxian/conxian-org-site",
+      "verifiedAt": "2026-11-29",
+      "note": "GitHub reports archived=true. Must not be treated as an active public surface."
     }
   }
 }

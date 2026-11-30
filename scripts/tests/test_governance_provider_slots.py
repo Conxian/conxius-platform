@@ -156,12 +156,44 @@ class TaxonomyPinnedTests(unittest.TestCase):
         self.assertFalse(slots_module.governance_taxonomy_pinned({}))
 
     def test_empty_accepted_versions_is_not_pinned(self) -> None:
-        lock = {"providers": {"governance": {"acceptedVersions": []}}}
+        lock = {"providers": {"governance": {"acceptedTaxonomyVersions": []}}}
         self.assertFalse(slots_module.governance_taxonomy_pinned(lock))
 
     def test_accepted_version_is_pinned(self) -> None:
-        lock = {"providers": {"governance": {"acceptedVersions": ["2026.11.1"]}}}
+        lock = {"providers": {"governance": {"acceptedTaxonomyVersions": ["2026.11.1"]}}}
         self.assertTrue(slots_module.governance_taxonomy_pinned(lock))
+
+    def test_blank_versions_are_not_pinned(self) -> None:
+        lock = {"providers": {"governance": {"acceptedTaxonomyVersions": ["", "  "]}}}
+        self.assertFalse(slots_module.governance_taxonomy_pinned(lock))
+
+    def test_non_list_versions_are_not_pinned(self) -> None:
+        lock = {"providers": {"governance": {"acceptedTaxonomyVersions": "2026.11.1"}}}
+        self.assertFalse(slots_module.governance_taxonomy_pinned(lock))
+
+    def test_wrong_key_name_is_not_pinned(self) -> None:
+        # Guards the defect this suite originally shipped with: reading a key the lock does
+        # not use makes a pinned taxonomy look unpinned forever.
+        lock = {"providers": {"governance": {"acceptedVersions": ["2026.11.1"]}}}
+        self.assertFalse(slots_module.governance_taxonomy_pinned(lock))
+
+    def test_reads_the_same_lock_key_as_the_provider_capability_gate(self) -> None:
+        live = json.loads(slots_module.TAXONOMY_LOCK.read_text("utf-8"))
+        entry = live["providers"]["governance"]
+        self.assertIn("acceptedTaxonomyVersions", entry)
+        provider_gate = (ROOT / "scripts" / "verify_provider_capabilities.py").read_text("utf-8")
+        self.assertIn('pinned.get("acceptedTaxonomyVersions")', provider_gate)
+        self.assertFalse(slots_module.governance_taxonomy_pinned(live))
+
+    def test_pinning_a_version_unblocks_assignment(self) -> None:
+        lock = {"providers": {"governance": {"acceptedTaxonomyVersions": ["2026.11.1"]}}}
+        pinned = slots_module.governance_taxonomy_pinned(lock)
+        document = base()
+        document["slots"] = [assigned_slot()]
+        self.assertTrue(pinned)
+        self.assertEqual(
+            slots_module.validate(document, pinned=pinned, manifests={"clarity-executor-dao"}), []
+        )
 
 
 if __name__ == "__main__":

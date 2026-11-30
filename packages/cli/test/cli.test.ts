@@ -250,13 +250,26 @@ describe('doctor remediation', () => {
 describe('cli exit codes', () => {
   let dir: string;
   let originalCwd: string;
+  // The commands read ambient CONXIAN_* variables, so a developer with them set in
+  // their shell would see false failures. Scrub them for the duration of each test.
+  let savedEnv: Record<string, string>;
+
   beforeEach(() => {
+    savedEnv = {};
+    for (const key of Object.keys(process.env)) {
+      if (key.startsWith('CONXIAN_')) {
+        savedEnv[key] = process.env[key] as string;
+        delete process.env[key];
+      }
+    }
     dir = mkdtempSync(join(tmpdir(), 'conxian-cli-run-'));
     originalCwd = process.cwd();
     process.chdir(dir);
   });
+
   afterEach(() => {
     process.chdir(originalCwd);
+    for (const [key, value] of Object.entries(savedEnv)) process.env[key] = value;
     rmSync(dir, { recursive: true, force: true });
   });
 
@@ -272,6 +285,13 @@ describe('cli exit codes', () => {
   });
 
   it('returns 1 for validate with no configuration', async () => {
+    await expect(main(['validate'])).resolves.toBe(1);
+  });
+
+
+  it('ignores ambient CONXIAN_* variables once scrubbed', async () => {
+    process.env.CONXIAN_CORE_DB_URI = 'postgresql://u:p@127.0.0.1:1/db';
+    delete process.env.CONXIAN_CORE_DB_URI;
     await expect(main(['validate'])).resolves.toBe(1);
   });
 

@@ -12,9 +12,12 @@ case "$MIN_HOURS" in
     ;;
 esac
 
-# Temporarily relaxed (owner directive "relax dwell until our work is done"); restore the 12-hour floor after the sweep.
-if [ "$MIN_HOURS" -lt 0 ]; then
-  echo "error=MIN_MAINNET_DWELL_HOURS must be a non-negative integer" >&2
+# 12-hour staged soak. Keep in step with the `MIN_MAINNET_DWELL_HOURS`
+# default in .github/workflows/auto-promotion.yml; a sub-floor value is a
+# configuration error, not a reason to skip the soak.
+MINIMUM_HOURS=12
+if [ "$MIN_HOURS" -lt "$MINIMUM_HOURS" ]; then
+  echo "error=MIN_MAINNET_DWELL_HOURS must be at least ${MINIMUM_HOURS}" >&2
   exit 2
 fi
 

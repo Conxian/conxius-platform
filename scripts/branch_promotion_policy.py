@@ -87,6 +87,15 @@ CHECKS_GREEN_RE = re.compile(
 CI_RUN_URL_RE = re.compile(r"https://github\.com/[^\s)]+/actions/runs/[0-9]+")
 BODY_SHA_RE = re.compile(r"^[-*]\s*Promotion source SHA:\s*`?([0-9a-f]{40})`?\s*$", re.IGNORECASE | re.MULTILINE)
 
+# A pack that cannot evidence code-owner sign-off must say so. An omitted field
+# reads as "not applicable"; `MISSING` plus a reason reads as "required and
+# absent", which is the truthful record when an admin bypass was used.
+APPROVERS_FIELD_RE = re.compile(
+    r"^[-*]\s*Required approvers \(CODEOWNERS\):\s*(?P<value>.+?)\s*$",
+    re.IGNORECASE | re.MULTILINE,
+)
+MISSING_MARKER = "MISSING"
+
 
 @dataclass(frozen=True)
 class BootstrapException:
@@ -188,6 +197,12 @@ def _validate_system_gated_evidence(ctx: PullRequestContext, errors: list[str]) 
         errors.append(
             "System-gated evidence requires a line 'Residue scan result: PASS'."
         )
+    if APPROVERS_FIELD_RE.search(body) is None:
+        errors.append(
+            "System-gated evidence requires a 'Required approvers (CODEOWNERS):' line. "
+            "When no code-owner sign-off exists, record 'MISSING' with a reason; "
+            "omitting the field is a spec violation because it reads as 'not applicable'."
+        )
     # For a generated candidate, the recorded source SHA must be bound to the
     # PR head. The direct `staged` head route carries no SHA line.
     if ctx.head_ref.startswith("promotion/"):
@@ -198,6 +213,18 @@ def _validate_system_gated_evidence(ctx: PullRequestContext, errors: list[str]) 
             errors.append(
                 "System-gated evidence: recorded Promotion source SHA does not match the PR head."
             )
+
+
+def missing_mandatory_fields(body: str) -> list[str]:
+    """Mandatory fields the pack records as absent, so absence stays legible.
+
+    A field recorded as `MISSING` satisfies the gate but is reported, so a
+    reader can tell a complete pack from one that merely declared its gaps.
+    """
+    match = APPROVERS_FIELD_RE.search(body or "")
+    if match and match.group("value").strip().upper().startswith(MISSING_MARKER):
+        return ["Required approvers (CODEOWNERS)"]
+    return []
 
 
 def _validate_generated_evidence(
@@ -399,6 +426,13 @@ def main() -> int:
         print("Accepted by the finite CON-1571 bootstrap exception.")
     else:
         print("Branch promotion route and evidence accepted.")
+    absent = missing_mandatory_fields(ctx.body)
+    if absent:
+        print(
+            "NOTICE: the evidence pack records these mandatory fields as MISSING: "
+            + ", ".join(absent)
+            + ". The promotion is accepted with a declared gap, not a complete pack."
+        )
     return 0
 
 

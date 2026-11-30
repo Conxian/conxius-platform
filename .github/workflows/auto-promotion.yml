@@ -256,6 +256,7 @@ jobs:
 
           #### Promotion metadata
           Complete all fields required by `openspec/specs/mainnet-acceptance-evidence-pack/spec.md`.
+          - Required approvers (CODEOWNERS): MISSING — no code-owner review recorded at generation time. Replace with the approving logins, or keep MISSING and state why.
 
           #### Mainnet-only production scope
           Complete before review.

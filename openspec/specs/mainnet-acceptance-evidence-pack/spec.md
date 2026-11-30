@@ -46,6 +46,30 @@ Any `staged` -> `main` promotion MUST satisfy all criteria below.
 - Required checks pass for the promotion candidate.
 - Any security, signer, settlement, and governance controls required for production are verified against mainnet expectations.
 
+### Requirement: Mandatory fields record absence explicitly
+
+Every mandatory field in the evidence pack MUST be present. When a field cannot be evidenced, it
+MUST be recorded with the literal token `MISSING` followed by a reason.
+
+Omitting a mandatory field is a spec violation. An absent field reads as "not applicable"; a field
+recorded as `MISSING` reads as "required and unavailable". Only the second is truthful when a
+promotion proceeds without the evidence the field asks for.
+
+`Required approvers (CODEOWNERS) who signed off` is subject to this rule. A pack that records
+`MISSING` for approvers MUST NOT be described as reviewed or as a complete pack.
+
+#### Scenario: Reviewer sign-off unavailable
+
+- **WHEN** a promotion is prepared and no code owner has approved it
+- **THEN** the pack MUST record `Required approvers (CODEOWNERS): MISSING — <reason>`
+- **AND** the promotion gate MUST report that field as missing rather than pass silently
+- **AND** the promotion MUST NOT be described as reviewed
+
+#### Scenario: Approver field omitted
+
+- **WHEN** a pack omits the approver field entirely
+- **THEN** the promotion gate MUST reject the pack
+
 ### Requirement: Hard blockers
 
 The promotion MUST NOT be merged into `main` if any of the following are true:
@@ -97,7 +121,7 @@ The evidence pack MUST include:
 - Canonical remote fetch URL(s) (record output verbatim; preserve line order; may be multi-line) (e.g. `git remote get-url --all <canonical-remote>`; MUST NOT include embedded credentials; if output contains embedded credentials, remediate the git remote configuration and re-run capture before recording)
 - Canonical remote push URL(s) (record output verbatim; preserve line order; may be multi-line. If all push URL(s) are identical to fetch URL(s), repeat the same URL output and add a separate `(same as fetch)` note) (e.g. `git remote get-url --push --all <canonical-remote>`; MUST NOT include embedded credentials; if output contains embedded credentials, remediate the git remote configuration and re-run capture before recording)
 - Change owner (single accountable human)
-- Required approvers (CODEOWNERS) who signed off
+- Required approvers (CODEOWNERS) who signed off (record `MISSING` plus a reason when there are none; see [Requirement: Mandatory fields record absence explicitly](#requirement-mandatory-fields-record-absence-explicitly))
 - Business unit(s) impacted
 
 Together, these SHAs and the capture timestamp identify the exact change window being promoted (from the merge-base to the `staged` head), the pre-merge state of `main`, and when that snapshot was taken.

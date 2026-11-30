@@ -25,9 +25,9 @@
       "note": "No taxonomy version is pinned because the SDK owner has not published one."
     },
     "governance": {
-      "repository": "Conxian/conxius-platform",
+      "repository": "Conxian/governance-provider",
       "acceptedTaxonomyVersions": [],
-      "note": "Governance is a provider class, not a platform authority. No taxonomy version is pinned because no governance provider has published one, so every governance manifest fails closed. Proposal execution and asset control remain provider-owned."
+      "note": "Governance is a provider class, not a platform authority: the platform can never be its own governance publisher. `repository` names the governance-provider home (per #1167), which has not published yet. No taxonomy version is pinned, so every governance manifest fails closed. Proposal execution and asset control remain provider-owned."
     },
     "platform": {
       "repository": "Conxian/conxius-platform",

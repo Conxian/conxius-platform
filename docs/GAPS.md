@@ -219,6 +219,26 @@ and the [Organization-Wide Alignment Audit](./audits/2026-11-29-organization-ali
   `verify_repository_references.py` to reconcile `organizationRepositories`
   rather than only `services[]`.
 
+- **G-77 (Capability Lifecycle Display)**: 🟢 **Implemented and gated**. The four
+  lifecycle states (`known`, `configured`, `healthy`, `production-supported`) now have
+  a representation, a fail-closed resolver, and a rendered page at `/capabilities`.
+  Previously the only provider surface reported liveness, which is a connectivity fact,
+  not a capability fact, and no page read `schemas/capabilities.json` at all.
+  `production-supported` requires all five evidence dimensions, at least one reference,
+  and a fresh timestamp; every downgrade records a named reason. Repeated rows for one
+  capability collapse into a single disposition, and a duplicate can never upgrade a
+  claim. Measured state: 16 capabilities, **0 production-supported**, 14 Bitcoin-rooted,
+  2 universal-chain. 38 tests.
+  **Still unavailable:** signature authentication, evidence-reference verification, and
+  a pinned provider taxonomy. With no pinned taxonomy every manifest fails closed, so
+  zero production support is the correct result rather than a defect.
+
+- **G-78 (Service Capability Relationships and Change Gates)**: 🟢 **Implemented and
+  gated**. Each local service now declares the capabilities it implements plus upgrade
+  and rollback gates. `verify_service_catalog.py` requires the block, requires non-empty
+  gate lists, and fails if a referenced capability does not resolve to a registry
+  record. A relationship is a declaration of intent and never promotes a capability.
+
 ### Organization-wide items that remain owner-coordinated
 
 The alignment audit records 12 actions requiring permissions or decisions this

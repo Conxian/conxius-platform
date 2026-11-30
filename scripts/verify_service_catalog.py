@@ -8,8 +8,31 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 CATALOG = ROOT / "platform/services.catalog.json"
+CAPABILITY_REGISTRY = ROOT / "schemas/capabilities.json"
 ALLOWED_STATES = {"active", "source-consumed", "quarantined", "deprecated", "archived"}
-REQUIRED = {"id", "path", "state", "ownerRepository", "runtime", "entrypoint", "contracts", "dependencies", "deployment", "removalCriteria"}
+REQUIRED = {"id", "path", "state", "ownerRepository", "runtime", "entrypoint", "contracts", "dependencies", "deployment", "removalCriteria", "capabilityRelationships"}
+REQUIRED_RELATIONSHIP = {"capabilities", "upgradeGates", "rollbackGates"}
+OWNER_NAMESPACE = {"platform": "platform", "orbit": "orbit", "market": "market"}
+
+
+def registry_capability_ids() -> set[str]:
+    """Capability ids as the UI namespaces them: `<owner-namespace>.<id>`."""
+    try:
+        registry = json.loads(CAPABILITY_REGISTRY.read_text())
+    except (OSError, json.JSONDecodeError) as exc:
+        fail(f"cannot read capability registry: {exc}")
+    records = registry.get("capabilities")
+    if not isinstance(records, list):
+        fail("capability registry has no capabilities list")
+    identifiers: set[str] = set()
+    for record in records:
+        if not isinstance(record, dict) or not isinstance(record.get("id"), str):
+            fail("capability registry has a record without an id")
+        owner = record.get("owner")
+        if owner not in OWNER_NAMESPACE:
+            fail(f"capability {record['id']!r} has unknown owner {owner!r}")
+        identifiers.add(f"{OWNER_NAMESPACE[owner]}.{record['id']}")
+    return identifiers
 
 
 def fail(message: str) -> None:
@@ -25,6 +48,7 @@ def main() -> int:
     services = data.get("services")
     if not isinstance(services, list) or not services:
         fail("services must be a non-empty list")
+    known_capabilities = registry_capability_ids()
     ids: set[str] = set()
     for service in services:
         if not isinstance(service, dict):
@@ -47,7 +71,33 @@ def main() -> int:
             fail(f"{service_id} must declare at least one contract")
         if not service["removalCriteria"].strip():
             fail(f"{service_id} must declare removal criteria")
-    print(f"service-catalog: PASS ({len(services)} local services, {len(data.get('externalRepositories', []))} external repositories)")
+
+        relationships = service["capabilityRelationships"]
+        if not isinstance(relationships, dict):
+            fail(f"{service_id} capabilityRelationships must be an object")
+        missing = REQUIRED_RELATIONSHIP - relationships.keys()
+        if missing:
+            fail(f"{service_id} capabilityRelationships missing {sorted(missing)}")
+        capabilities = relationships["capabilities"]
+        if not isinstance(capabilities, list) or any(not isinstance(item, str) for item in capabilities):
+            fail(f"{service_id} capabilityRelationships.capabilities must be a string array")
+        for capability in capabilities:
+            if capability not in known_capabilities:
+                fail(
+                    f"{service_id} references unknown capability {capability!r}. "
+                    f"A relationship must resolve to a registry record, so a service cannot "
+                    f"claim a capability the registry does not declare."
+                )
+        for gate_field in ("upgradeGates", "rollbackGates"):
+            gates = relationships[gate_field]
+            if not isinstance(gates, list) or not gates or any(not isinstance(item, str) or not item.strip() for item in gates):
+                fail(f"{service_id} {gate_field} must be a non-empty string array")
+    related = sum(len(service["capabilityRelationships"]["capabilities"]) for service in services)
+    print(
+        f"service-catalog: PASS ({len(services)} local services, "
+        f"{related} capability relationships, "
+        f"{len(data.get('externalRepositories', []))} external repositories)"
+    )
     return 0
 
 

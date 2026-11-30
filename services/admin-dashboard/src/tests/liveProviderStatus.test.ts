@@ -1,4 +1,5 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { createServer, type Server } from "node:http";
 
 vi.mock("server-only", () => ({}));
 import { canonicalProviderEnvironment, getLiveProviderStatus } from "../lib/live-provider-status";
@@ -155,4 +156,43 @@ describe("provider liveness contract", () => {
       expect(JSON.stringify(recovered)).not.toContain("private-recovery-body");
     },
   );
+});
+
+describe("provider liveness over a real HTTP endpoint", () => {
+  let server: Server;
+  let baseUrl: string;
+  let nextStatus = 200;
+
+  beforeAll(async () => {
+    server = createServer((req, res) => {
+      if (req.url === "/api/v1/health") {
+        res.statusCode = nextStatus;
+        res.end("real-provider-body");
+        return;
+      }
+      res.statusCode = 404;
+      res.end("not-found");
+    });
+    await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+    const addr = server.address();
+    if (!addr || typeof addr === "string") throw new Error("no server port");
+    baseUrl = `http://127.0.0.1:${addr.port}`;
+  });
+
+  afterAll(async () => {
+    await new Promise<void>((resolve) => server.close(() => resolve()));
+  });
+
+  it.each([
+    [200, "reachable"],
+    [429, "rate-limited"],
+    [503, "degraded"],
+    [401, "unavailable"],
+  ])("classifies a real HTTP %s as %s", async (status, state) => {
+    nextStatus = status as number;
+    vi.stubEnv("GATEWAY_URL", baseUrl);
+    const gateway = (await getLiveProviderStatus()).find((row) => row.name === "Gateway")!;
+    expect(gateway.state).toBe(state);
+    expect(JSON.stringify(gateway)).not.toContain("real-provider-body");
+  });
 });

@@ -27,6 +27,7 @@ This index routes readers through the four-tier model defined by the [Informatio
 - [Organization and Connected Surface Alignment](./audits/2026-08-26-organization-connected-surface-alignment.md) — organization inventory, canonical configuration, and connected-surface evidence
 - [Organization-Wide Alignment Audit (2026-11-29)](./audits/2026-11-29-organization-alignment-audit.md) — all 14 repositories, version/CI/governance drift, and owner-coordinated actions
 - [Org-Wide Asset & Deployment Audit (2026-11-30)](./audits/2026-11-30-org-wide-asset-and-deployment-audit.md) — 16 hostnames, 3 droplets, 12 databases, 10 failing deploy workflows, and what must be deployed
+- [Vault Asset Audit (2026-11-30)](./audits/2026-11-30-vault-asset-audit.md) — wallet distribution channels, OP_VAULT reality check, and gap-register overstatements
 - [Governance](../GOVERNANCE.md) — decision rights and governance lanes
 - [Whitepaper](./WHITEPAPER.md) — project thesis and vision
 

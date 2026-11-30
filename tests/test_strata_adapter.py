@@ -4,8 +4,14 @@ from unittest.mock import AsyncMock, patch
 
 import pytest
 
+from conxian_nexus.adapters._evm_base import BridgeConfigurationError
 from conxian_nexus.adapters.strata import StrataAdapter
+from conxian_nexus.adapters._evm_base import _EVMAdapterBase
 from conxian_nexus.types import MonitorMode, NetworkMode, RollupType
+
+
+def adapter_selector(method: str) -> str:
+    return _EVMAdapterBase._selector_for(method)
 
 
 @pytest.fixture
@@ -68,12 +74,33 @@ async def test_get_block_latest(adapter):
 
 
 @pytest.mark.asyncio
-async def test_get_bridge_status(adapter):
+async def test_get_bridge_status_requires_configured_bridge(adapter):
+    with pytest.raises(BridgeConfigurationError, match="bridge address is not configured"):
+        await adapter.get_bridge_status()
+
+
+@pytest.mark.asyncio
+async def test_get_bridge_status_uses_configured_bridge():
+    adapter = StrataAdapter(
+        rpc_url="https://rpc.testnet.strata.xyz",
+        mode=NetworkMode.TESTNET,
+        bridge_address="0x0000000000000000000000000000000000000002",
+    )
+    adapter._eth_call = AsyncMock(side_effect=[8, 100, 0, 0, ""])
+
     status = await adapter.get_bridge_status()
+
     assert status.rollup_type == RollupType.STRATA
     assert status.bridge_name == "Strata Bridge"
     assert status.operator_count == 8
+    assert status.locked_btc == 100
     assert status.is_healthy is True
+
+
+def test_bridge_selectors_are_keccak256():
+    assert adapter_selector("getOperatorCount") == "0x1a4a7c61"
+    assert adapter_selector("getTotalLockedBTC") == "0xea9d4835"
+    assert adapter_selector("getLastVerifiedProof") == "0x728c3690"
 
 
 @pytest.mark.asyncio

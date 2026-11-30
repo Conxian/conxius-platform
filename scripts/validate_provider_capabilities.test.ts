@@ -107,7 +107,17 @@ test('the live taxonomy pins nothing, so any manifest fails closed', () => {
   assert.match(result.stderr, /not pinned/);
 });
 
-test('the live manifest directory is gated and currently empty', () => {
-  const result = runValidator([]);
-  assert.equal(result.ok, true, result.stderr);
+test('the live manifest directory validates under the live taxonomy', () => {
+  // The directory is allowed to contain manifests; what it may never contain is a
+  // manifest the platform cannot verify. Live manifests must be checked against the
+  // live taxonomy, not the fixture one, or the check proves nothing.
+  try {
+    execFileSync('python3', ['scripts/verify_provider_capabilities.py'], {
+      encoding: 'utf-8',
+      stdio: ['ignore', 'pipe', 'pipe']
+    });
+  } catch (error) {
+    const failure = error as { stderr?: string; stdout?: string };
+    assert.fail(`${failure.stderr ?? ''}${failure.stdout ?? ''}`);
+  }
 });

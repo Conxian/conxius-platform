@@ -57,6 +57,7 @@ class BridgeStatus:
     operator_count: int
     is_healthy: bool
     last_verified_proof: Optional[str] = None
+    data_source: str = "live"
 
 
 @dataclass
@@ -92,6 +93,7 @@ class StakingMetrics:
     max_stake_sats: int
     is_active: bool
     updated_at_iso: str
+    data_source: str = "declared"
 
 
 @dataclass

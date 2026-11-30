@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import Ajv2020 from 'ajv/dist/2020.js'
 import addFormats from 'ajv-formats'
 import schema from '../platform/neutral-governance-action.schema.json' with { type: 'json' }
-import { evaluateGovernanceAction, type GovernanceAction } from './neutral-governance-action'
+import { evaluateGovernanceAction, canonicalGovernancePayload, verifyGovernanceSignature, type GovernanceAction, type Keyring } from './neutral-governance-action'
 
 const ajv = new Ajv2020({ allErrors: true, strict: true })
 addFormats(ajv)
@@ -26,7 +26,7 @@ const bindingAction: GovernanceAction = {
   idempotencyKey: 'idempotency:2026:00000001',
   binding: true,
   anchor: { family: 'stacks', height: 180000 },
-  signature: { algorithm: 'secp256k1', keyId: 'key:steward-1', value: 'sig-placeholder' }
+  signature: { algorithm: 'secp256k1', keyId: 'key:steward-1', value: 'nPpV5DS7THvn0zLyZty/tHMOPUnRXq8Nsk72ftjmpG7azCIMzX3lekb7cHQSVibIAMj7OE3v2myIaDeDLbfeWw==' }
 }
 
 const signalAction: GovernanceAction = {
@@ -38,9 +38,23 @@ const signalAction: GovernanceAction = {
   signature: undefined
 }
 
+const SECP256K1_PUBLIC_KEY = 'MFYwEAYHKoZIzj0CAQYFK4EEAAoDQgAE63Y1CCX60cEloOlkL9B3P7wC+dE3vKnQ27TW2VuFaPBbnkBaV8x9mPSz5wndcn5Bt3jkvtP8GHUcnQCe+4SA/g=='
+const ED25519_PUBLIC_KEY = 'MCowBQYDK2VwAyEApOqjgWyuTZ73bVbUWW9EGf+2I9Wy/tcYQQqnX0BWMGI='
+const ED25519_SIGNATURE = '0RecbA/8AZEUs6Jbeol6q2kNzx4z+MQ3QJXArbFnyFdQSjlbMkurgbRH7QV6X1l+dVYRJIyY4Uk5b2bhdGL7CQ=='
+
+const KEYRING: Keyring = {
+  'key:steward-1': { algorithm: 'secp256k1', publicKey: SECP256K1_PUBLIC_KEY }
+}
+
+const ED25519_KEYRING: Keyring = {
+  'key:steward-1': { algorithm: 'ed25519', publicKey: ED25519_PUBLIC_KEY }
+}
+
+const CANONICAL_PAYLOAD = 'conxian.governance-action.v1\n{"actionId":"action:2026:00000001","actor":{"id":"actor:steward-1","keyId":"key:steward-1"},"anchor":{"family":"stacks","height":180000},"binding":true,"domain":"conxian-governance","expiresAt":"2026-12-01T12:00:00Z","idempotencyKey":"idempotency:2026:00000001","nonce":"1","proposalDigest":"sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","provider":{"capabilityId":"governance.vote-cast","id":"clarity-executor"},"schemaVersion":"governance-action/v1","selection":{"kind":"single-choice","options":["yes"]},"weightSource":"claims-cu"}'
+
 test('accepts a binding action with anchor and signature', () => {
   assert.equal(validate(bindingAction), true)
-  const outcome = evaluateGovernanceAction({ action: bindingAction, now: NOW })
+  const outcome = evaluateGovernanceAction({ action: bindingAction, now: NOW, keyring: KEYRING })
   assert.equal(outcome.state, 'accepted')
   assert.equal(outcome.state === 'accepted' && outcome.binding, true)
   assert.equal(outcome.state === 'accepted' && outcome.anchoredAt?.height, 180000)
@@ -141,5 +155,92 @@ test('rejects a provider capability id outside the manifest vocabulary', () => {
   assert.equal(
     validate({ ...bindingAction, provider: { id: 'clarity-executor', capabilityId: 'governance.proposal-execute' } }),
     true
+  )
+})
+
+test('canonicalGovernancePayload is byte-exact and excludes the signature', () => {
+  const payload = canonicalGovernancePayload(bindingAction)
+  assert.equal(payload.toString('utf8'), CANONICAL_PAYLOAD)
+  assert.ok(!payload.toString('utf8').includes('signature'))
+  assert.ok(!payload.toString('utf8').includes('sig-placeholder'))
+})
+
+test('verifyGovernanceSignature accepts a valid secp256k1 signature', () => {
+  assert.deepEqual(verifyGovernanceSignature(bindingAction, KEYRING), { ok: true })
+})
+
+test('verifyGovernanceSignature accepts a valid ed25519 signature', () => {
+  const action: GovernanceAction = {
+    ...bindingAction,
+    signature: { algorithm: 'ed25519', keyId: 'key:steward-1', value: ED25519_SIGNATURE }
+  }
+  assert.deepEqual(verifyGovernanceSignature(action, ED25519_KEYRING), { ok: true })
+})
+
+test('rejects a binding action whose signature does not verify (tampered field)', () => {
+  const tampered: GovernanceAction = { ...bindingAction, proposalDigest: `sha256:${'b'.repeat(64)}` }
+  assert.deepEqual(
+    evaluateGovernanceAction({ action: tampered, now: NOW, keyring: KEYRING }),
+    { state: 'rejected', reason: 'signature invalid: signature does not verify against the action payload' }
+  )
+})
+
+test('rejects a binding action whose keyId is not in the keyring', () => {
+  const action: GovernanceAction = {
+    ...bindingAction,
+    signature: { algorithm: 'secp256k1', keyId: 'key:unknown', value: bindingAction.signature!.value }
+  }
+  assert.deepEqual(
+    evaluateGovernanceAction({ action, now: NOW, keyring: KEYRING }),
+    { state: 'rejected', reason: 'signature invalid: signature keyId is not in the keyring: key:unknown' }
+  )
+})
+
+test('rejects a binding action with an unsupported algorithm', () => {
+  const action: GovernanceAction = {
+    ...bindingAction,
+    signature: { algorithm: 'secp256k1-schnorr', keyId: 'key:steward-1', value: bindingAction.signature!.value }
+  }
+  assert.deepEqual(
+    evaluateGovernanceAction({ action, now: NOW, keyring: KEYRING }),
+    { state: 'rejected', reason: 'signature invalid: unsupported signature algorithm: secp256k1-schnorr' }
+  )
+})
+
+test('rejects a binding action when the keyring entry algorithm mismatches', () => {
+  const action: GovernanceAction = {
+    ...bindingAction,
+    signature: { algorithm: 'ed25519', keyId: 'key:steward-1', value: ED25519_SIGNATURE }
+  }
+  assert.deepEqual(
+    evaluateGovernanceAction({ action, now: NOW, keyring: KEYRING }),
+    { state: 'rejected', reason: 'signature invalid: signature algorithm does not match the keyring entry: ed25519' }
+  )
+})
+
+test('rejects a binding action without a keyring', () => {
+  assert.deepEqual(
+    evaluateGovernanceAction({ action: bindingAction, now: NOW }),
+    { state: 'rejected', reason: 'a binding action requires a keyring to verify its signature' }
+  )
+})
+
+test('rejects a signature from a revoked key', () => {
+  const keyring: Keyring = {
+    'key:steward-1': { algorithm: 'secp256k1', publicKey: SECP256K1_PUBLIC_KEY, revoked: true }
+  }
+  assert.deepEqual(
+    evaluateGovernanceAction({ action: bindingAction, now: NOW, keyring }),
+    { state: 'rejected', reason: 'signature invalid: signature key is revoked: key:steward-1' }
+  )
+})
+
+test('rejects a signature from an expired key', () => {
+  const keyring: Keyring = {
+    'key:steward-1': { algorithm: 'secp256k1', publicKey: SECP256K1_PUBLIC_KEY, validTo: '2020-01-01T00:00:00Z' }
+  }
+  assert.deepEqual(
+    evaluateGovernanceAction({ action: bindingAction, now: NOW, keyring }),
+    { state: 'rejected', reason: 'signature invalid: signature key has expired: key:steward-1' }
   )
 })

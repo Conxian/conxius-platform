@@ -1,0 +1,40 @@
+name: Offer catalog derivation tests
+
+on:
+  pull_request:
+    branches: [dev, staged, main]
+    paths:
+      - 'platform/offers.catalog.json'
+      - 'schemas/capabilities.json'
+      - 'scripts/derive_offers.py'
+      - 'scripts/verify_offers_catalog.py'
+      - 'scripts/verify_derived_offers_artifact.py'
+      - 'platform/derived-offers.json'
+      - 'scripts/tests/test_derive_offers.py'
+      - '.github/workflows/offers-catalog-tests.yml'
+  push:
+    branches: [dev, staged, main]
+    paths:
+      - 'platform/offers.catalog.json'
+      - 'schemas/capabilities.json'
+      - 'scripts/derive_offers.py'
+      - 'scripts/verify_offers_catalog.py'
+      - 'scripts/verify_derived_offers_artifact.py'
+      - 'platform/derived-offers.json'
+      - 'scripts/tests/test_derive_offers.py'
+      - '.github/workflows/offers-catalog-tests.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # ratchet:actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - run: python3 -m unittest discover -s scripts/tests -p 'test_derive_offers.py' -v
+      - run: python3 scripts/verify_offers_catalog.py
+      - run: python3 scripts/verify_derived_offers_artifact.py

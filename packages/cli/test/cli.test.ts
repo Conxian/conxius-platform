@@ -13,7 +13,7 @@ import {
 import { classifyFailures, runDoctor, watchDoctor } from '../src/doctor';
 import { envFile, renderTarget } from '../src/generators';
 import type { InstallerConfig, PreFlightDiagnosticReport } from '../src/installer';
-import { generateDeploymentManifest, validateInstallerConfig } from '../src/installer';
+import { generateDeploymentManifest, runPreFlightDiagnostics, validateInstallerConfig } from '../src/installer';
 import { main } from '../src/cli';
 
 const validConfig: InstallerConfig = {
@@ -323,5 +323,44 @@ describe('cli exit codes', () => {
 
   it('refuses to write a config that fails validation', async () => {
     await expect(main(['init'])).resolves.toBe(1);
+  });
+});
+
+describe('runPreFlightDiagnostics', () => {
+  const healthyFetch = (async (input: string | URL | Request) => {
+    const url = String(input);
+    if (url.includes('btc.example.com')) {
+      return new Response(JSON.stringify({ jsonrpc: '1.0', id: 'preflight', result: 800000 }), {
+        status: 200,
+        headers: { 'content-type': 'application/json' },
+      });
+    }
+    return new Response(JSON.stringify({ ok: true }), { status: 200 });
+  }) as typeof fetch;
+
+  it('reports a missing M2M token as unauthorized instead of throwing', async () => {
+    const { m2mToken: _omitted, ...withoutToken } = validConfig;
+    const report = await runPreFlightDiagnostics(withoutToken as InstallerConfig, healthyFetch);
+    const token = report.components.find((c) => c.component === 'm2m-token');
+    expect(token?.status).toBe('unauthorized');
+    expect(report.passed).toBe(false);
+  });
+
+  it('probes all eight components and scores them', async () => {
+    const report = await runPreFlightDiagnostics(validConfig, healthyFetch);
+    expect(report.components).toHaveLength(8);
+    expect(report.overallScore).toBeGreaterThanOrEqual(0);
+    expect(report.overallScore).toBeLessThanOrEqual(100);
+  });
+
+  it('never reports a dead gateway as healthy', async () => {
+    const failingFetch = (async (input: string | URL | Request) => {
+      if (String(input).includes('gateway.example.com')) {
+        return new Response('nope', { status: 503 });
+      }
+      return healthyFetch(input);
+    }) as typeof fetch;
+    const report = await runPreFlightDiagnostics(validConfig, failingFetch);
+    expect(report.components.find((c) => c.component === 'gateway')?.status).toBe('unreachable');
   });
 });

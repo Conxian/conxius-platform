@@ -39,6 +39,12 @@ jobs:
         with:
           python-version: "3.11"
 
+      - name: Install signature verification dependency
+        # verify_provider_capabilities fails closed without Ed25519 support, so the
+        # gate must have it available rather than silently skipping verification.
+        run: |
+          python3 -m pip install --quiet --disable-pip-version-check "cryptography>=42"
+
       - name: Run lifecycle/control gates
         run: |
           bash scripts/ci/run-lifecycle-control-gates.sh

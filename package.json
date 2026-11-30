@@ -37,9 +37,9 @@
     "kb:update": "tsx scripts/kb/generate-updates.ts",
     "kb:status": "tsx -e \"import {knowledgeStore} from './scripts/kb/knowledge-store'; console.log(JSON.stringify(knowledgeStore.getStats(), null, 2))\"",
     "test:knowledge-store": "tsx --test scripts/kb/knowledge-store.test.ts",
-    "check:knowledge-store": "tsx scripts/kb/validate-store.ts",
+    "check:knowledge-store": "python3 scripts/kb/validate_store.py",
     "kb:compact": "tsx scripts/kb/compact-store.ts",
-    "typecheck:knowledge-store": "tsc --noEmit --strict --target ES2022 --module ESNext --moduleResolution Bundler --skipLibCheck --ignoreConfig --typeRoots services/elizaos-plugin-conxian/node_modules/@types --types node scripts/kb/knowledge-store.ts scripts/kb/knowledge-store.test.ts scripts/kb/detect-patterns.ts scripts/kb/generate-updates.ts scripts/kb/validate-store.ts"
+    "typecheck:knowledge-store": "tsc --noEmit --strict --target ES2022 --module ESNext --moduleResolution Bundler --skipLibCheck --ignoreConfig --typeRoots services/elizaos-plugin-conxian/node_modules/@types --types node scripts/kb/knowledge-store.ts scripts/kb/knowledge-store.test.ts scripts/kb/detect-patterns.ts scripts/kb/generate-updates.ts"
   },
   "packageManager": "pnpm@12.21.0",
   "engines": {

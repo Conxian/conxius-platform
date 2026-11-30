@@ -27,6 +27,7 @@ STAGED = """### Dev -> staged promotion checklist
 MAIN = """### Mainnet acceptance evidence pack
 #### Promotion metadata
 Synthetic policy fixture.
+- Required approvers (CODEOWNERS): MISSING — synthetic fixture records the gap
 #### Mainnet-only production scope
 Synthetic policy fixture.
 #### Contamination and residue proof

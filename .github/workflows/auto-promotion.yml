@@ -35,7 +35,7 @@ jobs:
     env:
       # Minimum soak time (hours) for an exact staged-entry merge commit.
       # Values below 12 or invalid values fail closed.
-      MIN_MAINNET_DWELL_HOURS: ${{ vars.MIN_MAINNET_DWELL_HOURS || '0' }}
+      MIN_MAINNET_DWELL_HOURS: ${{ vars.MIN_MAINNET_DWELL_HOURS || '12' }}
     steps:
       - name: Determine promotion lane
         id: branches

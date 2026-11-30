@@ -19,7 +19,7 @@ SERVICE_CATALOG = ROOT / "platform/services.catalog.json"
 
 LIFECYCLE_STATES = {"known", "configured", "healthy", "production-supported", "unavailable", "historical"}
 REQUIRED_CAPABILITY = {"id", "name", "owner", "description", "sideEffectClass", "authentication", "retryability", "disposition"}
-REQUIRED_DISPOSITION = {"lifecycleState", "ownerRepository", "productionSupported", "evidence", "evidenceRefs", "note"}
+REQUIRED_DISPOSITION = {"lifecycleState", "ownerRepository", "productionSupported", "evidence", "evidenceRefs", "bitcoinRooted", "note"}
 DISPOSITION_KEYS = REQUIRED_DISPOSITION
 
 
@@ -105,6 +105,13 @@ def main() -> int:
 
         if disposition["evidence"] not in {"none", "declaration-only", "code-presence", "provider-manifest", "independent-review"}:
             fail(f"{identifier} has an unknown evidence class {disposition['evidence']!r}")
+
+        if not isinstance(disposition["bitcoinRooted"], bool):
+            fail(f"{identifier} disposition.bitcoinRooted must be a boolean")
+        if registry.get("registryStatus", {}).get("scope") == "bitcoin-l1" and disposition["bitcoinRooted"] is False:
+            # Market records are the only declared exception, and they are unavailable.
+            if state not in {"unavailable", "historical"}:
+                fail(f"{identifier} is not Bitcoin-rooted under bitcoin-l1 scope and must be unavailable or historical")
 
         if not isinstance(disposition["evidenceRefs"], list):
             fail(f"{identifier} evidenceRefs must be a list")

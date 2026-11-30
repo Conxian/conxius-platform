@@ -16,6 +16,7 @@ export const metadata: Metadata = {
 const navigation = [
   ["Overview", "/"],
   ["Services", "/services"],
+  ["Capabilities", "/capabilities"],
   ["Connections", "/connections"],
   ["Operations", "/operations"],
   ["Pulse", "/multidimensional"],

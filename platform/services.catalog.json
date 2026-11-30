@@ -11,10 +11,29 @@
       "ownerRepository": "Conxian/conxius-platform",
       "runtime": "nextjs",
       "entrypoint": "dev",
-      "contracts": ["http-health", "admin-api-auth", "prometheus-metrics"],
-      "dependencies": ["gateway"],
+      "contracts": [
+        "http-health",
+        "admin-api-auth",
+        "prometheus-metrics"
+      ],
+      "dependencies": [
+        "gateway"
+      ],
       "deployment": "docker-compose/admin-dashboard",
-      "removalCriteria": "Replacement dashboard deployed and all routes migrated"
+      "removalCriteria": "Replacement dashboard deployed and all routes migrated",
+      "capabilityRelationships": {
+        "capabilities": [
+          "platform.monitor-control"
+        ],
+        "upgradeGates": [
+          "lifecycle-control",
+          "admin-api-auth"
+        ],
+        "rollbackGates": [
+          "compose-image-pin",
+          "health-probe"
+        ]
+      }
     },
     {
       "id": "admin-pulse-bos",
@@ -23,10 +42,23 @@
       "ownerRepository": "Conxian/conxius-platform",
       "runtime": "react-library",
       "entrypoint": "source-import",
-      "contracts": ["typed-react-components"],
+      "contracts": [
+        "typed-react-components"
+      ],
       "dependencies": [],
       "deployment": "consumed-by-admin-dashboard",
-      "removalCriteria": "No imports remain and replacement components are verified"
+      "removalCriteria": "No imports remain and replacement components are verified",
+      "capabilityRelationships": {
+        "capabilities": [
+          "platform.monitor-control"
+        ],
+        "upgradeGates": [
+          "lifecycle-control"
+        ],
+        "rollbackGates": [
+          "compose-image-pin"
+        ]
+      }
     },
     {
       "id": "elizaos-plugin-conxian",
@@ -35,28 +67,103 @@
       "ownerRepository": "Conxian/conxius-platform",
       "runtime": "node-library",
       "entrypoint": "dist/index.js",
-      "contracts": ["elizaos-plugin-api", "gateway-service-auth"],
-      "dependencies": ["gateway"],
+      "contracts": [
+        "elizaos-plugin-api",
+        "gateway-service-auth"
+      ],
+      "dependencies": [
+        "gateway"
+      ],
       "deployment": "external-agent-runtime",
-      "removalCriteria": "Agent integration retired and consuming deployments removed"
+      "removalCriteria": "Agent integration retired and consuming deployments removed",
+      "capabilityRelationships": {
+        "capabilities": [],
+        "upgradeGates": [
+          "lifecycle-control",
+          "dependency-consistency"
+        ],
+        "rollbackGates": [
+          "package-version-pin"
+        ]
+      }
     }
   ],
   "organizationRepositories": [
-    {"repository": "Conxian/conxius-platform", "role": "platform-spine", "state": "active"},
-    {"repository": "Conxian/conxian-gateway", "role": "gateway-execution", "state": "active"},
-    {"repository": "Conxian/conxian-nexus", "role": "observation-and-proof", "state": "active"},
-    {"repository": "Conxian/lib-conxian-core", "role": "core-library-authority", "state": "active"},
-    {"repository": "Conxian/conxius-wallet", "role": "wallet-provider", "state": "active"},
-    {"repository": "Conxian/conxius-enclave-sdk", "role": "enclave-sdk", "state": "active"},
-    {"repository": "Conxian/conxian-business", "role": "business-and-protocol-coordination", "state": "active"},
-    {"repository": "Conxian/conxian-tenant0-access", "role": "tenant-access", "state": "active"},
-    {"repository": "Conxian/conxian_market", "role": "market-surface", "state": "active"},
-    {"repository": "Conxian/conxian-labs-site", "role": "public-site", "state": "active"},
-    {"repository": "Conxian/conxian-org-site", "role": "organization-site", "state": "active"},
-    {"repository": "Conxian/.github", "role": "organization-governance", "state": "active"},
-    {"repository": "Conxian/.github-private", "role": "private-organization-governance", "state": "active"},
-    {"repository": "Conxian/conxian.github.io", "role": "public-docs-site", "state": "archived"},
-    {"repository": "Conxian/conxius-orbit", "role": "archived-compatibility-reference", "state": "archived"}
+    {
+      "repository": "Conxian/conxius-platform",
+      "role": "platform-spine",
+      "state": "active"
+    },
+    {
+      "repository": "Conxian/conxian-gateway",
+      "role": "gateway-execution",
+      "state": "active"
+    },
+    {
+      "repository": "Conxian/conxian-nexus",
+      "role": "observation-and-proof",
+      "state": "active"
+    },
+    {
+      "repository": "Conxian/lib-conxian-core",
+      "role": "core-library-authority",
+      "state": "active"
+    },
+    {
+      "repository": "Conxian/conxius-wallet",
+      "role": "wallet-provider",
+      "state": "active"
+    },
+    {
+      "repository": "Conxian/conxius-enclave-sdk",
+      "role": "enclave-sdk",
+      "state": "active"
+    },
+    {
+      "repository": "Conxian/conxian-business",
+      "role": "business-and-protocol-coordination",
+      "state": "active"
+    },
+    {
+      "repository": "Conxian/conxian-tenant0-access",
+      "role": "tenant-access",
+      "state": "active"
+    },
+    {
+      "repository": "Conxian/conxian_market",
+      "role": "market-surface",
+      "state": "active"
+    },
+    {
+      "repository": "Conxian/conxian-labs-site",
+      "role": "public-site",
+      "state": "active"
+    },
+    {
+      "repository": "Conxian/conxian-org-site",
+      "role": "organization-site",
+      "state": "active"
+    },
+    {
+      "repository": "Conxian/.github",
+      "role": "organization-governance",
+      "state": "active"
+    },
+    {
+      "repository": "Conxian/.github-private",
+      "role": "private-organization-governance",
+      "state": "active"
+    },
+    {
+      "repository": "Conxian/conxian.github.io",
+      "role": "public-docs-site",
+      "state": "archived"
+    },
+    {
+      "repository": "Conxian/conxius-orbit",
+      "role": "archived-compatibility-reference",
+      "state": "archived"
+    }
   ],
   "organizationRepositoriesVerifiedAt": "2026-11-29",
   "organizationRepositoriesNote": "Active entries were reconciled against the live organization listing. Conxian/Conxian and Conxian/conxian_ui were removed because both resolve to HTTP 404. conxian.github.io is archived and must not be treated as an active surface. conxius-orbit is retained as an archived compatibility reference even though it is not resolvable with a read-scoped token; absence of evidence is not evidence of deletion, so the retirement decision stays with its owner.",
@@ -69,5 +176,20 @@
       "preserveResources": true
     }
   ],
-  "excludedCapabilities": ["wallet", "custody", "signing", "treasury", "yield", "pricing", "trading", "protocol-economics"]
+  "excludedCapabilities": [
+    "wallet",
+    "custody",
+    "signing",
+    "treasury",
+    "yield",
+    "pricing",
+    "trading",
+    "protocol-economics"
+  ],
+  "capabilityRelationshipPolicy": {
+    "note": "A service declares which capability-registry entries it implements. A relationship is a declaration of intent, not evidence: it never promotes a capability to healthy or production-supported. Promotion requires the owning provider's bound evidence.",
+    "upgradeGateMeaning": "Checks that must pass before a new revision of the service may be promoted.",
+    "rollbackGateMeaning": "Checks that must pass before a previously released revision may be restored.",
+    "failClosed": "An unlisted gate is treated as unsatisfied, never as not applicable."
+  }
 }

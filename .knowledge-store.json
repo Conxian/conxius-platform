@@ -5,47 +5,47 @@
       "category": "metric",
       "source": "internal",
       "data": {
-        "totalFiles": 783,
-        "tsFiles": 218,
-        "testFiles": 58,
+        "totalFiles": 2922,
+        "tsFiles": 232,
+        "testFiles": 62,
         "apiRoutes": 43,
-        "pages": 19,
+        "pages": 20,
         "workflows": 24,
-        "avgFileSize": 6633.547892720307,
+        "avgFileSize": 33606.34873374401,
         "largestFiles": [
           {
-            "path": "services/admin-dashboard/tsconfig.tsbuildinfo",
-            "sizeKB": 395
+            "path": "services/admin-dashboard/.next/cache/turbopack/v16.4.6-54b876b6/00000029.sst",
+            "sizeKB": 32106
           },
           {
-            "path": "docs/archive/AGENTS_archive_session_58.md",
-            "sizeKB": 173
+            "path": "services/admin-dashboard/.next/cache/turbopack/v16.4.6-54b876b6/00000030.sst",
+            "sizeKB": 12952
           },
           {
-            "path": "scripts/agent-coordination.ts",
-            "sizeKB": 169
+            "path": "services/admin-dashboard/.next/cache/turbopack/v16.4.6-54b876b6/00000027.sst",
+            "sizeKB": 8368
           },
           {
-            "path": "docs/images/verification_overview.png",
-            "sizeKB": 143
+            "path": "services/admin-dashboard/.next/cache/turbopack/v16.4.6-54b876b6/00000028.sst",
+            "sizeKB": 4314
           },
           {
-            "path": "pnpm-lock.yaml",
-            "sizeKB": 102
+            "path": "services/admin-dashboard/.next/server/chunks/[root-of-the-server]__18kxmfetjvem9._.js.map",
+            "sizeKB": 4133
           }
         ],
-        "avgFileSizeKB": 6
+        "avgFileSizeKB": 33
       },
       "confidence": 0.98,
-      "lastUpdated": "2026-11-29T23:54:20.809Z",
+      "lastUpdated": "2026-11-30T00:14:20.265Z",
       "tags": [
         "codebase",
         "metrics",
         "structure"
       ],
       "evidence": [
-        "783 total files",
-        "218 TypeScript files",
+        "2922 total files",
+        "232 TypeScript files",
         "24 CI workflows"
       ]
     },
@@ -63,7 +63,7 @@
         "convention": "29 of 43 route handlers call validateAdminAuth()"
       },
       "confidence": 0.9,
-      "lastUpdated": "2026-11-29T23:54:20.810Z",
+      "lastUpdated": "2026-11-30T00:14:20.266Z",
       "tags": [
         "api",
         "auth",
@@ -85,7 +85,7 @@
         "description": "24 GitHub Actions workflow files detected in .github/workflows"
       },
       "confidence": 0.85,
-      "lastUpdated": "2026-11-29T23:54:20.811Z",
+      "lastUpdated": "2026-11-30T00:14:20.267Z",
       "tags": [
         "ci",
         "workflows",
@@ -186,23 +186,23 @@
       "source": "synthesis",
       "data": {
         "type": "test-file-ratio",
-        "ratio": 0.26605504587155965,
+        "ratio": 0.2672413793103448,
         "threshold": 0.5,
-        "deficit": 0.23394495412844035,
+        "deficit": 0.2327586206896552,
         "measured": "test file count / TypeScript file count",
         "notMeasured": "line or branch coverage; no coverage instrumentation is collected",
         "recommendation": "Raise the test-file ratio or collect measured coverage before claiming coverage"
       },
       "confidence": 0.95,
-      "lastUpdated": "2026-11-29T23:54:20.810Z",
+      "lastUpdated": "2026-11-30T00:14:20.266Z",
       "tags": [
         "testing",
         "coverage",
         "gap"
       ],
       "evidence": [
-        "58 test files for 218 TypeScript files",
-        "Test-file ratio: 26.6%"
+        "62 test files for 232 TypeScript files",
+        "Test-file ratio: 26.7%"
       ]
     }
   },
@@ -216,7 +216,7 @@
     "metric-decentralized-monetization-models": [],
     "gap-synthesis-test-file-ratio": []
   },
-  "version": 120,
-  "lastSync": "2026-11-29T23:54:20.811Z",
+  "version": 124,
+  "lastSync": "2026-11-30T00:14:20.267Z",
   "quarantined": []
 }

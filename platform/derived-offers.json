@@ -1,6 +1,6 @@
 {
   "contractVersion": "1.0.0",
-  "observedAt": "2026-11-30T12:03:16.149997Z",
+  "observedAt": "2026-12-01T11:43:05.288360Z",
   "minimumEvidenceClass": "provider-manifest",
   "summary": {
     "total": 5,
@@ -21,22 +21,7 @@
         {
           "capabilityId": "deploy-orchestrate",
           "reason": "not-production-supported",
-          "detail": "lifecycleState='known' is below the 'supported' tier"
-        },
-        {
-          "capabilityId": "deploy-orchestrate",
-          "reason": "no-evidence-reference",
-          "detail": "evidenceRefs is empty"
-        },
-        {
-          "capabilityId": "deploy-orchestrate",
-          "reason": "evidence-class-insufficient",
-          "detail": "'declaration-only' below 'provider-manifest'"
-        },
-        {
-          "capabilityId": "deploy-orchestrate",
-          "reason": "no-observation-timestamp",
-          "detail": "evidenceObservedAt is absent, so freshness cannot be established"
+          "detail": "lifecycleState='healthy' is below the 'supported' tier"
         },
         {
           "capabilityId": "monitor-control",
@@ -46,22 +31,7 @@
         {
           "capabilityId": "verify-deployment",
           "reason": "not-production-supported",
-          "detail": "lifecycleState='known' is below the 'supported' tier"
-        },
-        {
-          "capabilityId": "verify-deployment",
-          "reason": "no-evidence-reference",
-          "detail": "evidenceRefs is empty"
-        },
-        {
-          "capabilityId": "verify-deployment",
-          "reason": "evidence-class-insufficient",
-          "detail": "'declaration-only' below 'provider-manifest'"
-        },
-        {
-          "capabilityId": "verify-deployment",
-          "reason": "no-observation-timestamp",
-          "detail": "evidenceObservedAt is absent, so freshness cannot be established"
+          "detail": "lifecycleState='healthy' is below the 'supported' tier"
         }
       ]
     },
@@ -78,62 +48,17 @@
         {
           "capabilityId": "lifecycle-gate",
           "reason": "not-production-supported",
-          "detail": "lifecycleState='known' is below the 'supported' tier"
-        },
-        {
-          "capabilityId": "lifecycle-gate",
-          "reason": "no-evidence-reference",
-          "detail": "evidenceRefs is empty"
-        },
-        {
-          "capabilityId": "lifecycle-gate",
-          "reason": "evidence-class-insufficient",
-          "detail": "'declaration-only' below 'provider-manifest'"
-        },
-        {
-          "capabilityId": "lifecycle-gate",
-          "reason": "no-observation-timestamp",
-          "detail": "evidenceObservedAt is absent, so freshness cannot be established"
+          "detail": "lifecycleState='healthy' is below the 'supported' tier"
         },
         {
           "capabilityId": "promote-environment",
           "reason": "not-production-supported",
-          "detail": "lifecycleState='known' is below the 'supported' tier"
-        },
-        {
-          "capabilityId": "promote-environment",
-          "reason": "no-evidence-reference",
-          "detail": "evidenceRefs is empty"
-        },
-        {
-          "capabilityId": "promote-environment",
-          "reason": "evidence-class-insufficient",
-          "detail": "'declaration-only' below 'provider-manifest'"
-        },
-        {
-          "capabilityId": "promote-environment",
-          "reason": "no-observation-timestamp",
-          "detail": "evidenceObservedAt is absent, so freshness cannot be established"
+          "detail": "lifecycleState='healthy' is below the 'supported' tier"
         },
         {
           "capabilityId": "verify-deployment",
           "reason": "not-production-supported",
-          "detail": "lifecycleState='known' is below the 'supported' tier"
-        },
-        {
-          "capabilityId": "verify-deployment",
-          "reason": "no-evidence-reference",
-          "detail": "evidenceRefs is empty"
-        },
-        {
-          "capabilityId": "verify-deployment",
-          "reason": "evidence-class-insufficient",
-          "detail": "'declaration-only' below 'provider-manifest'"
-        },
-        {
-          "capabilityId": "verify-deployment",
-          "reason": "no-observation-timestamp",
-          "detail": "evidenceObservedAt is absent, so freshness cannot be established"
+          "detail": "lifecycleState='healthy' is below the 'supported' tier"
         }
       ]
     },

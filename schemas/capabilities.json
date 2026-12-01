@@ -51,13 +51,20 @@
       "authentication": "GitHub Actions OIDC or platform service account",
       "retryability": "idempotent \u2014 retry with same manifest produces same target state",
       "disposition": {
-        "lifecycleState": "known",
+        "lifecycleState": "healthy",
         "ownerRepository": "Conxian/conxius-platform",
         "productionSupported": false,
-        "evidence": "declaration-only",
-        "evidenceRefs": [],
-        "note": "Platform-owned declaration. Not production-supported until a provider capability manifest carries independent evidence.",
-        "bitcoinRooted": true
+        "evidence": "provider-manifest",
+        "evidenceRefs": [
+          "platform/provider-manifests/conxius-platform.manifest.json",
+          "scripts/validate-local-deployment.sh",
+          ".github/workflows/release.yml",
+          ".github/workflows/release-prep.yml"
+        ],
+        "note": "Operational and attested: the signed platform manifest attests api, implementation, integration and productionSupport. independentReview is not evidenced, so this cannot be production-supported and cannot back a supported-tier offer.",
+        "bitcoinRooted": true,
+        "evidenceObservedAt": "2026-12-01T11:42:03Z",
+        "maxEvidenceAgeSeconds": 7776000
       }
     },
     {
@@ -77,13 +84,20 @@
       "authentication": "GitHub Actions OIDC with promotion gate approval",
       "retryability": "idempotent \u2014 promotion to same target with same evidence is safe to retry",
       "disposition": {
-        "lifecycleState": "known",
+        "lifecycleState": "healthy",
         "ownerRepository": "Conxian/conxius-platform",
         "productionSupported": false,
-        "evidence": "declaration-only",
-        "evidenceRefs": [],
-        "note": "Platform-owned declaration. Not production-supported until a provider capability manifest carries independent evidence.",
-        "bitcoinRooted": true
+        "evidence": "provider-manifest",
+        "evidenceRefs": [
+          "platform/provider-manifests/conxius-platform.manifest.json",
+          "scripts/branch_promotion_policy.py",
+          ".github/workflows/branch-promotion-policy.yml",
+          ".github/workflows/auto-promotion.yml"
+        ],
+        "note": "Operational and attested: the signed platform manifest attests api, implementation, integration and productionSupport. independentReview is not evidenced, so this cannot be production-supported and cannot back a supported-tier offer.",
+        "bitcoinRooted": true,
+        "evidenceObservedAt": "2026-12-01T11:42:03Z",
+        "maxEvidenceAgeSeconds": 7776000
       }
     },
     {
@@ -103,13 +117,21 @@
       "authentication": "Platform CI/CD service account",
       "retryability": "safe to retry \u2014 verification is a pure read-side check",
       "disposition": {
-        "lifecycleState": "known",
+        "lifecycleState": "healthy",
         "ownerRepository": "Conxian/conxius-platform",
         "productionSupported": false,
-        "evidence": "declaration-only",
-        "evidenceRefs": [],
-        "note": "Platform-owned declaration. Not production-supported until a provider capability manifest carries independent evidence.",
-        "bitcoinRooted": true
+        "evidence": "provider-manifest",
+        "evidenceRefs": [
+          "platform/provider-manifests/conxius-platform.manifest.json",
+          "scripts/verify_capabilities_catalog.py",
+          "scripts/verify_offers_catalog.py",
+          "scripts/verify_derived_offers_artifact.py",
+          ".github/workflows/offers-catalog-tests.yml"
+        ],
+        "note": "Operational and attested: the signed platform manifest attests api, implementation, integration and productionSupport. independentReview is not evidenced, so this cannot be production-supported and cannot back a supported-tier offer.",
+        "bitcoinRooted": true,
+        "evidenceObservedAt": "2026-12-01T11:42:03Z",
+        "maxEvidenceAgeSeconds": 7776000
       }
     },
     {
@@ -129,13 +151,20 @@
       "authentication": "GitHub Actions with repo-scoped token",
       "retryability": "safe to retry \u2014 gate evaluation is deterministic",
       "disposition": {
-        "lifecycleState": "known",
+        "lifecycleState": "healthy",
         "ownerRepository": "Conxian/conxius-platform",
         "productionSupported": false,
-        "evidence": "declaration-only",
-        "evidenceRefs": [],
-        "note": "Platform-owned declaration. Not production-supported until a provider capability manifest carries independent evidence.",
-        "bitcoinRooted": true
+        "evidence": "provider-manifest",
+        "evidenceRefs": [
+          "platform/provider-manifests/conxius-platform.manifest.json",
+          "scripts/ci/run-lifecycle-control-gates.sh",
+          "scripts/verify_lifecycle_control_gates.py",
+          ".github/workflows/lifecycle-control-gates.yml"
+        ],
+        "note": "Operational and attested: the signed platform manifest attests api, implementation, integration and productionSupport. independentReview is not evidenced, so this cannot be production-supported and cannot back a supported-tier offer.",
+        "bitcoinRooted": true,
+        "evidenceObservedAt": "2026-12-01T11:42:03Z",
+        "maxEvidenceAgeSeconds": 7776000
       }
     },
     {

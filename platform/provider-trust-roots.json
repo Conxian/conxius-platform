@@ -3,11 +3,11 @@
   "purpose": "Public halves of the keys that may attest provider capabilities. A provider listed here is verified cryptographically; a provider absent from here is shape-checked only, which is a recorded gap, not an endorsement.",
   "providers": {
     "platform": {
-      "keyId": "conxian-platform-operational-2026-11",
+      "keyId": "conxian-platform-operational-2026-12",
       "algorithm": "ed25519",
-      "publicKeyHex": "59de3241900e95697226d02f608f0fb526b75751e6e30cf18b2615eb830b9a9e",
+      "publicKeyHex": "1c642d454a46ddffa7fe54d328d9ae0d4eae4ca436ead47ce3a3c55ab18164dc",
       "keyRetention": "one-shot; private half discarded at generation",
-      "note": "Attests only operational, non-custodial, read-class capability of this repository. Cannot attest value-bearing capability: production-supported requires independentReview evidence, which this key cannot supply."
+      "note": "Attests only operational, non-custodial, read/write-class capability of this repository. Cannot attest value-bearing capability: production-supported requires independentReview evidence, which this key cannot supply."
     }
   }
 }

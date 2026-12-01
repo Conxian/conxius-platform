@@ -30,6 +30,6 @@
   "license": "MIT",
   "private": false,
   "devDependencies": {
-    "vitest": "^5.1.1"
+    "vitest": "^5.1.2"
   }
 }

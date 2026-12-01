@@ -1,11 +1,19 @@
 import os
 import json
-import psycopg2
-from psycopg2.extras import RealDictCursor
 
 DB_URL = os.getenv("ERP_SYNC_DATABASE_URL")
 if not DB_URL:
     raise RuntimeError("Missing required environment variable: ERP_SYNC_DATABASE_URL")
+
+# This tool reads the erp_mock schema and writes synthetic settlement rows. It
+# must never run against a production BOS database.
+if os.getenv("ERP_SYNC_ALLOW_MOCK") != "1":
+    raise RuntimeError(
+        "erp_sync_tool is a mock-only development tool; set ERP_SYNC_ALLOW_MOCK=1 to run it"
+    )
+
+import psycopg2
+from psycopg2.extras import RealDictCursor
 
 
 def sync_erp_to_bos():

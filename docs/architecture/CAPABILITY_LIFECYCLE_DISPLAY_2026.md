@@ -140,3 +140,104 @@ bound evidence.
 | `capabilityDisposition.test.ts` | 26 | Every state, every refusal rule, row collapsing, ordering |
 | `capabilityRegistry.test.ts` | 12 | Namespacing, rooting, rejection of malformed records, fail-closed loader, the checked-in registry |
 | `validate_provider_capabilities.test.ts` | 22 | Contract rejections (10 classes) |
+
+## Offers are derived, not declared
+
+The lifecycle states describe what the system can do. An **offer** describes what a
+client can buy. The rule is that the second is a function of the first: an offer names
+the capabilities it requires, and its availability is computed from their dispositions
+and evidence. Nothing in `platform/offers.catalog.json` can mark an offer available —
+`verify_offers_catalog.py` rejects the field outright, so over-claiming is impossible by
+construction rather than by review discipline.
+
+`scripts/derive_offers.py` emits the derived view:
+
+```json
+{"summary": {"total": 4, "available": 0, "unavailable": 4}, "offers": [...]}
+```
+
+Each offer carries `availability`, `supportedCapabilities`, and a `blocking` list naming
+every blocking capability with a reason code. An unavailable offer that does not say
+*why* is indistinguishable from a bug, so a reason is mandatory.
+
+Reason codes, all fail-closed:
+
+| Reason | Meaning |
+| --- | --- |
+| `not-production-supported` | The disposition does not claim support |
+| `state-contradicts-support` | `productionSupported` is true but the lifecycle state disagrees |
+| `no-evidence-reference` | Support is claimed with nothing to point at |
+| `evidence-class-insufficient` | Below the catalog's `minimumEvidenceClass` (`provider-manifest` by default) |
+| `no-observation-timestamp` | Freshness cannot be established, so the capability is treated as stale |
+| `no-freshness-bound` | No `maxEvidenceAgeSeconds`, so no staleness can be detected |
+| `evidence-stale` | Older than the bound |
+| `capability-missing` | The offer references an id that is not in the registry |
+
+### Two tiers, because one bar forces a false choice
+
+A single evidence bar fails in both directions: set it at `provider-manifest` and a
+custody claim sells on our own say-so; set it at `independent-review` and monitoring
+cannot be sold until a stranger audits a health endpoint. So an offer declares a tier.
+
+| Tier | Needs | May require |
+| --- | --- | --- |
+| `supported` | `production-supported` — all five evidence dimensions, including `independentReview` | any capability |
+| `operational` | `healthy` — api, implementation, integration and productionSupport evidenced, `independentReview` explicitly `not_evidenced` | **read-class only** |
+
+The second column is enforced: `verify_offers_catalog.py` refuses an `operational` offer
+that requires a capability whose `sideEffectClass` is not `read`. Value-bearing surfaces
+therefore cannot be sold below `supported`, and no amount of editing the catalog changes
+that.
+
+Measured today: **5 offers, 1 available**. `gateway-observability` is available at the
+`operational` tier on `monitor-control`, which a signed platform manifest attests as
+`healthy`. The four `supported`-tier offers remain unavailable: `managed-gateway` and
+`self-hosted-stack` are blocked on capabilities that are `known` with `declaration-only`
+evidence, `governance-signal` the same, and `governance-execution` on the two capabilities
+the registry declares `unavailable`.
+
+### Why nothing is production-supported, and why that is not an oversight
+
+`platform.monitor-control` cannot reach `production-supported` because that state requires
+**all five** evidence dimensions, and `independentReview` is `not_evidenced`. The verifier
+enforces this, so the platform cannot promote itself. The gap is a review we do not have,
+not a check we forgot.
+
+### Signatures are verified, not merely present
+
+`platform/provider-trust-roots.json` registers the public half of the key that may attest
+this repository's capability. When a provider has a trust root, `verify_provider_capabilities.py`
+verifies the Ed25519 signature over the capability digest and rejects a manifest signed by
+any other key id — so a provider cannot opt out of verification by inventing a key id.
+Editing a signed manifest breaks the digest and the gate says so; that was tested by
+adding one operation class and observing the rejection.
+
+The platform key is one-shot: its private half was discarded at generation, so the manifest
+cannot be re-signed. `maxEvidenceAgeSeconds` is therefore 90 days rather than 24 hours. A
+custodied key is what allows a short freshness bound, and it is the next step for anyone
+who wants this capability to stay attested.
+
+The gate also refuses an offer whose required capability is owned by an archived
+repository, which is how the first draft of the catalog was caught: it had attached the
+managed gateway to `wallet`, a capability that belongs to archived `conxius-orbit`.
+
+Tests: `scripts/tests/test_derive_offers.py` — 27 cases covering each reason code, both
+tiers, the write-class refusal, the "one good capability cannot carry a bad one" case, and
+the gate's refusal of a declared `availability` or `price` field.
+
+## Published offer artifact (`platform/derived-offers.json`)
+
+The derivation is only useful to a customer surface if it can be read without
+access to this repository's internals. `platform/derived-offers.json` is that
+read surface: the exact output of `scripts/derive_offers.py --write`, committed.
+
+It is a gate, not a build output. `scripts/verify_derived_offers_artifact.py`
+re-derives from `platform/offers.catalog.json` and `schemas/capabilities.json`
+and fails when the committed file disagrees, so a stale artifact cannot reach a
+customer as a claim the system cannot currently prove. `observedAt` is excluded
+from the comparison because it records when the derivation ran, not what it
+concluded.
+
+Consumer rule: a surface reads the artifact and treats anything it cannot read,
+parse, or match as `unavailable`. It never derives availability itself, and it
+never adds a second gate that can *raise* an offer's state.

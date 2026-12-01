@@ -155,13 +155,19 @@
       "authentication": "Prometheus service account with read-scoped tokens",
       "retryability": "safe to retry \u2014 metric collection is lossy-tolerant",
       "disposition": {
-        "lifecycleState": "known",
+        "lifecycleState": "healthy",
         "ownerRepository": "Conxian/conxius-platform",
         "productionSupported": false,
-        "evidence": "declaration-only",
-        "evidenceRefs": [],
-        "note": "Platform-owned declaration. Not production-supported until a provider capability manifest carries independent evidence.",
-        "bitcoinRooted": true
+        "evidence": "provider-manifest",
+        "evidenceRefs": [
+          "platform/provider-manifests/conxius-platform.manifest.json",
+          "services/admin-dashboard/src/lib/live-provider-status.ts",
+          "services/admin-dashboard/src/app/api/status/route.ts"
+        ],
+        "evidenceObservedAt": "2026-11-30T11:14:49Z",
+        "maxEvidenceAgeSeconds": 7776000,
+        "bitcoinRooted": true,
+        "note": "Operational and monitored: the signed platform manifest attests api, implementation, integration and productionSupport. independentReview is not evidenced, so this cannot be production-supported and cannot back a supported-tier offer."
       }
     },
     {

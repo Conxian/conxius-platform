@@ -10,7 +10,6 @@ from __future__ import annotations
 
 import asyncio
 import logging
-from abc import abstractmethod
 
 import aiohttp
 
@@ -29,6 +28,10 @@ logger = logging.getLogger(__name__)
 _DEFAULT_RPC_TIMEOUT = aiohttp.ClientTimeout(total=30)
 
 
+class BridgeConfigurationError(RuntimeError):
+    """Raised when a bridge contract address is required but not configured."""
+
+
 class _EVMAdapterBase(BaseAdapter):
     """Intermediate base for EVM-compatible rollup adapters.
 
@@ -36,11 +39,9 @@ class _EVMAdapterBase(BaseAdapter):
     implements all RPC-backed methods, and exposes an abstract ``_call()``
     for bridge-contract queries that vary per chain.
 
-    Subclasses must define:
-      * ``rollup_type``
-      * ``bridge_name``
-      * ``_chain_id`` (set in ``__init__``)
-      * ``_call(method)`` for bridge-contract state reads
+    Subclasses must define ``rollup_type``, ``bridge_name``, and
+    ``_chain_id`` (set in ``__init__``). Bridge reads require a configured
+    ``bridge_address``; there is no default or synthetic fallback.
     """
 
     _CHAIN_IDS: dict[NetworkMode, int] = {}
@@ -135,22 +136,17 @@ class _EVMAdapterBase(BaseAdapter):
 
     # -- bridge -------------------------------------------------------------
 
-    @abstractmethod
-    async def _call(self, method: str) -> int | str:
-        """Call a bridge-contract view method.
-
-        Concrete adapters may return stub defaults or delegate to
-        ``_eth_call`` when a bridge address is configured.
-        """
-
     async def _eth_call(self, method: str) -> int | str:
         """Issue an ``eth_call`` to the configured bridge contract.
 
-        Falls back to ``_call()`` when no bridge address is configured,
-        preserving backward compatibility with stub-based adapters.
+        Raises ``BridgeConfigurationError`` when no bridge address is
+        configured. Returning defaults here would present invented bridge
+        state as live.
         """
         if self._bridge_address is None:
-            return await self._call(method)
+            raise BridgeConfigurationError(
+                f"{self.bridge_name} bridge address is not configured"
+            )
         selector = self._selector_for(method)
         payload = {
             "jsonrpc": "2.0",
@@ -161,23 +157,20 @@ class _EVMAdapterBase(BaseAdapter):
         async with self._get_session().post(self.rpc_url, json=payload) as resp:
             resp.raise_for_status()
             result = await resp.json()
-            raw = result.get("result", "0x0")
-            return int(raw, 16) if raw != "0x" else ""
+            raw = result.get("result", "0x")
+            if not raw or raw == "0x":
+                return ""
+            return int(raw, 16)
 
     @staticmethod
     def _selector_for(method: str) -> str:
-        """Map a logical method name to a 4-byte keccak256 selector.
-
-        Override in subclasses that use real bridge contracts.
-        """
-        import hashlib
-
+        """Map a logical method name to a 4-byte keccak256 selector."""
         _SELECTORS: dict[str, str] = {
-            "getOperatorCount": "0x" + hashlib.sha256(b"getOperatorCount()").hexdigest()[:8],
-            "getTotalLockedBTC": "0x" + hashlib.sha256(b"getTotalLockedBTC()").hexdigest()[:8],
-            "getPendingDepositCount": "0x" + hashlib.sha256(b"getPendingDepositCount()").hexdigest()[:8],
-            "getPendingWithdrawalCount": "0x" + hashlib.sha256(b"getPendingWithdrawalCount()").hexdigest()[:8],
-            "getLastVerifiedProof": "0x" + hashlib.sha256(b"getLastVerifiedProof()").hexdigest()[:8],
+            "getOperatorCount": "0x1a4a7c61",
+            "getTotalLockedBTC": "0xea9d4835",
+            "getPendingDepositCount": "0xab19a27e",
+            "getPendingWithdrawalCount": "0xaabd4ac1",
+            "getLastVerifiedProof": "0x728c3690",
         }
         return _SELECTORS.get(method, "0x")
 

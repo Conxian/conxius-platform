@@ -1,0 +1,51 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "schemaVersion": "conxian.provider-capability-manifest.v1",
+  "provider": {
+    "id": "platform",
+    "repository": "Conxian/conxius-platform",
+    "sourceCommit": "0000000000000000000000000000000000000000",
+    "taxonomyVersion": "conxian-platform-2026.11",
+    "observedAt": "2026-11-30T11:14:49Z"
+  },
+  "scope": "bitcoin-l1",
+  "binding": {
+    "capabilityDigest": "sha256:cacc42391318f54ad78649997a32b707aa245491f2bae88b350f53951d9efa96",
+    "trustRoot": "bitcoin-l1"
+  },
+  "signature": {
+    "keyId": "conxian-platform-operational-2026-11",
+    "algorithm": "ed25519",
+    "signature": "cb26324d2049b271d52e6c78ad965716832eb28fc01f3bd4a03db6dbc0c6d96c9a979301d2ffd0f0a16e79b3a8342d9f7e293a9447105c34d16deaefd2bfa705"
+  },
+  "capabilities": [
+    {
+      "capabilityId": "platform.monitor-control",
+      "lifecycleState": "healthy",
+      "ownerRepository": "Conxian/conxius-platform",
+      "operationClasses": [
+        "observe",
+        "read"
+      ],
+      "bitcoinRooted": true,
+      "aggregateOnly": false,
+      "custody": false,
+      "evidenceObservedAt": "2026-11-30T11:14:49Z",
+      "maxEvidenceAgeSeconds": 7776000,
+      "evidence": {
+        "api": "evidenced",
+        "implementation": "evidenced",
+        "integration": "evidenced",
+        "independentReview": "not_evidenced",
+        "productionSupport": "evidenced",
+        "references": [
+          "services/admin-dashboard/src/lib/live-provider-status.ts",
+          "services/admin-dashboard/src/app/api/status/route.ts",
+          "services/admin-dashboard/src/tests/liveProviderStatus.test.ts",
+          "services/admin-dashboard/src/tests/health.test.ts",
+          "https://github.com/Conxian/conxius-platform/actions"
+        ]
+      }
+    }
+  ]
+}

@@ -6,17 +6,17 @@
     "repository": "Conxian/conxius-platform",
     "sourceCommit": "0000000000000000000000000000000000000000",
     "taxonomyVersion": "conxian-platform-2026.11",
-    "observedAt": "2026-11-30T11:14:49Z"
+    "observedAt": "2026-12-01T11:41:40Z"
   },
   "scope": "bitcoin-l1",
   "binding": {
-    "capabilityDigest": "sha256:cacc42391318f54ad78649997a32b707aa245491f2bae88b350f53951d9efa96",
+    "capabilityDigest": "sha256:2811613a15c5be29ee1e1a8395ed808a33d0088e270c63bff204f7d4355f4af1",
     "trustRoot": "bitcoin-l1"
   },
   "signature": {
-    "keyId": "conxian-platform-operational-2026-11",
+    "keyId": "conxian-platform-operational-2026-12",
     "algorithm": "ed25519",
-    "signature": "cb26324d2049b271d52e6c78ad965716832eb28fc01f3bd4a03db6dbc0c6d96c9a979301d2ffd0f0a16e79b3a8342d9f7e293a9447105c34d16deaefd2bfa705"
+    "signature": "fe2530f6bdc3942223cfac07e689e33236e5fa53abb6d88f72d4ca642057c21a5748cfb4c34971a330f06f219d7848b31cbd478b3a4ef02da35ca5868aa5e806"
   },
   "capabilities": [
     {
@@ -30,7 +30,7 @@
       "bitcoinRooted": true,
       "aggregateOnly": false,
       "custody": false,
-      "evidenceObservedAt": "2026-11-30T11:14:49Z",
+      "evidenceObservedAt": "2026-12-01T11:41:40Z",
       "maxEvidenceAgeSeconds": 7776000,
       "evidence": {
         "api": "evidenced",
@@ -44,6 +44,107 @@
           "services/admin-dashboard/src/tests/liveProviderStatus.test.ts",
           "services/admin-dashboard/src/tests/health.test.ts",
           "https://github.com/Conxian/conxius-platform/actions"
+        ]
+      }
+    },
+    {
+      "capabilityId": "platform.deploy-orchestrate",
+      "lifecycleState": "healthy",
+      "ownerRepository": "Conxian/conxius-platform",
+      "operationClasses": [
+        "write"
+      ],
+      "bitcoinRooted": true,
+      "aggregateOnly": false,
+      "custody": false,
+      "evidenceObservedAt": "2026-12-01T11:41:40Z",
+      "maxEvidenceAgeSeconds": 7776000,
+      "evidence": {
+        "api": "evidenced",
+        "implementation": "evidenced",
+        "integration": "evidenced",
+        "independentReview": "not_evidenced",
+        "productionSupport": "evidenced",
+        "references": [
+          "scripts/validate-local-deployment.sh",
+          ".github/workflows/release.yml",
+          ".github/workflows/release-prep.yml"
+        ]
+      }
+    },
+    {
+      "capabilityId": "platform.promote-environment",
+      "lifecycleState": "healthy",
+      "ownerRepository": "Conxian/conxius-platform",
+      "operationClasses": [
+        "write"
+      ],
+      "bitcoinRooted": true,
+      "aggregateOnly": false,
+      "custody": false,
+      "evidenceObservedAt": "2026-12-01T11:41:40Z",
+      "maxEvidenceAgeSeconds": 7776000,
+      "evidence": {
+        "api": "evidenced",
+        "implementation": "evidenced",
+        "integration": "evidenced",
+        "independentReview": "not_evidenced",
+        "productionSupport": "evidenced",
+        "references": [
+          "scripts/branch_promotion_policy.py",
+          ".github/workflows/branch-promotion-policy.yml",
+          ".github/workflows/auto-promotion.yml"
+        ]
+      }
+    },
+    {
+      "capabilityId": "platform.verify-deployment",
+      "lifecycleState": "healthy",
+      "ownerRepository": "Conxian/conxius-platform",
+      "operationClasses": [
+        "read"
+      ],
+      "bitcoinRooted": true,
+      "aggregateOnly": false,
+      "custody": false,
+      "evidenceObservedAt": "2026-12-01T11:41:40Z",
+      "maxEvidenceAgeSeconds": 7776000,
+      "evidence": {
+        "api": "evidenced",
+        "implementation": "evidenced",
+        "integration": "evidenced",
+        "independentReview": "not_evidenced",
+        "productionSupport": "evidenced",
+        "references": [
+          "scripts/verify_capabilities_catalog.py",
+          "scripts/verify_offers_catalog.py",
+          "scripts/verify_derived_offers_artifact.py",
+          ".github/workflows/offers-catalog-tests.yml"
+        ]
+      }
+    },
+    {
+      "capabilityId": "platform.lifecycle-gate",
+      "lifecycleState": "healthy",
+      "ownerRepository": "Conxian/conxius-platform",
+      "operationClasses": [
+        "read"
+      ],
+      "bitcoinRooted": true,
+      "aggregateOnly": false,
+      "custody": false,
+      "evidenceObservedAt": "2026-12-01T11:41:40Z",
+      "maxEvidenceAgeSeconds": 7776000,
+      "evidence": {
+        "api": "evidenced",
+        "implementation": "evidenced",
+        "integration": "evidenced",
+        "independentReview": "not_evidenced",
+        "productionSupport": "evidenced",
+        "references": [
+          "scripts/ci/run-lifecycle-control-gates.sh",
+          "scripts/verify_lifecycle_control_gates.py",
+          ".github/workflows/lifecycle-control-gates.yml"
         ]
       }
     }

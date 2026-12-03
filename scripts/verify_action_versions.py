@@ -72,10 +72,19 @@ def _check_ref(action_ref: str) -> tuple[bool, str]:
     if not re.match(r"^v\d+$", ref) and not re.match(r"^[0-9a-f]{40}$", ref):
         return True, f"skipped (non-version ref: {ref})"
 
-    if re.match(r"^[0-9a-f]{40}$", ref):
-        url = f"https://api.github.com/repos/{repo_path}/git/commits/{ref}"
+    # A reusable action can live in a subdirectory (owner/repo/path@ref). The API needs
+    # the repository and the path separately; passing the whole thing as the repository
+    # 404s, which read as "tag not found" for a perfectly valid SHA.
+    segments = repo_path.split("/")
+    repo_slug = "/".join(segments[:2])
+    sub_path = "/".join(segments[2:])
+
+    if sub_path:
+        url = f"https://api.github.com/repos/{repo_slug}/contents/{sub_path}?ref={ref}"
+    elif re.match(r"^[0-9a-f]{40}$", ref):
+        url = f"https://api.github.com/repos/{repo_slug}/git/commits/{ref}"
     else:
-        url = f"https://api.github.com/repos/{repo_path}/git/ref/tags/{ref}"
+        url = f"https://api.github.com/repos/{repo_slug}/git/ref/tags/{ref}"
     headers = {"Accept": "application/vnd.github.v3+json"}
     if GITHUB_TOKEN:
         headers["Authorization"] = f"Bearer {GITHUB_TOKEN}"
@@ -98,7 +107,7 @@ def _check_ref(action_ref: str) -> tuple[bool, str]:
         if status == 200:
             return True, "exists"
         elif status == 404:
-            return False, "tag not found (404)"
+            return False, "ref not found (404)"
         elif status == 403:
             return True, f"skipped (rate limited, HTTP {status})"
         else:

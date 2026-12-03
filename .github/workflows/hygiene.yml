@@ -8,9 +8,11 @@ permissions:
 
 on:
   push:
-    branches: [ main, develop, dev, 'release/**' ]
+    branches: [ main, staged, develop, dev, 'release/**' ]
+  # No `branches:` filter on pull_request: "Adapter Boundary Guard" is a REQUIRED
+  # status check on staged, so a filter that excludes staged would leave every
+  # PR into staged waiting forever on a check that can never report.
   pull_request:
-    branches: [ main, develop, dev, 'release/**' ]
   workflow_dispatch:
 
 jobs:

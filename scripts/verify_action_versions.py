@@ -66,7 +66,14 @@ def _check_ref(action_ref: str) -> tuple[bool, str]:
     parts = action_ref.split("@", 1)
     if len(parts) != 2:
         return False, f"malformed action ref: {action_ref}"
-    repo_path, ref = parts
+    repo_and_path, ref = parts
+    # A composite action or reusable workflow lives at a path inside its repository,
+    # so only the first two segments name the repository. Passing the whole path to
+    # /repos/{owner}/{repo} returned 404 and reported a valid pin as missing.
+    segments = [segment for segment in repo_and_path.split("/") if segment]
+    if len(segments) < 2:
+        return False, f"malformed action ref: {action_ref}"
+    repo_path = f"{segments[0]}/{segments[1]}"
 
     # Only validate major-version tags and full SHAs
     if not re.match(r"^v\d+$", ref) and not re.match(r"^[0-9a-f]{40}$", ref):
@@ -81,13 +88,6 @@ def _check_ref(action_ref: str) -> tuple[bool, str]:
         headers["Authorization"] = f"Bearer {GITHUB_TOKEN}"
 
     try:
-        proc = subprocess.run(
-            ["curl", "-s", "-o", "/dev/null", "-w", "%{http_code}", "-H",
-             f"Authorization: Bearer {GITHUB_TOKEN}" if GITHUB_TOKEN else "Accept: application/vnd.github.v3+json",
-             url],
-            capture_output=True, text=True, timeout=15,
-        )
-        # Re-run with proper headers
         proc = subprocess.run(
             ["curl", "-s", "-o", "/dev/null", "-w", "%{http_code}"] +
             sum([["-H", f"{k}: {v}"] for k, v in headers.items()], []) +

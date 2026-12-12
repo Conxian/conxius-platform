@@ -141,6 +141,8 @@ def validate(
 ) -> list[str]:
     today = today or date_cls.today()
     errors: list[str] = []
+    if strict and min_dwell_hours < DEFAULT_MIN_DWELL_HOURS:
+        errors.append(f"min_dwell_hours must be at least {DEFAULT_MIN_DWELL_HOURS}")
     if checklist.get("schema") != SCHEMA:
         errors.append(f"schema must be {SCHEMA}")
     if checklist.get("version") != version:

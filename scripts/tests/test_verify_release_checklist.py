@@ -125,6 +125,9 @@ class ReleaseChecklistTests(unittest.TestCase):
     def test_valid_checklist(self) -> None:
         self.assertEqual(self._validate(_checklist()), [])
 
+    def test_min_dwell_floor(self) -> None:
+        self.assertTrue(any("min_dwell_hours" in error for error in self._validate(_checklist(), min_dwell_hours=0)))
+
     def test_missing_changelog_section(self) -> None:
         _write(self.repo, "CHANGELOG.md", "# Changelog\n\n## [Unreleased]\n")
         self.assertTrue(any("CHANGELOG.md" in error for error in self._validate(_checklist())))

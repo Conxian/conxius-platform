@@ -38,6 +38,19 @@ deployment targets**.
 > and gates `staged -> main` on `release/checklist.json` when the version is new.
 > `release/x.y` remains an optional stabilisation branch.
 
+### Release lanes
+
+- **Release lane** (version changes): `release/checklist.json` is required and
+  validated in strict mode at `staged -> main` and at the `vX.Y.Z` tag.
+- **Maintenance lane** (no version change): the existing mainnet acceptance
+  evidence pack (residue PASS, green required checks, 12h dwell) is the gate;
+  a full release checklist is not required.
+
+Every pull request also runs `Required Checks` (`All required checks
+complete`), which waits for every check run and fails after 40 minutes if any
+check is still pending. Add it to the branch rulesets so merging is blocked
+while tests are running or hung.
+
 ```
 feature/*  ──→  dev  ──→  staged  ──→  main  ──→  vX.Y.Z
                   │         │            │          │

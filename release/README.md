@@ -61,6 +61,13 @@ the PR head, fails on any failure, and fails after 40 minutes if checks are stil
 pending. Add it to the branch rulesets so a PR cannot merge while tests are
 running or hung. The release and CI jobs also carry explicit `timeout-minutes`.
 
+### Ruleset requirement (admin, one-time)
+
+The automation token cannot update repository rulesets. A repository admin must
+add `All required checks complete` to the required status checks of the `dev`
+(28371598), `main` (18509165), and `release-branches` (28386645) rulesets. After
+that, a PR cannot merge while any check is pending or hung.
+
 ## Industry practice
 
 The cycle follows the patterns used by release-please/semantic-release

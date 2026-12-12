@@ -58,7 +58,9 @@ is a floor; values below 12 are rejected. The effective soak is:
 - 48h when it touches `contracts/` or `attestations/trust/`.
 
 The dwell is measured on the exact staged-entry merge commit, so a rewritten
-or fast-forwarded staged head cannot reset the clock.
+or fast-forwarded staged head cannot reset the clock. A misconfigured
+`MIN_MAINNET_DWELL_HOURS < 12` is clamped to 12 with a warning in CI; direct
+script calls fail closed.
 
 Every pull request also runs `Required Checks` (`All required checks
 complete`), which waits for every check run and fails after 40 minutes if any

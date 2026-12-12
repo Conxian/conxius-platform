@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "conxius-platform"
-version = "0.2.5"
+version = "0.3.0"
 description = "Conxius Platform — Control-plane scaffolding for the Conxian stack"
 readme = "README.md"
 requires-python = ">=3.11"

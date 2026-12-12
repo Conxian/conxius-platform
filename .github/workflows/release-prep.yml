@@ -68,6 +68,7 @@ jobs:
           python3 scripts/verify_release_checklist.py \
             --init-out release/checklist.json \
             --version "$VERSION"
+          python3 scripts/bump_version.py --version "$VERSION"
           python3 - <<'PY'
           import datetime
           import json
@@ -98,6 +99,7 @@ jobs:
             Automated release preparation for **v${{ inputs.version }}**.
 
             - `CHANGELOG.md` and `release-notes.md` generated from conventional commits
+            - `package.json` / `pyproject.toml` bumped to the target version
             - `release/checklist.json` created with the recommended SemVer bump
             - Complete every required checklist item before merging
             - After merge, promote through `staged` to `main`, then push tag `v${{ inputs.version }}`
@@ -107,6 +109,8 @@ jobs:
             CHANGELOG.md
             release-notes.md
             release/checklist.json
+            package.json
+            pyproject.toml
           commit-message: "Prepare release v${{ inputs.version }}"
           labels: "Release"
           delete-branch: true

@@ -35,6 +35,25 @@ every change under `attestations/`.
 schemas it may sign, its status, and an expiry. Rotate or revoke keys by editing
 that file; never edit an existing attestation to match a new key.
 
+## Sigstore keyless bundles (optional)
+
+For a public, identity-based anchor, run the `Sign attestations (keyless)`
+workflow (`workflow_dispatch`) or push an `attestations-*` tag. It signs both
+JSON files with Sigstore keyless (Fulcio + Rekor) and uploads `sigstore-bundles`.
+
+```bash
+cosign verify-blob \
+  --bundle bitvm-2026-12-12.sigstore.json \
+  --certificate-identity-regexp '^https://github.com/Conxian/conxius-platform/.github/workflows/attestations-sign.yml@refs/(heads/(dev|staged|main)|tags/attestations-.+)$' \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+  attestations/bitvm/2026-12-12.json
+```
+
+The bundle proves which workflow identity signed the blob and records the
+signature in the Rekor transparency log. Bundles are workflow artifacts; attach
+them to a release for durable retention. See the
+[Sigstore documentation](https://docs.sigstore.dev/).
+
 ## Keys
 
 | keyId | publicKeyHex |

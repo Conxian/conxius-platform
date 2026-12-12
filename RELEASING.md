@@ -47,7 +47,9 @@ See [`release/README.md`](./release/README.md) and
 
 The gate is strict by default. It rejects placeholder owners, zero SHAs, future
 dates, missing CodeQL/commit-signature evidence, unverifiable attestations, and
-less than 12h of **verified** dwell on the exact staged-entry commit.
+a soak below the required minimum: 12h standard, 24h for security/release
+control or breaking changes, 48h for contracts/trust roots, measured on the
+exact staged-entry merge commit.
 `Required Checks` blocks merging while any check is pending and fails after 40
 minutes, so hanging tests cannot merge.
 

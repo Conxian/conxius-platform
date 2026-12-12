@@ -71,7 +71,6 @@ jobs:
       - name: Verify release checklist
         if: steps.scope.outputs.is_release == 'true'
         env:
-          PR_NUMBER: ${{ github.event.pull_request.number }}
           MIN_DWELL_HOURS: ${{ vars.MIN_MAINNET_DWELL_HOURS || '12' }}
         run: |
           set -euo pipefail
@@ -85,17 +84,12 @@ jobs:
           if [ "$MIN_DWELL_HOURS" -lt 12 ]; then
             MIN_DWELL_HOURS=12
           fi
-          PR_ARGS=()
-          if [ -n "${PR_NUMBER:-}" ]; then
-            PR_ARGS=(--pr-number "$PR_NUMBER")
-          fi
           python3 trusted/scripts/verify_release_checklist.py \
             --repo-root candidate \
             --checklist candidate/release/checklist.json \
             --strict \
             --min-dwell-hours "$MIN_DWELL_HOURS" \
             --verify-attestations \
-            "${PR_ARGS[@]}" \
             --json-out candidate/reports/release-gate.json
 
       - name: Require major label for breaking changes

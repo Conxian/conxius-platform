@@ -33,6 +33,7 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: dev
           fetch-depth: 0
 
       - name: Validate version format
@@ -93,9 +94,12 @@ jobs:
         if: ${{ !inputs.dry_run }}
         uses: peter-evans/create-pull-request@3ffccacd46053766916f087ce41d627c0b8cf2d1 # v8.1.3
         with:
-          branch: "release-prep/v${{ inputs.version }}"
+          branch: "proof/release-prep-v${{ inputs.version }}"
+          base: dev
           title: "Prepare release v${{ inputs.version }}"
           body: |
+            <!-- PROMOTION:FEATURE->DEV -->
+
             Automated release preparation for **v${{ inputs.version }}**.
 
             - `CHANGELOG.md` and `release-notes.md` generated from conventional commits

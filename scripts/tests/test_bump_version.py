@@ -31,6 +31,20 @@ class BumpVersionTests(unittest.TestCase):
             self.assertEqual(json.loads((root / "package.json").read_text())["version"], "0.3.0")
             self.assertIn('version = "0.3.0"', (root / "pyproject.toml").read_text())
 
+    def test_bumps_service_manifests_and_readme(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "package.json").write_text(json.dumps({"version": "0.2.5"}), encoding="utf-8")
+            service = root / "services" / "admin-dashboard"
+            service.mkdir(parents=True)
+            (service / "package.json").write_text(json.dumps({"version": "0.2.5"}), encoding="utf-8")
+            (root / "README.md").write_text("Synchronized platform baseline: `v0.2.5`.\n", encoding="utf-8")
+            changed = bump_version_mod.bump_version(root, "0.3.0")
+            self.assertEqual(json.loads((service / "package.json").read_text())["version"], "0.3.0")
+            self.assertIn("`v0.3.0`", (root / "README.md").read_text())
+            self.assertIn(str(service / "package.json"), changed)
+            self.assertIn(str(root / "README.md"), changed)
+
     def test_package_only(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

@@ -13,6 +13,38 @@ This repository currently does **not** publish packages to npm. Releases are man
 
 Create a release when user-facing behavior, platform operations, security posture, or integration contracts change in a way that should be pinned to an immutable reference.
 
+## Streamlined release cycle (2026-12-12)
+
+The release cycle is one path with one machine-readable checklist:
+
+```
+feature/* -> dev -> staged -> main -> vX.Y.Z tag -> GitHub Release
+```
+
+1. **Prepare.** Run **Actions -> Release Preparation** with the target version.
+   It generates `CHANGELOG.md`, `release-notes.md`, and `release/checklist.json`
+   (recommended SemVer bump from conventional commits) and opens a PR.
+2. **Complete.** Fill every required item in `release/checklist.json`. Breaking
+   changes (`!` or `BREAKING CHANGE:`) require `breaking_changes: true` and a
+   migration guide.
+3. **Promote.** `dev -> staged` is automatic. `staged -> main` is blocked by
+   `auto-promotion.yml` when the version is new and the checklist is missing or
+   invalid.
+4. **Release.** Push an annotated `vX.Y.Z` tag on `main`. `release.yml` validates
+   the checklist, generates release notes, builds the SBOM, signs it with
+   Sigstore keyless, writes `release-manifest.json`, publishes the release with
+   all evidence, and runs post-release verification.
+
+Validate locally:
+
+```bash
+python3 scripts/verify_release_checklist.py \
+  --repo-root . --checklist release/checklist.json --version X.Y.Z
+```
+
+See [`release/README.md`](./release/README.md) and
+[`docs/runbooks/ROLLBACK.md`](./docs/runbooks/ROLLBACK.md).
+
 ## Minimum public-repo release workflow
 
 ### Automated changelog preparation (recommended)
@@ -32,6 +64,7 @@ After the prep PR is merged, the standard tag-and-release flow applies:
 1. **Prepare a release PR.**
    - Move items from `## [Unreleased]` into `## [X.Y.Z] - YYYY-MM-DD` in `CHANGELOG.md`.
    - Keep `## [Unreleased]` present for subsequent work.
+   - Complete `release/checklist.json` and run `scripts/verify_release_checklist.py`.
    - Add concise release notes in the PR (highlights, breaking changes if any, and operator/security impacts).
    - Complete minimum quality gates: required PR checks for `main`, required review approvals, and merge readiness.
 2. **Merge the release PR to `main`.**

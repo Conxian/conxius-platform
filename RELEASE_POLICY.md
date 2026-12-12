@@ -34,11 +34,15 @@ deployment targets**.
 
 ## Promotion Cycle
 
+> **Enforced path (2026-12-12):** the automation promotes `dev -> staged -> main`
+> and gates `staged -> main` on `release/checklist.json` when the version is new.
+> `release/x.y` remains an optional stabilisation branch.
+
 ```
-feature/*  ──→  dev  ──→  release/x.y  ──→  main
-                  │            │               │
-                  │   CI +     │   full gate    │   tag +
-                  │   review   │   suite        │   provenance
+feature/*  ──→  dev  ──→  staged  ──→  main  ──→  vX.Y.Z
+                  │         │            │          │
+                  │  CI +   │  soak +    │ checklist│ tag +
+                  │  review │  gates     │ gate     │ provenance
 ```
 
 ### 1. Feature → `dev`
@@ -77,6 +81,7 @@ Merging into `main` is the final promotion step for a release.
 
 - At least **two** maintainer approvals on the merge PR.
 - All promotion-gate evidence linked in the PR body.
+- `release/checklist.json` validates for the target version (docs, tests, security, signing, promotion, rollback).
 - The merge MUST be a signed merge-commit (no squash, no rebase).
 - A semver tag (e.g. `v1.2.0`) is applied on the merge commit immediately after merge.
 

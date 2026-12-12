@@ -85,6 +85,39 @@ jobs:
           print(f"Tag {tag} matches package.json and pyproject.toml")
           PY
 
+      - name: Verify release checklist
+        env:
+          VERSION: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          PREVIOUS_TAG="$(git describe --tags --abbrev=0 --exclude "$VERSION" --exclude 'attestations-*' 2>/dev/null || true)"
+          if [ -z "$PREVIOUS_TAG" ]; then
+            PREVIOUS_TAG="$(git rev-list --max-parents=0 HEAD)"
+          fi
+          python3 scripts/verify_release_checklist.py \
+            --repo-root . \
+            --checklist release/checklist.json \
+            --tag "$VERSION" \
+            --previous-tag "$PREVIOUS_TAG" \
+            --json-out release-checklist-report.json
+
+      - name: Generate release notes
+        env:
+          VERSION: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          VERSION_NO_PREFIX="${VERSION#v}"
+          PREVIOUS_TAG="$(git describe --tags --abbrev=0 --exclude "$VERSION" --exclude 'attestations-*' 2>/dev/null || true)"
+          if [ -z "$PREVIOUS_TAG" ]; then
+            PREVIOUS_TAG="$(git rev-list --max-parents=0 HEAD)"
+          fi
+          python3 scripts/release_notes.py \
+            --from-tag "$PREVIOUS_TAG" \
+            --to-ref "$GITHUB_SHA" \
+            --version "$VERSION_NO_PREFIX" \
+            --format notes \
+            --out release-notes.md
+
       - name: Generate CycloneDX SBOM
         uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
         with:
@@ -92,15 +125,83 @@ jobs:
           format: cyclonedx-json
           output-file: "sbom-${{ github.ref_name }}.cdx.json"
 
+      - name: Install cosign
+        uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+
+      - name: Sign SBOM (Sigstore keyless)
+        env:
+          VERSION: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          cosign sign-blob --yes \
+            --bundle "sbom-${VERSION}.cdx.json.sigstore.json" \
+            "sbom-${VERSION}.cdx.json"
+
       - name: Generate SLSA provenance attestation
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
           subject-path: "sbom-${{ github.ref_name }}.cdx.json"
+
+      - name: Generate release manifest
+        env:
+          VERSION: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          python3 - "$VERSION" <<'PY'
+          import hashlib
+          import json
+          import os
+          import sys
+          from pathlib import Path
+
+          version = sys.argv[1]
+          sbom = Path(f"sbom-{version}.cdx.json")
+          bundle = Path(f"sbom-{version}.cdx.json.sigstore.json")
+          manifest = {
+              "schema": "conxian.release-manifest.v1",
+              "tag": version,
+              "version": version.lstrip("v"),
+              "commit": os.environ["GITHUB_SHA"],
+              "run_id": os.environ.get("GITHUB_RUN_ID"),
+              "artifacts": {
+                  "sbom": str(sbom),
+                  "sbom_sigstore_bundle": str(bundle),
+                  "release_notes": "release-notes.md",
+                  "checklist": "release/checklist.json",
+                  "checklist_report": "release-checklist-report.json",
+              },
+              "sha256": {
+                  str(sbom): hashlib.sha256(sbom.read_bytes()).hexdigest(),
+                  "release-notes.md": hashlib.sha256(Path("release-notes.md").read_bytes()).hexdigest(),
+                  "release/checklist.json": hashlib.sha256(Path("release/checklist.json").read_bytes()).hexdigest(),
+              },
+          }
+          Path("release-manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
+          PY
 
       - name: Create GitHub Release
         uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3.0.5
         with:
           tag_name: ${{ github.ref_name }}
           name: ${{ github.ref_name }}
-          generate_release_notes: true
-          files: "sbom-${{ github.ref_name }}.cdx.json"
+          body_path: release-notes.md
+          files: |
+            sbom-${{ github.ref_name }}.cdx.json
+            sbom-${{ github.ref_name }}.cdx.json.sigstore.json
+            release-notes.md
+            release-manifest.json
+            release-checklist-report.json
+            release/checklist.json
+
+      - name: Post-release verification
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          cosign verify-blob \
+            --bundle "sbom-${VERSION}.cdx.json.sigstore.json" \
+            --certificate-identity-regexp "^https://github.com/Conxian/conxius-platform/.github/workflows/release.yml@refs/tags/${VERSION}$" \
+            --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+            "sbom-${VERSION}.cdx.json"
+          gh release view "$VERSION" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name'

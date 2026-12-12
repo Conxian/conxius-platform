@@ -120,9 +120,11 @@ jobs:
             AGE_SECONDS=$(printf '%s\n' "$DWELL_OUTPUT" | sed -n 's/^age_seconds=//p')
             MIN_SECONDS=$(printf '%s\n' "$DWELL_OUTPUT" | sed -n 's/^minimum_seconds=//p')
             STAGED_ENTRY_EPOCH=$(printf '%s\n' "$DWELL_OUTPUT" | sed -n 's/^staged_entry_epoch=//p')
+            MIN_HOURS_OUT=$(printf '%s\n' "$DWELL_OUTPUT" | sed -n 's/^minimum_hours=//p')
+            RISK=$(printf '%s\n' "$DWELL_OUTPUT" | sed -n 's/^risk=//p')
             if [ "$ELIGIBLE" != "true" ]; then
               echo "skip=true" >> "$GITHUB_OUTPUT"
-              echo "::notice::staged->main dwell not yet met: exact staged-entry merge ${SOURCE_SHA} entered staged at ${STAGED_ENTRY_EPOCH}; age ${AGE_SECONDS}s (< ${MIN_SECONDS}s). Re-checking on the next schedule."
+              echo "::notice::staged->main dwell not yet met: exact staged-entry merge ${SOURCE_SHA} entered staged at ${STAGED_ENTRY_EPOCH}; age ${AGE_SECONDS}s (< ${MIN_SECONDS}s, ${RISK} risk, ${MIN_HOURS_OUT}h minimum). Re-checking on the next schedule."
               exit 0
             fi
           fi

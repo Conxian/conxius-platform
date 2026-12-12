@@ -31,6 +31,7 @@ jobs:
   promote:
     name: Create immutable promotion candidate
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && !startsWith(github.ref, 'refs/tags/'))
     env:
       # Minimum soak time (hours) for an exact staged-entry merge commit.
@@ -140,6 +141,10 @@ jobs:
 
       - name: Release checklist gate (staged -> main)
         if: steps.details.outputs.skip != 'true' && steps.branches.outputs.source == 'staged' && steps.branches.outputs.target == 'main'
+        env:
+          SOURCE_SHA: ${{ steps.details.outputs.source_sha }}
+          TARGET_SHA: ${{ steps.details.outputs.target_sha }}
+          MIN_DWELL_HOURS: ${{ vars.MIN_MAINNET_DWELL_HOURS || '12' }}
         run: |
           set -euo pipefail
           LATEST_TAG=$(git describe --tags --abbrev=0 --exclude 'attestations-*' 2>/dev/null || true)
@@ -160,7 +165,34 @@ jobs:
             --repo-root . \
             --checklist release/checklist.json \
             --version "$CURRENT_VERSION" \
+            --strict \
+            --min-dwell-hours "$MIN_DWELL_HOURS" \
+            --verify-attestations \
             --json-out release-checklist-report.json
+          python3 - "$SOURCE_SHA" "$TARGET_SHA" <<'PY'
+          import json
+          import subprocess
+          import sys
+
+          checklist = json.load(open("release/checklist.json"))
+          promotion = checklist.get("promotion", {})
+          source = promotion.get("source_sha")
+          target = promotion.get("target_sha")
+          if source != sys.argv[1]:
+              raise SystemExit(
+                  f"checklist promotion.source_sha {source} does not match staged head {sys.argv[1]}"
+              )
+          ancestor = subprocess.run(
+              ["git", "merge-base", "--is-ancestor", str(target), sys.argv[2]],
+              capture_output=True,
+              text=True,
+          )
+          if ancestor.returncode != 0:
+              raise SystemExit(
+                  f"checklist promotion.target_sha {target} is not an ancestor of main head {sys.argv[2]}"
+              )
+          print("promotion SHAs match the staged head and main ancestry")
+          PY
 
       - name: Production residue scan (machine proof)
         id: residue

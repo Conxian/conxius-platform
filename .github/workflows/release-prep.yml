@@ -47,18 +47,45 @@ jobs:
         env:
           VERSION: "${{ inputs.version }}"
         run: |
-          chmod +x scripts/generate-changelog.sh
           echo "=== Generated Changelog ==="
-          scripts/generate-changelog.sh --dry-run
+          python3 scripts/release_notes.py --version "$VERSION" --format changelog
+          echo "=== Generated Release Notes ==="
+          python3 scripts/release_notes.py --version "$VERSION" --format notes
           echo "=== End ==="
 
-      - name: Generate changelog and create PR
+      - name: Generate changelog, release notes, and checklist
         if: ${{ !inputs.dry_run }}
         env:
           VERSION: "${{ inputs.version }}"
         run: |
-          chmod +x scripts/generate-changelog.sh
-          scripts/generate-changelog.sh
+          set -euo pipefail
+          python3 scripts/release_notes.py \
+            --version "$VERSION" \
+            --write-changelog \
+            --format notes \
+            --out release-notes.md
+          python3 scripts/verify_release_checklist.py \
+            --init-out release/checklist.json \
+            --version "$VERSION"
+          python3 - <<'PY'
+          import datetime
+          import json
+          import subprocess
+          from pathlib import Path
+
+          bump = subprocess.run(
+              ["python3", "scripts/release_notes.py", "--bump"],
+              capture_output=True,
+              text=True,
+              check=True,
+          ).stdout.strip()
+          path = Path("release/checklist.json")
+          data = json.loads(path.read_text())
+          data["release_type"] = bump if bump in {"major", "minor", "patch"} else "patch"
+          data["breaking_changes"] = bump == "major"
+          data["release_date"] = datetime.date.today().isoformat()
+          path.write_text(json.dumps(data, indent=2) + "\n")
+          PY
 
       - name: Create pull request
         if: ${{ !inputs.dry_run }}
@@ -69,11 +96,16 @@ jobs:
           body: |
             Automated release preparation for **v${{ inputs.version }}**.
 
-            - CHANGELOG.md updated with commits since last tag
-            - Review the generated changelog entries for accuracy
-            - After merge, push tag `v${{ inputs.version }}` to trigger the release workflow
+            - `CHANGELOG.md` and `release-notes.md` generated from conventional commits
+            - `release/checklist.json` created with the recommended SemVer bump
+            - Complete every required checklist item before merging
+            - After merge, promote through `staged` to `main`, then push tag `v${{ inputs.version }}`
 
             *This PR was created by an AI agent (OpenHands) via the release-prep workflow.*
+          add-paths: |
+            CHANGELOG.md
+            release-notes.md
+            release/checklist.json
           commit-message: "Prepare release v${{ inputs.version }}"
           labels: "Release"
           delete-branch: true

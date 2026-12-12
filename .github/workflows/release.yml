@@ -96,6 +96,9 @@ jobs:
             exit 1
           fi
 
+      - name: Install signature verification dependency
+        run: python3 -m pip install --quiet cryptography
+
       - name: Verify release checklist
         env:
           VERSION: ${{ github.ref_name }}

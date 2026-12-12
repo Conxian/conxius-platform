@@ -4,7 +4,7 @@ The `conxius-platform` repository contains platform composition and lifecycle sc
 
 ## Status
 
-**Active development.** This is a Conxian Platform repository and should be read primarily as contributor and operator infrastructure rather than as an end-user product surface. Synchronized platform baseline: `v0.2.5`.
+**Active development.** This is a Conxian Platform repository and should be read primarily as contributor and operator infrastructure rather than as an end-user product surface. Synchronized platform baseline: `v0.3.0`.
 
 This repository uses formal versioned releases tracked in `CHANGELOG.md` and published via GitHub Releases.
 

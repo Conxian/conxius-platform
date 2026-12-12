@@ -47,8 +47,9 @@ preparation workflow.
   quality waiver;
 - `codeql` or `commit_signature_audit` not `pass`;
 - empty Sigstore bundles without a structured, unexpired waiver;
-- fewer than `MIN_MAINNET_DWELL_HOURS` (default 12) of **verified** dwell on the
-  exact staged-entry commit;
+- a risk-aware soak below the required minimum: 12h standard, 24h for
+  security/release-control or breaking changes, 48h for contracts/trust roots,
+  measured on the exact staged-entry merge commit;
 - attestations that fail signature verification against
   `attestations/trust/keys.json`.
 

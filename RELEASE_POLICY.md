@@ -46,6 +46,22 @@ deployment targets**.
   evidence pack (residue PASS, green required checks, 12h dwell) is the gate;
   a full release checklist is not required.
 
+### Dynamic dwell
+
+The soak is risk-aware and fail-closed. `MIN_MAINNET_DWELL_HOURS` (default 12)
+is a floor; values below 12 are rejected. The effective soak is:
+
+- 12h standard;
+- 24h when the staged diff touches `security/`, `.github/workflows/`,
+  `attestations/`, release scripts, the rollback runbook, or a breaking-change
+  checklist;
+- 48h when it touches `contracts/` or `attestations/trust/`.
+
+The dwell is measured on the exact staged-entry merge commit, so a rewritten
+or fast-forwarded staged head cannot reset the clock. A misconfigured
+`MIN_MAINNET_DWELL_HOURS < 12` is clamped to 12 with a warning in CI; direct
+script calls fail closed.
+
 Every pull request also runs `Required Checks` (`All required checks
 complete`), which waits for every check run and fails after 40 minutes if any
 check is still pending. Add it to the branch rulesets so merging is blocked

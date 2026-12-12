@@ -45,6 +45,12 @@ python3 scripts/verify_release_checklist.py \
 See [`release/README.md`](./release/README.md) and
 [`docs/runbooks/ROLLBACK.md`](./docs/runbooks/ROLLBACK.md).
 
+The gate is strict by default. It rejects placeholder owners, zero SHAs, future
+dates, missing CodeQL/commit-signature evidence, unverifiable attestations, and
+less than 12h of **verified** dwell on the exact staged-entry commit.
+`Required Checks` blocks merging while any check is pending and fails after 40
+minutes, so hanging tests cannot merge.
+
 ## Minimum public-repo release workflow
 
 ### Automated changelog preparation (recommended)

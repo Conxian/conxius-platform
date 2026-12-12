@@ -196,6 +196,10 @@ def write_changelog(path: Path, section: str, version: str) -> None:
         match = unreleased.search(content)
         if not match:
             raise SystemExit("CHANGELOG.md is missing a '## [Unreleased]' section")
+        block = match.group(0)
+        unreleased_content = block.split("\n", 1)[1].strip() if "\n" in block else ""
+        if unreleased_content:
+            section = section.rstrip() + "\n\n### Notes\n" + unreleased_content + "\n"
         content = content[: match.start()] + "## [Unreleased]\n\n" + section + "\n" + content[match.end() :]
     path.write_text(content.rstrip() + "\n", encoding="utf-8")
 

@@ -33,6 +33,42 @@ Start from [`checklist.example.json`](./checklist.example.json). The example is
 not the live checklist; `release/checklist.json` is created per release by the
 preparation workflow.
 
+## Strict mode (default)
+
+`scripts/verify_release_checklist.py` runs strict by default. It rejects:
+
+- placeholder owners (`@owner`, `TODO`) and `release_pr <= 0`;
+- zero or missing promotion SHAs, and verifies the recorded target is an
+  ancestor of the recorded source;
+- a release date in the future or a version not greater than the last tag;
+- `docs_updated` / `runbooks_updated` false without a structured waiver
+  (`owner`, `reason`, `expires`);
+- `client_journey_matrix` / `test_infra_audit` not `pass` without a structured
+  quality waiver;
+- `codeql` or `commit_signature_audit` not `pass`;
+- empty Sigstore bundles without a structured, unexpired waiver;
+- fewer than `MIN_MAINNET_DWELL_HOURS` (default 12) of **verified** dwell on the
+  exact staged-entry commit;
+- attestations that fail signature verification against
+  `attestations/trust/keys.json`.
+
+Use `--lenient` only for local experiments. CI always runs `--strict`.
+
+## Required checks and hangs
+
+`Required Checks` (`All required checks complete`) waits for every check run on
+the PR head, fails on any failure, and fails after 40 minutes if checks are still
+pending. Add it to the branch rulesets so a PR cannot merge while tests are
+running or hung. The release and CI jobs also carry explicit `timeout-minutes`.
+
+## Industry practice
+
+The cycle follows the patterns used by release-please/semantic-release
+(conventional commits, generated changelog, release PR), SLSA/Sigstore
+(provenance, keyless signing, verification), Kubernetes/Rust release
+checklists (release team, soak, signed artifacts), and DORA change control
+(small batches, automated gates, rollback, post-release verification).
+
 ## Breaking changes
 
 `scripts/release_notes.py --bump` detects `!` and `BREAKING CHANGE:` commits.

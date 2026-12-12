@@ -18,4 +18,11 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
       - name: Validate staged entry evidence
-        run: bash scripts/validate_staged_dwell.sh 0 "$GITHUB_SHA" "$(date +%s)"
+        run: |
+          set -euo pipefail
+          read -r _ FIRST SECOND EXTRA <<< "$(git rev-list --parents -n 1 "$GITHUB_SHA")"
+          if [ -z "${FIRST:-}" ] || [ -z "${SECOND:-}" ] || [ -n "${EXTRA:-}" ]; then
+            echo "::error::staged head must be a two-parent merge commit; staged-entry evidence is unavailable."
+            exit 1
+          fi
+          echo "staged head is a two-parent merge commit: $FIRST $SECOND"

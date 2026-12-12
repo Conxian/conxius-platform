@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Bump package.json and pyproject.toml to a release version."""
+"""Bump every release manifest to a release version."""
 from __future__ import annotations
 
 import argparse
@@ -11,8 +11,13 @@ from pathlib import Path
 
 def bump_version(root: Path, version: str) -> list[str]:
     changed: list[str] = []
-    package = root / "package.json"
-    if package.is_file():
+    packages = [root / "package.json"]
+    services = root / "services"
+    if services.is_dir():
+        packages.extend(sorted(services.glob("*/package.json")))
+    for package in packages:
+        if not package.is_file():
+            continue
         data = json.loads(package.read_text(encoding="utf-8"))
         data["version"] = version
         package.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
@@ -30,8 +35,20 @@ def bump_version(root: Path, version: str) -> list[str]:
             raise SystemExit("pyproject.toml is missing a project version")
         pyproject.write_text(updated, encoding="utf-8")
         changed.append(str(pyproject))
+    readme = root / "README.md"
+    if readme.is_file():
+        text = readme.read_text(encoding="utf-8")
+        updated, count = re.subn(
+            r"(Synchronized platform baseline:\s*`v)\d+\.\d+\.\d+(`)",
+            rf"\g<1>{version}\g<2>",
+            text,
+        )
+        if count:
+            readme.write_text(updated, encoding="utf-8")
+            changed.append(str(readme))
+
     if not changed:
-        raise SystemExit("no package.json or pyproject.toml found")
+        raise SystemExit("no release manifests found")
     return changed
 
 

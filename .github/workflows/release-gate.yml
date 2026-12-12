@@ -41,6 +41,9 @@ jobs:
         with:
           python-version: '3.12'
 
+      - name: Install signature verification dependency
+        run: python3 -m pip install --quiet cryptography
+
       - name: Detect release scope
         id: scope
         env:
@@ -84,9 +87,20 @@ jobs:
           if [ "$MIN_DWELL_HOURS" -lt 12 ]; then
             MIN_DWELL_HOURS=12
           fi
+          TAG_ARGS=()
+          PREV_ARGS=()
+          if [ "${{ github.event_name }}" = "push" ]; then
+            TAG_ARGS=(--tag "${{ github.ref_name }}")
+            PREVIOUS_TAG=$(git -C candidate describe --tags --abbrev=0 --exclude "${{ github.ref_name }}" 2>/dev/null || true)
+            if [ -n "$PREVIOUS_TAG" ]; then
+              PREV_ARGS=(--previous-tag "$PREVIOUS_TAG")
+            fi
+          fi
           python3 trusted/scripts/verify_release_checklist.py \
             --repo-root candidate \
             --checklist candidate/release/checklist.json \
+            "${TAG_ARGS[@]}" \
+            "${PREV_ARGS[@]}" \
             --strict \
             --min-dwell-hours "$MIN_DWELL_HOURS" \
             --verify-attestations \

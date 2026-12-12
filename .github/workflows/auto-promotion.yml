@@ -106,12 +106,24 @@ jobs:
             exit 0
           fi
 
+          MIN_DWELL_HOURS="${MIN_MAINNET_DWELL_HOURS:-12}"
+          case "$MIN_DWELL_HOURS" in
+            ''|*[!0-9]*)
+              echo "::error::MIN_MAINNET_DWELL_HOURS must be a non-negative integer"
+              exit 1
+              ;;
+          esac
+          if [ "$MIN_DWELL_HOURS" -lt 12 ]; then
+            echo "::warning::MIN_MAINNET_DWELL_HOURS=${MIN_DWELL_HOURS} is below the 12h floor; using 12."
+            MIN_DWELL_HOURS=12
+          fi
+
           # Fail-closed dwell gate for staged -> main. The exact staged head
           # must itself be a merge commit, which supplies immutable staged-entry
           # evidence; invalid or sub-12-hour configuration is rejected.
           if [ "$SOURCE" = "staged" ] && [ "$TARGET" = "main" ]; then
             if ! DWELL_OUTPUT=$(bash scripts/validate_staged_dwell.sh \
-              "$MIN_MAINNET_DWELL_HOURS" "$SOURCE_SHA" "$(date +%s)"); then
+              "$MIN_DWELL_HOURS" "$SOURCE_SHA" "$(date +%s)"); then
               echo "::error::Unable to establish fail-closed staged dwell evidence."
               exit 1
             fi
@@ -149,6 +161,16 @@ jobs:
           MIN_DWELL_HOURS: ${{ vars.MIN_MAINNET_DWELL_HOURS || '12' }}
         run: |
           set -euo pipefail
+          MIN_DWELL_HOURS="${MIN_DWELL_HOURS:-12}"
+          case "$MIN_DWELL_HOURS" in
+            ''|*[!0-9]*)
+              echo "::error::MIN_DWELL_HOURS must be a non-negative integer"
+              exit 1
+              ;;
+          esac
+          if [ "$MIN_DWELL_HOURS" -lt 12 ]; then
+            MIN_DWELL_HOURS=12
+          fi
           LATEST_TAG=$(git describe --tags --abbrev=0 --exclude 'attestations-*' 2>/dev/null || true)
           CURRENT_VERSION=$(python3 -c "import json; print(json.load(open('package.json')).get('version',''))" 2>/dev/null || true)
           if [ -z "$CURRENT_VERSION" ]; then

@@ -1,0 +1,54 @@
+name: Sign attestations (keyless)
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ['attestations-*']
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: attestations-sign-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  sign:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+
+      - name: Sign attestation blobs
+        run: |
+          set -euo pipefail
+          mkdir -p attestations/bundles
+          cosign sign-blob --yes --bundle attestations/bundles/bitvm-2026-12-12.sigstore.json attestations/bitvm/2026-12-12.json
+          cosign sign-blob --yes --bundle attestations/bundles/bitvm3-2026-12-12.sigstore.json attestations/bitvm3/2026-12-12.json
+
+      - name: Verify the bundles
+        run: |
+          set -euo pipefail
+          identity='^https://github.com/Conxian/conxius-platform/.github/workflows/attestations-sign.yml@refs/(heads/(dev|staged|main)|tags/attestations-.+)$'
+          for pair in "bitvm-2026-12-12:attestations/bitvm/2026-12-12.json" "bitvm3-2026-12-12:attestations/bitvm3/2026-12-12.json"; do
+            name="${pair%%:*}"
+            file="${pair#*:}"
+            cosign verify-blob \
+              --bundle "attestations/bundles/${name}.sigstore.json" \
+              --certificate-identity-regexp "$identity" \
+              --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+              "$file"
+          done
+
+      - name: Upload bundles
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: sigstore-bundles
+          path: attestations/bundles/
+          if-no-files-found: error
+          retention-days: 90

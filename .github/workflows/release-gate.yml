@@ -1,0 +1,103 @@
+name: Release Gate
+
+on:
+  pull_request:
+    types: [opened, synchronize, edited, reopened, labeled, unlabeled, ready_for_review]
+    branches: [main, staged]
+  push:
+    tags: ['v*.*.*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pull-requests: read
+
+concurrency:
+  group: release-gate-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  gate:
+    name: Enforce release checklist
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Checkout trusted policy
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.base.sha || github.event.repository.default_branch }}
+          path: trusted
+          persist-credentials: false
+
+      - name: Checkout candidate
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
+          path: candidate
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+
+      - name: Detect release scope
+        id: scope
+        env:
+          PR_LABELS: ${{ join(github.event.pull_request.labels.*.name, ',') }}
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
+          EVENT: ${{ github.event_name }}
+        run: |
+          set -euo pipefail
+          if [ "$EVENT" = "push" ]; then
+            echo "is_release=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if [ "$EVENT" != "pull_request" ]; then
+            echo "is_release=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          labels=",${PR_LABELS},"
+          case "$HEAD_REF" in
+            release/*|promotion/staged-to-main-*) branch_release=true ;;
+            *) branch_release=false ;;
+          esac
+          if [[ "$labels" == *",release,"* || "$labels" == *",major,"* || "$labels" == *",breaking,"* || "$branch_release" == "true" ]]; then
+            echo "is_release=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "is_release=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Verify release checklist
+        if: steps.scope.outputs.is_release == 'true'
+        run: |
+          set -euo pipefail
+          python3 trusted/scripts/verify_release_checklist.py \
+            --repo-root candidate \
+            --checklist candidate/release/checklist.json \
+            --json-out candidate/reports/release-gate.json
+
+      - name: Verify attestation signatures
+        if: steps.scope.outputs.is_release == 'true'
+        run: |
+          set -euo pipefail
+          python3 trusted/scripts/sign_test_attestation.py verify \
+            --attestation candidate/attestations/bitvm/2026-12-12.json \
+            --subject-root candidate \
+            --trust-root candidate/attestations/trust/keys.json
+          python3 trusted/scripts/sign_test_attestation.py verify \
+            --attestation candidate/attestations/bitvm3/2026-12-12.json \
+            --trust-root candidate/attestations/trust/keys.json
+
+      - name: Non-release PR
+        if: steps.scope.outputs.is_release == 'false'
+        run: echo "::notice::Not a release PR; the branch promotion policy remains the gate."
+
+      - name: Upload report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-gate
+          path: candidate/reports/release-gate.json
+          if-no-files-found: ignore
+          retention-days: 30

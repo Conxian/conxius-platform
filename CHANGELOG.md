@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Fixed
+- **Babylon staking metrics**: replace declared-only values with a read-only `/v2/stats` staking-index client. Metrics are labelled `data_source="live"` only after a validated fetch (TVL + APR), `is_healthy()` probes the client, and any fetch failure falls back to declared reference values (#1691).
 - Keep production environment preflight diagnostics redacted while preserving all existing validation and failure gates; add black-box canary regression tests and scoped CI.
 - **Provider liveness evidence**: Probe Gateway at `/api/v1/health`, reject redirects and ambiguous endpoint URLs, withhold response bodies, and distinguish HTTP liveness from operation and production qualification.
 - **Next.js Turbopack Dynamic Tracing Build Warnings**: Added `/*turbopackIgnore: true*/` annotations to dynamic `path.resolve` calls in `services/admin-dashboard/src/lib/support/m2mKeyStore.ts`, `services/admin-dashboard/src/lib/sidl/stateStore.ts`, and `services/admin-dashboard/src/lib/governance/claims.ts`, suppressing project tracing warnings for a 100% clean production build.

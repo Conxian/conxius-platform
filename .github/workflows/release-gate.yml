@@ -65,6 +65,15 @@ jobs:
             release/*|promotion/staged-to-main-*) branch_release=true ;;
             *) branch_release=false ;;
           esac
+          if [ -f candidate/release/checklist.json ]; then
+            CHECKLIST_VERSION=$(python3 -c "import json; print(json.load(open('candidate/release/checklist.json')).get('version',''))" 2>/dev/null || true)
+            LATEST_TAG=$(git -C candidate describe --tags --abbrev=0 --exclude 'attestations-*' 2>/dev/null || true)
+            if [ -n "$CHECKLIST_VERSION" ] && [ -n "$LATEST_TAG" ] && [ "${LATEST_TAG#v}" = "$CHECKLIST_VERSION" ]; then
+              echo "::notice::checklist version $CHECKLIST_VERSION is already tagged ($LATEST_TAG); treating this as a maintenance promotion."
+              echo "is_release=false" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+          fi
           if [[ "$labels" == *",release,"* || "$labels" == *",major,"* || "$labels" == *",breaking,"* || "$branch_release" == "true" ]]; then
             echo "is_release=true" >> "$GITHUB_OUTPUT"
           else
@@ -91,7 +100,7 @@ jobs:
           PREV_ARGS=()
           if [ "${{ github.event_name }}" = "push" ]; then
             TAG_ARGS=(--tag "${{ github.ref_name }}")
-            PREVIOUS_TAG=$(git -C candidate describe --tags --abbrev=0 --exclude "${{ github.ref_name }}" 2>/dev/null || true)
+            PREVIOUS_TAG=$(git -C candidate describe --tags --abbrev=0 --exclude "${{ github.ref_name }}" --exclude 'attestations-*' 2>/dev/null || true)
             if [ -n "$PREVIOUS_TAG" ]; then
               PREV_ARGS=(--previous-tag "$PREVIOUS_TAG")
             fi

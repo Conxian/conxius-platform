@@ -16,6 +16,7 @@ import argparse
 import hashlib
 import json
 import sys
+from datetime import datetime, timezone
 from pathlib import Path
 
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey, Ed25519PublicKey
@@ -36,6 +37,39 @@ def public_hex(key: Ed25519PrivateKey) -> str:
 
 def strip_signature(attestation: dict) -> dict:
     return {key: value for key, value in attestation.items() if key != "signature"}
+
+
+def _parse_utc(value: str) -> datetime:
+    return datetime.fromisoformat(value.replace("Z", "+00:00")).astimezone(timezone.utc)
+
+
+def _trust_root_problems(signature: dict, schema: str, trust_root: Path) -> list[str]:
+    try:
+        root = json.loads(trust_root.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        return [f"cannot read trust root: {exc}"]
+    key_id = signature.get("keyId")
+    entry = next((key for key in root.get("keys") or [] if key.get("keyId") == key_id), None)
+    if entry is None:
+        return [f"keyId not in trust root: {key_id}"]
+
+    problems: list[str] = []
+    if entry.get("algorithm") != "ed25519":
+        problems.append(f"trust root algorithm unsupported: {entry.get('algorithm')}")
+    if entry.get("status") != "active":
+        problems.append(f"key status is {entry.get('status')}")
+    if entry.get("publicKeyHex") != signature.get("publicKeyHex"):
+        problems.append("public key does not match trust root")
+    if schema not in (entry.get("purpose") or []):
+        problems.append(f"key not authorized for schema: {schema}")
+    valid_until = entry.get("valid_until_utc")
+    if valid_until:
+        try:
+            if datetime.now(timezone.utc) > _parse_utc(valid_until):
+                problems.append(f"key expired at {valid_until}")
+        except ValueError:
+            problems.append(f"invalid valid_until_utc: {valid_until}")
+    return problems
 
 
 def cmd_generate_key(args: argparse.Namespace) -> int:
@@ -79,6 +113,8 @@ def cmd_verify(args: argparse.Namespace) -> int:
     digest = payload_digest(payload)
     problems: list[str] = []
 
+    if signature.get("algorithm") != "ed25519":
+        problems.append(f"unsupported algorithm: {signature.get('algorithm')}")
     if signature.get("payloadSha256") != digest:
         problems.append("payload digest mismatch")
     try:
@@ -95,6 +131,9 @@ def cmd_verify(args: argparse.Namespace) -> int:
                 problems.append(f"missing subject file: {relative}")
             elif hashlib.sha256(path.read_bytes()).hexdigest() != expected:
                 problems.append(f"subject hash mismatch: {relative}")
+
+    if args.trust_root:
+        problems.extend(_trust_root_problems(signature, payload.get("schema", ""), Path(args.trust_root)))
 
     if problems:
         print("INVALID")
@@ -127,6 +166,7 @@ def main(argv: list[str]) -> int:
     verify = sub.add_parser("verify")
     verify.add_argument("--attestation", required=True)
     verify.add_argument("--subject-root")
+    verify.add_argument("--trust-root", type=Path, help="JSON trust root pinning authorized keys")
     verify.set_defaults(func=cmd_verify)
 
     args = parser.parse_args(argv)

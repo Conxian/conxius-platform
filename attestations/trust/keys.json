@@ -1,0 +1,28 @@
+{
+  "schema": "conxian.attestation-trust-root.v1",
+  "updated_utc": "2026-12-12T00:00:00Z",
+  "keys": [
+    {
+      "keyId": "openhands-bitvm-attest-2026-12-12",
+      "publicKeyHex": "d6484b27e041f362b2ee1c355c1bfb56ecde7a758619cb2da41cbdb7f832d8e9",
+      "algorithm": "ed25519",
+      "purpose": ["conxian.test-attestation.v1"],
+      "status": "active",
+      "owner": "Conxian verification (OpenHands run 2026-12-12)",
+      "created_utc": "2026-12-12T06:24:52Z",
+      "valid_until_utc": "2027-12-12T00:00:00Z",
+      "provenance": "ephemeral: generated in-session; private key not persisted"
+    },
+    {
+      "keyId": "openhands-bitvm3-alignment-2026-12-12",
+      "publicKeyHex": "4086dca31c841796824dcfec9f5f405d99c536a8d9702feb7a3222b8859b440d",
+      "algorithm": "ed25519",
+      "purpose": ["conxian.paper-alignment-attestation.v1"],
+      "status": "active",
+      "owner": "Conxian verification (OpenHands run 2026-12-12)",
+      "created_utc": "2026-12-12T06:32:10Z",
+      "valid_until_utc": "2027-12-12T00:00:00Z",
+      "provenance": "ephemeral: generated in-session; private key not persisted"
+    }
+  ]
+}

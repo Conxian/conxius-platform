@@ -1,0 +1,149 @@
+{
+  "schema": "conxian.paper-alignment-attestation.v1",
+  "paper": {
+    "id": "IACR ePrint 2026/933",
+    "title": "BitVM3: Efficient Bitcoin Bridges via Garbled Circuits",
+    "authors": [
+      "Robin Linus Woll",
+      "Ioannis Alexopoulos",
+      "Lukas Aumayr",
+      "Zeta Avarikioti",
+      "Matteo Maffei",
+      "David Tse"
+    ],
+    "url": "https://eprint.iacr.org/2026/933",
+    "pdf_sha256": "9c48cb3647a4b97d05455bbdfcff65391feda72d2610a13906e0e662e88a4695",
+    "theorems": {
+      "completeness": "Theorem 1 (BitVM3-core completeness)",
+      "soundness": "Theorem 2 (BitVM3-core soundness)",
+      "light_client": "Theorem 3 (Light Client Security)"
+    },
+    "cost_claims": {
+      "assert": "~2.4 kvB (~$5 at 2 sat/vB)",
+      "disprove": "~93 vB (<$0.20 at 2 sat/vB)",
+      "off_chain_storage_cut_and_choose": "288.4 GB (7 x 41.2 GB; (181,7))",
+      "rounds": 2
+    }
+  },
+  "subjects": [
+    {
+      "repo": "Conxian/conxius-platform",
+      "commit": "d5d28dcded3e89d4163b83b84699be3355fa6970",
+      "files": {
+        "services/admin-dashboard/src/lib/support/bitvm3.ts": "ecf9bf6bef047d132805eaac43bad3e8a86d65510e4e75f08a488fcfc9133583",
+        "services/admin-dashboard/src/tests/bitvm3.test.ts": "74d22821e17177333d9d07f66667ef015cad04809068c186f134f6047dfc14f0",
+        "services/admin-dashboard/src/tests/bitvmx.test.ts": "1c91ae79dcc5833114dea1da99f28c72e8a4f67a1a5e725eac01776659907093"
+      }
+    },
+    {
+      "repo": "Conxian/conxian_market",
+      "commit": "fb9ae135458658c1fa6dc84b1cb3ca76eba91127",
+      "files": {
+        "src/verification.ts": "f6d221cda01c65e03be210b1530d92bd15f583f278e207a401459ea5df1b91bf",
+        "tests/bitvm3_evidence_boundary.test.ts": "cceefe3f738cda03958c2725dd9b2c268cd7c4be1d3a77b8e841c9aefadd95ca"
+      }
+    },
+    {
+      "repo": "Conxian/conxian-gateway",
+      "commit": "037081e4f7153fba4f2e316c41abb4d9d210cbd8",
+      "files": {
+        "internal/engine/src/bitcoin/bitvm3_adapter.rs": "45b8c18b26a6a9c6be9c8406511d16b86faa89c4cd910eea9ddfafe81fab6542"
+      }
+    }
+  ],
+  "alignment": [
+    {
+      "requirement": "Garbled circuit of the Groth16 SNARK verifier plus cut-and-choose setup verification",
+      "paper_ref": "S4.1, S4.2",
+      "status": "not_implemented",
+      "evidence": "bitvm3.ts is coordination only ('recursive proof execution ... injected explicitly'); no GC backend exists in the estate"
+    },
+    {
+      "requirement": "Garbled encoding extractable signature (Lamport/adaptor) binding the on-chain commitment to the encoded proof",
+      "paper_ref": "S3.3, S4.1",
+      "status": "not_implemented",
+      "evidence": "no GS/Lamport implementation in the estate"
+    },
+    {
+      "requirement": "Assert transaction with Disprove hashlock H(L*) and timeout path",
+      "paper_ref": "S4.1, Table 3",
+      "status": "not_implemented",
+      "evidence": "no BitVM3-core transaction builder"
+    },
+    {
+      "requirement": "Disprove transaction revealing the false-output label L*",
+      "paper_ref": "S4.1, Table 4",
+      "status": "not_implemented",
+      "evidence": "no Disprove path"
+    },
+    {
+      "requirement": "Soundness (Theorem 2)",
+      "paper_ref": "Theorem 2",
+      "status": "not_claimed",
+      "evidence": "no sound GC backend; estate explicitly does not claim BitVM3 verification"
+    },
+    {
+      "requirement": "Completeness (Theorem 1)",
+      "paper_ref": "Theorem 1",
+      "status": "not_claimed",
+      "evidence": "no GC backend; no completeness claim"
+    },
+    {
+      "requirement": "Variable-difficulty Bitcoin light client (Theorem 3)",
+      "paper_ref": "S5, Theorem 3",
+      "status": "not_implemented",
+      "evidence": "no light-client implementation in the estate"
+    },
+    {
+      "requirement": "No BitVM3 metadata may establish trust",
+      "paper_ref": "S4.1 (soundness premise)",
+      "status": "enforced",
+      "evidence": "conxian_market/src/verification.ts verifyBitVM3ProofWithBoundary always returns valid:false, ObserverOnly"
+    },
+    {
+      "requirement": "Gateway BitVM3 state-proof verification fails closed",
+      "paper_ref": "S4.1",
+      "status": "enforced",
+      "evidence": "conxian-gateway bitvm3_adapter.rs returns ConxianError::VerifierUnavailable; tx prep marked research_only"
+    },
+    {
+      "requirement": "Orchestrator requires an injected production verifier and rejects simulated/unavailable backends",
+      "paper_ref": "S4.1",
+      "status": "enforced",
+      "evidence": "conxius-platform bitvm3.ts rejects UnavailableBitVM3Verifier, simulated provenance, contradictions, replay and clock faults"
+    }
+  ],
+  "tests": {
+    "admin_dashboard": {
+      "command": "vitest run src/tests/bitvm3.test.ts src/tests/bitvmx.test.ts --config vitest.config.mts",
+      "passed": 43,
+      "failed": 0,
+      "executed": true
+    },
+    "market": {
+      "command": "vitest run tests/bitvm3_evidence_boundary.test.ts tests/verification.test.ts",
+      "passed": 37,
+      "failed": 0,
+      "executed": true
+    },
+    "gateway": {
+      "command": "cargo test bitvm3_adapter",
+      "executed": false,
+      "reason": "no Rust toolchain in the environment",
+      "tests_present": 4
+    }
+  },
+  "conclusion": "BitVM3-core (garbled-circuit SNARK verification, fraud witness, and the variable-difficulty light client) is not implemented. Every BitVM3 surface fails closed and makes no soundness or completeness claim. This is the correct posture under IACR 2026/933: soundness cannot be claimed without a correct GC backend, garbled-encoding-extractable signatures, and an audited implementation. Promotion requires the gateway gates (stable SDK, vectors, audit, deployment evidence) plus the paper's setup verification and light-client safety/liveness.",
+  "attestation": {
+    "agent": "openhands",
+    "on_behalf_of": "Conxian owner",
+    "date": "2026-12-12"
+  },
+  "signature": {
+    "keyId": "openhands-bitvm3-alignment-2026-12-12",
+    "algorithm": "ed25519",
+    "publicKeyHex": "4086dca31c841796824dcfec9f5f405d99c536a8d9702feb7a3222b8859b440d",
+    "payloadSha256": "2b7bc04c0defc71bbff057a4ef5cee136e4172705f14a9485b37d620d92ee22f",
+    "signature": "89f9d4aab8cc732eb72880e4eab317b92ac07c4dbd12103fbd84c71dc838c775127aeaad7a80a3a9fc793622ab239e71976cb9f6a8f194d046fc3ac5b7a8870d"
+  }
+}

@@ -1,0 +1,72 @@
+{
+  "schema": "conxian.test-attestation.v1",
+  "subject": {
+    "repo": "Conxian/conxius-platform",
+    "commit": "38ecb7aa88e4ef938a28fca29f4f8d985d6b4512",
+    "files": {
+      "services/admin-dashboard/src/tests/bitvm.test.ts": "f6eb04a4a31c2ccd6104ede13c3de2eb6da595fffb6e4507e4536bba5433b817",
+      "services/admin-dashboard/src/lib/support/bitvm.ts": "558f6d62830a627c77fa3bcec67941f2fe77553fb6469d4057074a8850b647d7",
+      "services/admin-dashboard/src/lib/support/verifier-contract.ts": "cd9973fb75b044c23e69c065126651b7dd1f2915200f0e2ddf3185ee503befda",
+      "services/admin-dashboard/src/tests/fixtures/verifierFixtures.ts": "3562012dce0b6b02b9b94eabec3ff7ca54edc37b056788595376b118b442bab1"
+    }
+  },
+  "toolchain": {
+    "runner": "vitest@5.1.2",
+    "vite": "8.3.5",
+    "node": "v24.22.3",
+    "typescript": "7.0.2"
+  },
+  "execution": {
+    "command": "vitest run src/tests/bitvm.test.ts --config vitest.config.mts",
+    "working_directory": "services/admin-dashboard",
+    "timestamp_utc": "2026-12-12T06:24:52.368000Z",
+    "duration_ms": 228.8,
+    "result": "pass",
+    "test_files": 1,
+    "tests_total": 34,
+    "tests_passed": 34,
+    "tests_failed": 0,
+    "typecheck": {
+      "command": "tsc --noEmit --ignoreConfig --strict --target ES2022 --module ESNext --moduleResolution Bundler --skipLibCheck --types node",
+      "result": "pass"
+    },
+    "coverage": {
+      "statements": {
+        "total": 294,
+        "covered": 263,
+        "skipped": 0,
+        "pct": 89.45
+      },
+      "branches": {
+        "total": 327,
+        "covered": 269,
+        "skipped": 0,
+        "pct": 82.26
+      },
+      "functions": {
+        "total": 47,
+        "covered": 47,
+        "skipped": 0,
+        "pct": 100
+      },
+      "lines": {
+        "total": 278,
+        "covered": 250,
+        "skipped": 0,
+        "pct": 89.92
+      }
+    }
+  },
+  "attestation": {
+    "agent": "openhands",
+    "on_behalf_of": "Conxian owner",
+    "note": "Ephemeral Ed25519 key generated for this run; private key not persisted."
+  },
+  "signature": {
+    "keyId": "openhands-bitvm-attest-2026-12-12",
+    "algorithm": "ed25519",
+    "publicKeyHex": "d6484b27e041f362b2ee1c355c1bfb56ecde7a758619cb2da41cbdb7f832d8e9",
+    "payloadSha256": "20d9bfb1933597b56956a157aff609486ba3e78b227612cb44592ba9a878bcfd",
+    "signature": "e82aa7f749f5e71e1d62f812d8006736d4b7b9149c883c1eee25672e561333b28cd99d854d472d2a8f871f039c2d9668587714d7a18e375b378465cbc1bf9604"
+  }
+}

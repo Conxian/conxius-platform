@@ -4,6 +4,12 @@ The machine-readable checklist is `release/checklist.json` (schema
 `conxian.release-checklist.v1`). Start from `release/checklist.example.json`;
 the Release Preparation workflow creates the live file.
 
+## Lifecycle/control gates (required)
+
+- [ ] `pnpm run check:lifecycle-control` passes on the release candidate commit.
+- [ ] The latest `lifecycle-control-gates` workflow run is passing (or local fallback evidence is attached).
+- [ ] Rollback owner/escalation route is confirmed per `docs/runbooks/LIFECYCLE_CONTROL_GATE_OPERATIONS.md`.
+
 ## Human checklist
 
 - [ ] Version bump matches conventional commits (`python3 scripts/release_notes.py --bump`).

@@ -4,6 +4,7 @@ import {
   BitVM2ConfigurationError,
   BitVMBridge,
   createSignatureAttestation,
+  UnavailableBitVMSignatureVerifier,
   UnavailableBitVMVerifier,
   type BitVMSignatureVerification,
   type BitVMSignatureVerifier,
@@ -930,4 +931,67 @@ describe("BitVMBridge fail-closed boundary", () => {
     expect(signature.accepted).toBe(false);
     expect(signature.failure_code).toBe("invalid_signature");
   });
+  it("reports the unavailable signature verifier as typed unsupported", async () => {
+    const result = await new UnavailableBitVMSignatureVerifier().verify();
+
+    expect(result.status).toBe("unavailable");
+    expect(result.verified).toBe(false);
+    expect(result.failure_code).toBe("unsupported_backend");
+  });
+
+  it("rejects an oversized signature before creating an attestation", async () => {
+    const oversized = "ab".repeat(VERIFIER_RESOURCE_LIMITS.maxSignatureChars / 2 + 1);
+
+    await expect(createSignatureAttestation({
+      proofId: "fixture-floor-1",
+      verifierId: "verifier-1",
+      signature: oversized,
+      backend: AUTHORITATIVE_TEST_BACKEND,
+      provenance: "test",
+    })).rejects.toThrow("resource limit exceeded");
+  });
+
+  it("normalizes a throwing clock before verifier dispatch", async () => {
+    const verifier = new AuthoritativeFixtureVerifier();
+    const bridge = new BitVMBridge(verifier, undefined, {
+      now: () => {
+        throw new Error("clock failure");
+      },
+    });
+    const request = makeFloorRequest(await makeVerifierRequest({
+      backend: AUTHORITATIVE_TEST_BACKEND,
+      provenance: "production",
+    }));
+
+    const result = await bridge.verifyFloor(request);
+
+    expect(result.failure_code).toBe("internal_error");
+    expect(verifier.calls).toBe(0);
+  });
+
+  it("rejects a clock that moves backwards", async () => {
+    let now = 1_000_000;
+    const bridge = new BitVMBridge(new AuthoritativeFixtureVerifier(), undefined, { now: () => now });
+    const request = makeFloorRequest(await makeVerifierRequest({
+      backend: AUTHORITATIVE_TEST_BACKEND,
+      provenance: "production",
+    }));
+    expect((await bridge.verifyFloor(request)).verified).toBe(true);
+
+    now = 999_999;
+    const challenge = await bridge.challengeTap(request.proof_id, 0);
+
+    expect(challenge.accepted).toBe(false);
+    expect(challenge.failure_code).toBe("internal_error");
+  });
+
+  it("rejects a tap index outside the selected profile", async () => {
+    const bridge = await makeAuthoritativeBridge();
+
+    const challenge = await bridge.challengeTap("fixture-floor-1", 999);
+
+    expect(challenge.accepted).toBe(false);
+    expect(challenge.failure_code).toBe("invalid_challenge");
+  });
+
 });

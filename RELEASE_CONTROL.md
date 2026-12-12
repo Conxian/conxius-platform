@@ -136,13 +136,20 @@ state.
 
 ## 6. Acceptance Criteria
 
-- [ ] Each release-bearing repo has a release checklist mapping gates to
-  workflows (using or adapting the existing
+> **2026-12-12 update:** `release/checklist.json`,
+> `scripts/verify_release_checklist.py`, `.github/workflows/release-gate.yml`,
+> and the `staged -> main` gate in `auto-promotion.yml` implement the
+> machine-checkable checklist. `release.yml` now attaches the SBOM, Sigstore
+> bundle, SLSA provenance, release manifest, and checklist report to every
+> release. Branch protection and drift detection remain tracked separately.
+
+- [x] Each release-bearing repo has a release checklist mapping gates to
+  workflows (`release/checklist.json`,
   [`RELEASE_CHECKLIST_TEMPLATE.md`](./docs/runbooks/RELEASE_CHECKLIST_TEMPLATE.md))
 - [ ] Each release-bearing repo has branch protection and required checks
   matching its risk class per this document
-- [ ] Release attestation bundles are generated and retained for each
-  release on critical repos
+- [x] Release attestation bundles are generated and retained for each
+  release on critical repos (`release.yml`)
 - [ ] Drift detection workflow is active in `conxius-platform`
 - [ ] `conxian-business` exceptions are documented and reviewed
 - [ ] Cross-repo control alignment is verified for `conxius-orbit` per

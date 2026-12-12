@@ -138,6 +138,30 @@ jobs:
             echo 'EOF'
           } >> "$GITHUB_OUTPUT"
 
+      - name: Release checklist gate (staged -> main)
+        if: steps.details.outputs.skip != 'true' && steps.branches.outputs.source == 'staged' && steps.branches.outputs.target == 'main'
+        run: |
+          set -euo pipefail
+          LATEST_TAG=$(git describe --tags --abbrev=0 --exclude 'attestations-*' 2>/dev/null || true)
+          CURRENT_VERSION=$(python3 -c "import json; print(json.load(open('package.json')).get('version',''))" 2>/dev/null || true)
+          if [ -z "$CURRENT_VERSION" ]; then
+            echo "::notice::No package.json version; skipping release checklist gate."
+            exit 0
+          fi
+          if [ -n "$LATEST_TAG" ] && [ "${LATEST_TAG#v}" = "$CURRENT_VERSION" ]; then
+            echo "::notice::Version $CURRENT_VERSION is already tagged ($LATEST_TAG); regular promotion, checklist not required."
+            exit 0
+          fi
+          if [ ! -f release/checklist.json ]; then
+            echo "::error::Version $CURRENT_VERSION is not tagged and release/checklist.json is missing. Refusing staged -> main promotion."
+            exit 1
+          fi
+          python3 scripts/verify_release_checklist.py \
+            --repo-root . \
+            --checklist release/checklist.json \
+            --version "$CURRENT_VERSION" \
+            --json-out release-checklist-report.json
+
       - name: Production residue scan (machine proof)
         id: residue
         if: steps.details.outputs.skip != 'true'

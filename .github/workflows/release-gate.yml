@@ -70,24 +70,39 @@ jobs:
 
       - name: Verify release checklist
         if: steps.scope.outputs.is_release == 'true'
+        env:
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          MIN_DWELL_HOURS: ${{ vars.MIN_MAINNET_DWELL_HOURS || '12' }}
         run: |
           set -euo pipefail
+          PR_ARGS=()
+          if [ -n "${PR_NUMBER:-}" ]; then
+            PR_ARGS=(--pr-number "$PR_NUMBER")
+          fi
           python3 trusted/scripts/verify_release_checklist.py \
             --repo-root candidate \
             --checklist candidate/release/checklist.json \
+            --strict \
+            --min-dwell-hours "$MIN_DWELL_HOURS" \
+            --verify-attestations \
+            "${PR_ARGS[@]}" \
             --json-out candidate/reports/release-gate.json
 
-      - name: Verify attestation signatures
-        if: steps.scope.outputs.is_release == 'true'
+      - name: Require major label for breaking changes
+        if: steps.scope.outputs.is_release == 'true' && github.event_name == 'pull_request'
+        env:
+          PR_LABELS: ${{ join(github.event.pull_request.labels.*.name, ',') }}
         run: |
-          set -euo pipefail
-          python3 trusted/scripts/sign_test_attestation.py verify \
-            --attestation candidate/attestations/bitvm/2026-12-12.json \
-            --subject-root candidate \
-            --trust-root candidate/attestations/trust/keys.json
-          python3 trusted/scripts/sign_test_attestation.py verify \
-            --attestation candidate/attestations/bitvm3/2026-12-12.json \
-            --trust-root candidate/attestations/trust/keys.json
+          python3 - <<'PY'
+          import json
+          import os
+          import sys
+
+          checklist = json.load(open("candidate/release/checklist.json"))
+          labels = {label for label in os.environ.get("PR_LABELS", "").split(",") if label}
+          if checklist.get("breaking_changes") and not ({"major", "breaking"} & labels):
+              sys.exit("breaking_changes=true requires the major or breaking label")
+          PY
 
       - name: Non-release PR
         if: steps.scope.outputs.is_release == 'false'

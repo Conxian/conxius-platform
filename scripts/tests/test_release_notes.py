@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import importlib.util
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -76,6 +77,26 @@ class RenderTests(unittest.TestCase):
         self.assertIn("## v0.3.0", text)
         self.assertIn("### Highlights", text)
         self.assertIn("compare/v0.2.5...v0.3.0", text)
+
+
+class ChangelogWriteTests(unittest.TestCase):
+    def test_write_changelog_preserves_unreleased_notes(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "CHANGELOG.md"
+            path.write_text(
+                "# Changelog\n\n## [Unreleased]\n\n- manual note\n\n## [0.2.5] - 2026-10-19\n\n- old\n",
+                encoding="utf-8",
+            )
+            release_notes.write_changelog(
+                path,
+                "## [0.3.0] - 2026-12-12\n\n### Added\n- feature\n",
+                "0.3.0",
+            )
+            text = path.read_text(encoding="utf-8")
+            self.assertIn("## [0.3.0] - 2026-12-12", text)
+            self.assertIn("### Notes", text)
+            self.assertIn("manual note", text)
+            self.assertIn("## [Unreleased]", text)
 
 
 if __name__ == "__main__":

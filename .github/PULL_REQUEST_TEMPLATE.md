@@ -43,3 +43,11 @@ Provide log outputs, test results, or manual verification evidence demonstrating
 ```text
 [Paste relevant test summary or verification output here]
 ```
+
+## ITIL change record
+
+- **Change type:** standard / normal / emergency
+- **Service(s) affected:** <!-- from docs/operations/SERVICE_CATALOGUE.md -->
+- **Risk and blast radius:**
+- **Rollback:** <!-- exact workflow, revert or command -->
+- **Verification / evidence:** <!-- checks, run IDs, probes -->

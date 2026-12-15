@@ -65,6 +65,15 @@ jobs:
           while time.time() < deadline:
               data = fetch()
               runs = [run for run in data.get("check_runs", []) if run.get("name") != self_name]
+              # A PR-body edit re-runs a check and leaves the older run attached to
+              # the same sha. Judging every run fails the gate on a superseded
+              # result that no re-run can clear; only the newest run per name counts.
+              newest = {}
+              for run in runs:
+                  name = run.get("name")
+                  if name not in newest or run.get("id", 0) > newest[name].get("id", 0):
+                      newest[name] = run
+              runs = list(newest.values())
               bad = [
                   f"{run.get('name')}:{run.get('conclusion')}"
                   for run in runs

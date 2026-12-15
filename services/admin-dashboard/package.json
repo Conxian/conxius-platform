@@ -29,8 +29,8 @@
     "server-only": "^0.0.1"
   },
   "devDependencies": {
-    "@types/mailparser": "^3.10.0",
-    "@types/node": "^26.6.11",
+    "@types/mailparser": "^3.9.0",
+    "@types/node": "^26.6.12",
     "@types/nodemailer": "^8.0.2",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",

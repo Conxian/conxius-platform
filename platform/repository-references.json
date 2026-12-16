@@ -8,20 +8,117 @@
   },
   "repositories": {
     "Conxian/conxius-orbit": {
-      "state": "archived",
+      "state": "deleted",
       "referenceClass": "historical",
       "activeDependency": false,
-      "replacement": "platform-owned deployment and verification contract plus current execution surface",
-      "verifiedAt": "2026-11-29",
-      "note": "Not resolvable with a read-scoped token. Retained as archived compatibility material; deletion is an owner decision."
+      "replacement": "platform-owned deployment and verification contract plus the current execution surface",
+      "verifiedAt": "2026-12-16",
+      "note": "HTTP 404 from the GitHub API on 2026-12-16: the repository no longer exists. It is deleted, not archived, so nothing can be restored from it. Earlier notes called it 'not resolvable with a read-scoped token', which was wrong and made it look recoverable."
     },
     "Conxian/conxian.github.io": {
-      "state": "archived",
-      "referenceClass": "historical",
+      "state": "active",
+      "referenceClass": "active",
       "activeDependency": false,
-      "replacement": "Conxian/conxian-labs-site and Conxian/conxian-org-site",
-      "verifiedAt": "2026-11-29",
-      "note": "GitHub reports archived=true. Must not be treated as an active public surface."
+      "verifiedAt": "2026-12-16",
+      "note": "GitHub reports archived=false, has_pages=true, last push 2026-12-13. The repository README states 'This is an active public site maintained from main and deployed via GitHub Pages'. The 2026-11-30 ecosystem registry, .github/README.MD and .github/repository-taxonomy.md all still say archived; they are wrong. .github-private/.github/workflows/pages.yml publishes to this namespace."
+    },
+    "Conxian/conxian-labs-site": {
+      "state": "active",
+      "referenceClass": "active",
+      "activeDependency": false,
+      "verifiedAt": "2026-12-16",
+      "note": "Live repository; deploys www.conxian-labs.com via DigitalOcean App Platform."
+    },
+    "Conxian/conxian-org-site": {
+      "state": "active",
+      "referenceClass": "active",
+      "activeDependency": false,
+      "verifiedAt": "2026-12-16",
+      "note": "Live repository; deploys conxian.org via DigitalOcean App Platform."
+    },
+    "Conxian/.github": {
+      "state": "active",
+      "referenceClass": "active",
+      "activeDependency": false,
+      "verifiedAt": "2026-12-16",
+      "note": "Public organization-defaults repository (community health files, org CI baselines)."
+    },
+    "Conxian/.github-private": {
+      "state": "active",
+      "referenceClass": "active",
+      "activeDependency": false,
+      "verifiedAt": "2026-12-16",
+      "note": "Internal registry and knowledge base; hosts docs/ECOSYSTEM_REGISTRY.json."
+    },
+    "Conxian/governance-provider": {
+      "state": "active",
+      "referenceClass": "active",
+      "activeDependency": false,
+      "verifiedAt": "2026-12-16",
+      "note": "Created 2026-11-30T21:14Z, after the ecosystem registry snapshot was generated, which is why the registry omits it. Publishes no taxonomy yet: taxonomy/conxian.governance-taxonomy.v1.json is status=draft, published=false, taxonomyVersion=0.0, so the platform's fail-closed taxonomy lock remains correct."
+    },
+    "Conxian/conxius-platform": {
+      "state": "active",
+      "referenceClass": "active",
+      "activeDependency": false,
+      "verifiedAt": "2026-12-16",
+      "note": "This repository."
+    },
+    "Conxian/conxian-gateway": {
+      "state": "active",
+      "referenceClass": "active",
+      "activeDependency": false,
+      "verifiedAt": "2026-12-16",
+      "note": "Runtime orchestration and settlement surface."
+    },
+    "Conxian/conxian-nexus": {
+      "state": "active",
+      "referenceClass": "active",
+      "activeDependency": false,
+      "verifiedAt": "2026-12-16",
+      "note": "Observation and proof layer."
+    },
+    "Conxian/lib-conxian-core": {
+      "state": "active",
+      "referenceClass": "active",
+      "activeDependency": false,
+      "verifiedAt": "2026-12-16",
+      "note": "Shared protocol primitives."
+    },
+    "Conxian/conxius-wallet": {
+      "state": "active",
+      "referenceClass": "active",
+      "activeDependency": false,
+      "verifiedAt": "2026-12-16",
+      "note": "Wallet product."
+    },
+    "Conxian/conxius-enclave-sdk": {
+      "state": "active",
+      "referenceClass": "active",
+      "activeDependency": false,
+      "verifiedAt": "2026-12-16",
+      "note": "Vault signing SDK."
+    },
+    "Conxian/conxian-business": {
+      "state": "active",
+      "referenceClass": "active",
+      "activeDependency": false,
+      "verifiedAt": "2026-12-16",
+      "note": "Portfolio governance and specification surface."
+    },
+    "Conxian/conxian-tenant0-access": {
+      "state": "active",
+      "referenceClass": "active",
+      "activeDependency": false,
+      "verifiedAt": "2026-12-16",
+      "note": "Private tenant0 access and vault tooling."
+    },
+    "Conxian/conxian_market": {
+      "state": "active",
+      "referenceClass": "active",
+      "activeDependency": false,
+      "verifiedAt": "2026-12-16",
+      "note": "Market surface; @conxian/market-sdk 0.2.4 is published to npm."
     }
   }
 }

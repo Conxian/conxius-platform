@@ -14,19 +14,28 @@
 
 ## Organization Repository Status
 
-> Canonical source of truth: `.github-private/docs/ECOSYSTEM_REGISTRY.json`. This table is a convenience mirror; on drift the registry wins.
+> Canonical source of truth: `.github-private/docs/ECOSYSTEM_REGISTRY.json`. **That registry is currently stale** — generated `2026-11-30T00:00Z`, it omits `governance-provider` (created 2026-11-30T21:14Z, after the snapshot) and lists `conxian.github.io` as archived when GitHub reports `archived=false, has_pages=true`. The table below was **live-verified against the GitHub API on 2026-12-16** with `npm run check:repository-references:live`. Where the registry and the API disagree, the API wins and the registry needs a PR.
 
-| Repo | Strategic Role | Layer | Status (2026-10-08) |
+| Repo | Strategic Role | Layer | Status (2026-12-16, live-verified) |
 |------|---------------|-------|----------------------|
-| `conxius-wallet` | The Vault | Product | Beta (partial) — native L1 sign+broadcast done; BDK sync-only + 12 non-L1 managers fail-closed (#1283) |
-| `conxian-nexus` | The Engine | Infra | Beta (approaching Stable) |
-| `conxian-gateway` | The Pipe | Infra | Hosted qualification unverified; use the exact candidate's Gateway startup contract and #466 receipts, not a fixed secret count |
-| `conxius-platform` | The UI | Product | Active |
-| `lib-conxian-core` | — | SDK | Stable |
-| `conxius-enclave-sdk` | — | SDK | Beta / conditional (no value-bearing signing) |
-| `conxian_market` | — | Product | Active (`@conxian/market-sdk` published) |
+| `conxius-wallet` | The Vault | Product | Beta (partial). Native L1 sign+broadcast present; BDK is confined to the Android layer (`BdkManager.kt`). The static-capability-claim gap is tracked by `conxius-wallet#727`, **not** `#1283` — `#1283` is a `main → staged` back-merge PR and proves nothing about BDK. |
+| `conxian-nexus` | The Engine | Infra | Beta (approaching Stable). `v0.4.23`. |
+| `conxian-gateway` | The Pipe | Infra | Beta. `v0.1.5`. The money path is proven in CI and required to merge. Hosted qualification still unverified; use the candidate's Gateway startup contract and `#466` receipts, not a fixed secret count. |
+| `conxius-platform` | The UI | Product | Active. |
+| `lib-conxian-core` | — | SDK | Stable. `v0.3.3`. |
+| `conxius-enclave-sdk` | — | SDK | Beta / conditional (no value-bearing signing). `v2.2.0` — this table said `v2.1.0` until 2026-12-16. |
+| `conxian_market` | — | Product | Active. `@conxian/market-sdk` `0.2.4` published to npm. Repo name uses an underscore. |
+| `governance-provider` | Governance publisher | Governance | **Placeholder.** Created 2026-11-30. Publishes no taxonomy yet (`status: draft`, `published: false`, `taxonomyVersion: 0.0`), so the platform taxonomy lock stays correctly fail-closed. |
+| `conxian.github.io` | Public pages index | Product | **Active GitHub Pages site** (`archived=false`, `has_pages=true`, pushed 2026-12-13). Its own README says "active public site maintained from `main`". `.github-private` publishes to this namespace. |
+| `conxian-business` | Portfolio governance | Governance | Active. 125 open issues. |
+| `conxian-labs-site` | Public site | Product | Active — `www.conxian-labs.com` (DigitalOcean App Platform). |
+| `conxian-org-site` | Org site | Product | Active — `conxian.org` (DigitalOcean App Platform). |
+| `conxian-tenant0-access` | Tenant access | Governance | Active (private). CircleCI is disabled; only `verify/ci.sh` and `verify.yml` run. |
+| `.github` | Org defaults | Governance | Active. |
+| `.github-private` | Internal registry | Governance | Active. |
+| `conxius-orbit` | — | — | **Deleted.** The API returns HTTP 404. It is not archived and nothing is recoverable; earlier notes claiming it was "not resolvable with a read-scoped token" were wrong and made it look recoverable. |
 
-**Layer map**: SDK (`lib-conxian-core`, `conxius-enclave-sdk`) → Infra (`conxian-gateway`, `conxian-nexus`) → Product (`conxius-wallet`, `conxian_market`, `conxius-platform`, `conxian-labs-site`, `conxian.github.io` (archived)) → Governance (`conxian-business`, `.github`, `.github-private`).
+**Layer map**: SDK (`lib-conxian-core`, `conxius-enclave-sdk`) → Infra (`conxian-gateway`, `conxian-nexus`) → Product (`conxius-wallet`, `conxian_market`, `conxius-platform`, `conxian-labs-site`, `conxian-org-site`, `conxian.github.io`) → Governance (`conxian-business`, `governance-provider`, `.github`, `.github-private`).
 
 **Protocol Handoff status** (Directive #7): infrastructure-only ownership is codified; the community-owned protocol structure, contract transfer, and legal docs remain deferred to #1167 (owner/legal decision — not agent-executable).
 
@@ -39,112 +48,6 @@
 - **Rust toolchain**: 1.100.0 minimum (canonical pin: conxian-business/.github/LTS_VERSIONS.json).
 
 ## Session Log
-
-### 2026-12-16 — Org-Wide Acceptance Gate (G-86)
-**Trigger**: #1880 merged with two failing checks. Owner directive: "this is the way I need to
-check the entire org" and "we don't leave work behind but we prepare."
-
-**What was done**:
-- Added `platform/acceptance-matrix.json`: one row per service with its claim, proof command,
-  status (`proven` | `failed` | `unproven` | `blocked` | `not-serving`), evidence, `unproven[]`,
-  and `tracked_by[]` issue links.
-- Added `scripts/acceptance/org_acceptance.py`: prints the truth table, `--run` executes proofs,
-  `--check` fails when a service is marked proven without a proof and evidence, or blocked without
-  a reason. Wired into `scripts/ci/run-lifecycle-control-gates.sh` as `verify_acceptance_claims`,
-  plus `check:acceptance` / `test:acceptance`.
-- Proved the gateway money path end to end with `scripts/acceptance/money_path_smoke.py`
-  (conxian-gateway PR #1524): real binary + real Postgres + stubbed Paystack.
-- Ran every provable service's proof: nexus (~430 tests), lib-conxian-core, market (552),
-  platform-ui (467), tenant0-access (8/8), org-policy (9/9 contexts, no bypass).
-
-**Current truth: 8/14 proven, 0 unproven, 2 not-serving, 4 blocked.**
-
-**Key discoveries**:
-- The two checks that failed on #1880 — `All required checks complete` and `Enforce branch
-  promotion rules` — are now in `main-required-checks` with `bypass=0`. The original ask is closed.
-- `conxian-nexus` `cargo test` exits 101 on a clean checkout: ten conformance tests require an
-  exact disposable fixture (role `conformance`, database `conformance_test`,
-  `ALLOW_DESTRUCTIVE_TEST_RESET=true` as the literal string, no inherited `PG*`). With the fixture,
-  all pass. #439's evidence was blocked by fixture knowledge, not missing code. Tracked by nexus#913.
-- `internal/engine/src/stacks/contract_bridge.rs` claims it signs and broadcasts Clarity calls. It
-  does neither: no serialization, no secp256k1 signing, no `/v2/transactions` anywhere in the repo.
-  Tracked by gateway#1526; the real capability is #975, still `state:blocked` on a testnet vault.
-- Card checkout is complete and works with no merchant account and no money moved, but is gated
-  behind `PAYSTACK_CHECKOUT_ENABLED` (default false) until the settlement gate (Business #2299) is
-  qualified. Whether that gate means fiat payout or on-chain fee distribution decides whether #975
-  is on the critical path to first revenue. Tracked by business#2772.
-- `conxian-tenant0-access` has CircleCI disabled ("drop-all-build-requests"), so its 8-check guard
-  only runs locally. Tracked by tenant0-access#80.
-
-**Files touched**: `platform/acceptance-matrix.json`, `scripts/acceptance/org_acceptance.py`,
-`scripts/ci/run-lifecycle-control-gates.sh`, `package.json`, `AGENTS.md`
-
-**Gaps identified / filed**: conxian-gateway#1526, #1527, #1528; conxian-nexus#913;
-conxian-tenant0-access#80, #81, #82; conxius-platform#1888, #1889; conxian-business#2772.
-
-**Gotchas**:
-- Root `npm install --no-save --no-package-lock --engine-strict=false` does not install vitest; the
-  dashboard suite must be installed and run inside `services/admin-dashboard`.
-- The gateway binds `PORT` and its health route is `/api/v1/health`, not `/health`.
-- The gateway fails closed on boot without `SETTLEMENT_INGRESS_SECRET`, `OFFLINE_QUEUE_SECRET` and
-  `API_TOKEN`, and rejects a `callback_url` outside `PAYSTACK_ALLOWED_CALLBACK_ORIGINS`.
-- `/billing/metered/{tenant_id}` is a GET and is operator-gated; a customer key correctly gets 401.
-- `verify/ci.sh` in tenant0-access needs an unshallowed clone for the backup/restore drill.
-
-### 2026-12-16 — Promotion Merge Gate Integrity (G-87, G-88, #1880)
-**Trigger**: #1880 merged into `main` with two required checks not green.
-
-**What was done**:
-- Diagnosed two independent defects. The failing check was real: the promotion
-  body generator dropped the `Required approvers (CODEOWNERS)` line that
-  `branch_promotion_policy.py` began requiring in `8735d47`; the `a1431d5`
-  rewrite replaced the template section and nothing bound generator to gate.
-  The merge itself was possible because the `main` ruleset carried
-  `required_status_checks` **and** `pull_request` under one
-  `OrganizationAdmin`/`bypass_mode: pull_request` bypass actor, so the
-  Auto-Promotion `gh pr merge --admin` loop skipped the checks too.
-- Extracted the body into `scripts/promotion_pr_body.py` and added
-  `scripts/tests/test_promotion_pr_body_gate.py`, which runs the rendered body
-  through the real policy. Generator/gate drift now fails CI.
-- Added `scripts/promotion_merge_gate.py`; the workflow waits for `ready`
-  before calling the merge endpoint and aborts on any failed or unfinished run.
-  `cancelled`/`stale` count as failures.
-- Split the live rulesets: `main-required-checks` (9 contexts, `deletion`,
-  `non_fast_forward`, no bypass) and `main` (review rule only, owner bypass
-  retained), both covering `main` and `staged`. Required checks can no longer
-  be bypassed by any token.
-- Declared the contract in `platform/branch-protection/rulesets.json`, enforced
-  by `scripts/verify_branch_protection.py` in the new `Branch Protection
-  Contract` workflow. The invariant: a ruleset carrying required status checks
-  must not carry a bypass actor.
-- The automation now attests real code-owner approvals into the pack instead of
-  leaving `MISSING` when a review exists.
-
-**Key discoveries**:
-- A ruleset bypass applies to the whole ruleset. "Admin bypasses review only" is
-  not a thing; the only way to make checks mandatory is to put them in a ruleset
-  with no bypass actor.
-- The `main` ruleset also covers `refs/heads/staged`, so the same bypass was
-  silently letting dev->staged promotions skip checks and review.
-- `PERSONAL_ACCESS_TOKEN`/`GITHUB_PAT` can write rulesets; the default
-  `GITHUB_TOKEN` reads them but returns 403 on write ("Resource not accessible
-  by integration"). The same token cannot list Actions secrets.
-
-**Gaps identified**:
-- The review rule remains owner-bypassable, so automation can still promote
-  without a human approval. That is #1687's open owner decision, recorded as
-  `MISSING` in every pack.
-
-**Files touched**: `scripts/promotion_pr_body.py`, `scripts/promotion_merge_gate.py`,
-`scripts/verify_branch_protection.py`,
-`scripts/tests/test_promotion_pr_body_gate.py`,
-`scripts/tests/test_promotion_merge_gate.py`,
-`scripts/tests/test_verify_branch_protection.py`,
-`.github/workflows/auto-promotion.yml`,
-`.github/workflows/branch-protection-verify.yml`,
-`.github/workflows/promotion-policy-tests.yml`, `platform/branch-protection/rulesets.json`,
-`.github/CODEOWNERS`, `docs/agents/PROMOTION_RUNBOOK.md`, `docs/GAPS.md`, `package.json`,
-`openspec/changes/2026-12-16-promotion-merge-gate-integrity/`, `AGENTS.md`
 
 ### 2026-11-30 — DAO Governance Provider Boundary (G-83, G-84)
 **Trigger**: Which DAO system should a client run, and does the platform modularise or
@@ -669,13 +572,14 @@ vs `healthy` vs `production-supported` separately.
 
 | Crate | Path | Role |
 |-------|------|------|
-| `conxius-enclave-sdk` | `../conxius-enclave-sdk` | Production Vault SDK (v2.1.0) — hardware signing, attestation |
+| `conxius-enclave-sdk` | `../conxius-enclave-sdk` | Production Vault SDK (v2.2.0) — hardware signing, attestation |
 | `lib-conxian-core` | `../lib-conxian-core` | Shared protocol primitives (v0.3.3) |
 | `conxian-gateway` | `../conxian-gateway` | Runtime orchestration + middleware (v0.1.5) |
 | `conxian-nexus` | `../conxian-nexus` | Glass Node proof layer (v0.4.23) |
-| `conxius-orbit` | archived compatibility reference | Historical deployment CLI; not an active platform dependency |
+| `conxius-orbit` | **deleted** (HTTP 404) | Historical deployment CLI. Gone from GitHub; nothing is recoverable. Do not plan around it. |
 | `conxius-wallet` | `../conxius-wallet` | Wallet application |
-| `conxian_market` | `../conxian-market` | Market documentation |
+| `conxian_market` | `../conxian_market` | Market surface; `@conxian/market-sdk` 0.2.4 published to npm (note the underscore in the repo name) |
+| `governance-provider` | `../governance-provider` | Governance taxonomy publisher + constitution. Taxonomy is `draft`, `published: false` |
 
 ## Key References
 

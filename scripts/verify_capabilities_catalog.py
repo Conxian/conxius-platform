@@ -39,7 +39,13 @@ def main() -> int:
     except (OSError, json.JSONDecodeError) as exc:
         fail(f"cannot read registry inputs: {exc}")
 
-    archived = {name for name, item in references.items() if item.get("state") == "archived"}
+    # `deleted` must be excluded exactly like `archived`: a repository that no longer
+    # exists cannot back a production-supported claim either.
+    archived = {
+        name
+        for name, item in references.items()
+        if item.get("state") in {"archived", "deleted"}
+    }
     capabilities = registry.get("capabilities")
     if not isinstance(capabilities, list) or not capabilities:
         fail("capabilities must be a non-empty list")
@@ -55,10 +61,20 @@ def main() -> int:
         fail("firstWaveCapabilitySet must match the declared capability ids exactly")
 
     orbit = registry.get("orbitDisposition") or {}
-    if orbit.get("state") != "archived" or orbit.get("activeDependency") is not False:
-        fail("orbitDisposition must record state=archived and activeDependency=false")
-    if orbit.get("repository") not in archived:
-        fail("orbitDisposition.repository must be recorded as archived in platform/repository-references.json")
+    if orbit.get("activeDependency") is not False:
+        fail("orbitDisposition must record activeDependency=false")
+    orbit_repository = orbit.get("repository")
+    orbit_recorded = references.get(orbit_repository, {}).get("state")
+    if orbit_recorded not in {"archived", "deleted"}:
+        fail(
+            "orbitDisposition.repository must be recorded as archived or deleted in "
+            f"platform/repository-references.json (found {orbit_recorded!r})"
+        )
+    if orbit.get("state") != orbit_recorded:
+        fail(
+            "orbitDisposition.state must match repository-references.json: "
+            f"{orbit.get('state')!r} != {orbit_recorded!r}"
+        )
 
     service_owners = {service["ownerRepository"] for service in catalog.get("services", [])}
     supported = 0

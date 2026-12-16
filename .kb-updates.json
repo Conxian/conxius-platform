@@ -5,8 +5,8 @@
     "createsSection": true,
     "proposed": "- **test-file-ratio**: Raise the test-file ratio or collect measured coverage before claiming coverage",
     "evidence": [
-      "58 test files for 218 TypeScript files",
-      "Test-file ratio: 26.6%"
+      "66 test files for 237 TypeScript files",
+      "Test-file ratio: 27.8%"
     ],
     "confidence": 0.95,
     "priority": "medium"
@@ -26,9 +26,9 @@
     "section": "CI Workflows",
     "current": "(section not present in AGENTS.md)",
     "createsSection": true,
-    "proposed": "~24 custom workflows",
+    "proposed": "~36 custom workflows",
     "evidence": [
-      "Auto-detected: 24 workflow files"
+      "Auto-detected: 36 workflow files"
     ],
     "confidence": 0.98,
     "priority": "low"
@@ -37,9 +37,9 @@
     "section": "Test File Ratio",
     "current": "(section not present in AGENTS.md)",
     "createsSection": true,
-    "proposed": "~58 test files across 218 TypeScript files (structural ratio, not measured coverage)",
+    "proposed": "~66 test files across 237 TypeScript files (structural ratio, not measured coverage)",
     "evidence": [
-      "Auto-detected: 58 test files, 218 TS files"
+      "Auto-detected: 66 test files, 237 TS files"
     ],
     "confidence": 0.98,
     "priority": "low"
@@ -60,9 +60,9 @@
     "section": "Reusable Patterns",
     "current": "(section not present in AGENTS.md)",
     "createsSection": true,
-    "proposed": "ci-workflows: 24 GitHub Actions workflow files detected in .github/workflows",
+    "proposed": "ci-workflows: 36 GitHub Actions workflow files detected in .github/workflows",
     "evidence": [
-      "24 workflow files detected"
+      "36 workflow files detected"
     ],
     "confidence": 0.85,
     "priority": "low"
@@ -76,6 +76,20 @@
       "docs/architecture/DECENTRALIZED_SYSTEMS_PRODUCTION_READINESS_AND_BUSINESS_OPPORTUNITIES_2026.md#5-github-issues-projects--knowledge-base-management-framework"
     ],
     "confidence": 0.95,
+    "priority": "low"
+  },
+  {
+    "section": "Reusable Patterns",
+    "current": "(section not present in AGENTS.md)",
+    "createsSection": true,
+    "proposed": "governance-provider-boundary: Detected pattern",
+    "evidence": [
+      "docs/architecture/UPGRADE_ALIGNMENT_CONTRACT_2026.md:29 forbids DAO policy in the platform",
+      "scripts/verify_capabilities_catalog.py:111 forces non-bitcoin-rooted capabilities to unavailable",
+      "platform/provider-capability-manifest.schema.json requires custody const false",
+      "13 governance envelope tests and 3 frame tests pass on 2026-11-30"
+    ],
+    "confidence": 0.92,
     "priority": "low"
   }
 ]

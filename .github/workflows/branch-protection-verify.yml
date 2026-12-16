@@ -1,0 +1,57 @@
+name: Branch Protection Contract
+
+# Verifies that required status checks are enforced by a ruleset that carries no
+# bypass actor. PR #1880 merged to main with a red `Enforce branch promotion
+# rules` check because the `main` ruleset carried both the review rule and the
+# required checks under one OrganizationAdmin bypass. See
+# platform/branch-protection/rulesets.json.
+
+on:
+  push:
+    branches: [dev, staged, main]
+    paths:
+      - 'platform/branch-protection/**'
+      - 'scripts/verify_branch_protection.py'
+      - 'scripts/tests/test_verify_branch_protection.py'
+      - '.github/workflows/branch-protection-verify.yml'
+  schedule:
+    - cron: '0 6 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: branch-protection-verify-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Verify branch protection contract
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # ratchet:actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Unit-test the contract evaluator
+        env:
+          PYTHONDONTWRITEBYTECODE: '1'
+        run: python3 -m unittest discover -s scripts/tests -p 'test_verify_branch_protection.py' -v
+
+      - name: Verify the live rulesets
+        env:
+          # Ruleset reads require repository administration access, which the
+          # workflow GITHUB_TOKEN does not have. Without the PAT this gate cannot
+          # see the rulesets, so it reports the contract as unverified and fails
+          # rather than passing on an unchecked configuration.
+          GH_TOKEN: ${{ secrets.ORG_RECONCILE_PAT }}
+          PYTHONDONTWRITEBYTECODE: '1'
+        run: |
+          if [ -z "${GH_TOKEN}" ]; then
+            echo "::error::ORG_RECONCILE_PAT is not configured; the branch protection contract cannot be verified."
+            exit 1
+          fi
+          python3 scripts/verify_branch_protection.py

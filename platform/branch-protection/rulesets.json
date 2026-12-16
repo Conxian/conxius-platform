@@ -1,0 +1,42 @@
+{
+  "version": 1,
+  "repository": "Conxian/conxius-platform",
+  "updated": "2026-12-16",
+  "reason": "PR #1880 merged to main at 2026-12-16T04:05:54Z with 'Enforce branch promotion rules' already failing and 'All required checks complete' still running. The 'main' ruleset carried the review rule and the required-status-check rule together with an OrganizationAdmin bypass actor, so one `gh pr merge --admin` call skipped both. Splitting the two rule kinds removes the ability to bypass a required status check without changing the documented owner bypass for review.",
+  "invariants": [
+    "A ruleset that carries required_status_checks MUST NOT carry a bypass actor.",
+    "Every context in mandatoryStatusChecks MUST be required on main and on staged.",
+    "The review rule MAY remain owner-bypassable; that bypass must never cover a required status check."
+  ],
+  "mandatoryStatusChecks": [
+    "Adapter Boundary Guard",
+    "All required checks complete",
+    "Enforce branch promotion rules",
+    "Enforce release checklist",
+    "GitGuardian Security Checks",
+    "Security & Hygiene Audit",
+    "Socket Security: Pull Request Alerts",
+    "dependency-review",
+    "ci / validate"
+  ],
+  "rulesets": [
+    {
+      "name": "main-required-checks",
+      "kind": "required-status-checks",
+      "enforcement": "active",
+      "targets": ["refs/heads/main", "refs/heads/staged"],
+      "rules": ["required_status_checks", "deletion", "non_fast_forward"],
+      "bypassActors": []
+    },
+    {
+      "name": "main",
+      "kind": "review",
+      "enforcement": "active",
+      "targets": ["refs/heads/main", "refs/heads/staged"],
+      "rules": ["pull_request"],
+      "requiredApprovingReviewCount": 1,
+      "requireCodeOwnerReview": true,
+      "bypassActors": ["OrganizationAdmin"]
+    }
+  ]
+}

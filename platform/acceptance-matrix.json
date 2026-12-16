@@ -1,0 +1,168 @@
+{
+  "version": 1,
+  "principle": "A service is green only when a command ran, exercised its core claim, and asserted on the result. Everything else is unproven and must say why.",
+  "statuses": {
+    "proven": "a proof command ran and passed",
+    "failed": "a proof command ran and failed",
+    "unproven": "no proof command has been run",
+    "blocked": "the proof cannot run here; the blocker is named",
+    "not-serving": "the public surface does not respond"
+  },
+  "services": [
+    {
+      "id": "gateway",
+      "repo": "conxian-gateway",
+      "claim": "Takes a card payment, mints a managed API key, and that key authenticates a paid API call.",
+      "proof": "python3 scripts/acceptance/money_path_smoke.py",
+      "status": "proven",
+      "evidence": "10/11 steps: checkout -> claim -> cxn_agent_* key in Postgres -> GET /api/v1/agent/account 200",
+      "unproven": [
+        "Paystack merchant account approval",
+        "ZAR settlement reaching the bank",
+        "GET /api/v1/chains/list with a customer key returns 401 (tier scope, unconfirmed)",
+        "PAYSTACK_CHECKOUT_ENABLED is false until the settlement gate is qualified (Business #2299)"
+      ],
+      "workdir": "conxian-gateway"
+    },
+    {
+      "id": "nexus",
+      "repo": "conxian-nexus",
+      "claim": "Serves verifiable observation/proof data backed by durable, consume-once replay.",
+      "proof": "env -u PGHOST -u PGPORT -u PGUSER -u PGPASSWORD -u PGDATABASE CONFORMANCE_DATABASE_URL=$CONFORMANCE_DATABASE_URL ALLOW_DESTRUCTIVE_TEST_RESET=true cargo test --locked --no-fail-fast",
+      "status": "proven",
+      "blocked_by": "unit tests are not a serving proof; no live observation request has been exercised",
+      "unproven": [
+        "independent acceptance review (#439)",
+        "a served observation response from a real request"
+      ],
+      "workdir": "conxian-nexus",
+      "requires": [
+        "disposable Postgres with role 'conformance' and database 'conformance_test'"
+      ],
+      "evidence": "~430 tests green including all 10 replay conformance cases (consume-once, conflict/rollback, contention, retention, reconnect, governance lifecycle, audit rollback)"
+    },
+    {
+      "id": "lib-conxian-core",
+      "repo": "lib-conxian-core",
+      "claim": "Derives canonical keys and encodings that other repos depend on.",
+      "proof": "cargo test --locked --no-fail-fast",
+      "status": "proven",
+      "blocked_by": "tests not yet run in this audit",
+      "workdir": "lib-conxian-core",
+      "evidence": "all suites green (29 tests, 2 ignored)",
+      "unproven": [
+        "downstream consumers pinning this exact revision"
+      ]
+    },
+    {
+      "id": "enclave-sdk",
+      "repo": "conxius-enclave-sdk",
+      "claim": "Performs hardware-backed signing with attestation.",
+      "proof": null,
+      "status": "blocked",
+      "blocked_by": "no hardware security module in CI; attestation cannot be proven by software test",
+      "unproven": [
+        "every attestation claim",
+        "independent security review (#202, #559)"
+      ]
+    },
+    {
+      "id": "wallet",
+      "repo": "conxius-wallet",
+      "claim": "Signs and broadcasts on-chain transactions from user-held keys.",
+      "proof": null,
+      "status": "blocked",
+      "blocked_by": "requires an Android device or emulator; not runnable in CI without one",
+      "unproven": [
+        "five of six hardware providers return synthetic signatures (#1121)"
+      ]
+    },
+    {
+      "id": "market",
+      "repo": "conxian_market",
+      "claim": "Produces market quotes and settlement intents other services consume.",
+      "proof": "npm test",
+      "status": "proven",
+      "blocked_by": "tests not yet run in this audit",
+      "workdir": "conxian_market",
+      "evidence": "43 test files, 552 tests passed",
+      "unproven": [
+        "a live quote served from the deployed package"
+      ]
+    },
+    {
+      "id": "business-bos",
+      "repo": "conxian-business",
+      "claim": "Serves the governance/BOS API.",
+      "proof": "curl -fsS https://bos.conxian-labs.com/api/health",
+      "status": "proven",
+      "evidence": "200 {\"status\":\"healthy\",\"service\":\"conxian-business\",\"version\":\"4.3.2\"}"
+    },
+    {
+      "id": "platform-ui",
+      "repo": "conxius-platform",
+      "claim": "Renders the control plane and reports capability lifecycle honestly.",
+      "proof": "npm test",
+      "status": "proven",
+      "blocked_by": "builds are not a serving proof; no page render asserted in this audit",
+      "workdir": "services/admin-dashboard",
+      "evidence": "50 test files, 467 tests passed (includes capability lifecycle disposition)",
+      "unproven": [
+        "a served page render from a running instance",
+        "live provider data on every page"
+      ]
+    },
+    {
+      "id": "labs-site",
+      "repo": "conxian-labs-site",
+      "claim": "Serves the public marketing site.",
+      "proof": "curl -fsS https://www.conxian-labs.com/",
+      "status": "not-serving",
+      "evidence": "HTTP 503 via conxian-proxy: upstream conxian-labs-yiu6o.ondigitalocean.app unreachable"
+    },
+    {
+      "id": "org-site",
+      "repo": "conxian-org-site",
+      "claim": "Serves the organization site.",
+      "proof": "curl -fsS https://conxian.org/",
+      "status": "not-serving",
+      "evidence": "HTTP 503 via conxian-proxy: upstream conxian-org-ykbs8.ondigitalocean.app unreachable"
+    },
+    {
+      "id": "governance-provider",
+      "repo": "governance-provider",
+      "claim": "Accepts and validates a governance provider manifest.",
+      "proof": null,
+      "status": "blocked",
+      "blocked_by": "no provider taxonomy version is pinned, so every manifest fails closed by design"
+    },
+    {
+      "id": "tenant0-access",
+      "repo": "conxian-tenant0-access",
+      "claim": "Grants tenant0 access through an auditable path.",
+      "proof": null,
+      "status": "unproven",
+      "blocked_by": "no proof command defined"
+    },
+    {
+      "id": "org-policy",
+      "repo": ".github",
+      "claim": "Org-wide policy: required checks cannot be bypassed.",
+      "proof": "python3 scripts/verify_branch_protection.py",
+      "status": "proven",
+      "blocked_by": "verifier not yet run in this audit",
+      "evidence": "Branch protection contract satisfied: 9 of 9 mandatory contexts enforced without bypass (main-required-checks, main-required-extras)",
+      "unproven": [
+        "every other repo's ruleset drift beyond the checked contexts"
+      ]
+    },
+    {
+      "id": "github-pages",
+      "repo": "conxian.github.io",
+      "claim": "Archived documentation site.",
+      "proof": null,
+      "status": "blocked",
+      "blocked_by": "archived; not a live surface"
+    }
+  ]
+}

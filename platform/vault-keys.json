@@ -96,7 +96,7 @@
       "sopsFile": "nixos/secrets/production.enc.yaml",
       "extract": "SERVICE_KEY_WALLET",
       "consumers": ["conxius-wallet"],
-      "note": "Service-to-service key. The platform never holds wallet custody."
+      "note": "Service-to-service key for the wallet integration. The platform routes only and holds no wallet funds."
     },
     {
       "key": "SERVICE_KEY_UI",

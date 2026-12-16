@@ -41,6 +41,10 @@ jobs:
           repo = os.environ["REPO"]
           sha = os.environ["HEAD_SHA"]
           self_name = "All required checks complete"
+          # The promotion driver waits for this gate, so counting it here would
+          # deadlock: it cannot pass until this job passes, and this job cannot
+          # pass until it does.
+          promotion_driver = "Create immutable promotion candidate"
           timeout_minutes = int(os.environ.get("TIMEOUT_MINUTES", "40"))
           settle_seconds = int(os.environ.get("SETTLE_SECONDS", "60"))
           poll_seconds = int(os.environ.get("POLL_SECONDS", "30"))
@@ -64,7 +68,11 @@ jobs:
           time.sleep(settle_seconds)
           while time.time() < deadline:
               data = fetch()
-              runs = [run for run in data.get("check_runs", []) if run.get("name") != self_name]
+              runs = [
+                  run
+                  for run in data.get("check_runs", [])
+                  if run.get("name") not in (self_name, promotion_driver)
+              ]
               # A PR-body edit re-runs a check and leaves the older run attached to
               # the same sha. Judging every run fails the gate on a superseded
               # result that no re-run can clear; only the newest run per name counts.

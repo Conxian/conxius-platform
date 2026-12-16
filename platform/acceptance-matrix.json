@@ -15,18 +15,15 @@
       "claim": "Takes a card payment, mints a managed API key, and that key authenticates a paid API call.",
       "proof": "python3 scripts/acceptance/money_path_smoke.py",
       "status": "proven",
-      "evidence": "10/11 steps: checkout -> claim -> cxn_agent_* key in Postgres -> GET /api/v1/agent/account 200",
+      "evidence": "Money path proven end to end and enforced: 11/11 steps green in CI (real binary, real Postgres, stubbed Paystack) as a required check on main-required-checks with bypass=0. Customer key is denied /api/v1/chains/list (read:settlement) and reaches /api/v1/agent/account.",
       "unproven": [
-        "Paystack merchant account approval",
-        "ZAR settlement reaching the bank",
-        "GET /api/v1/chains/list with a customer key returns 401 (tier scope, unconfirmed)",
-        "PAYSTACK_CHECKOUT_ENABLED is false until the settlement gate is qualified (Business #2299)"
+        "a real Paystack merchant transaction (stubbed here)",
+        "on-chain protocol fee settlement (#975, state:blocked)"
       ],
       "workdir": "conxian-gateway",
       "tracked_by": [
         "conxian-gateway#1526 (doc claims signing it lacks)",
-        "conxian-gateway#1527 (chains/list 401 with a valid key)",
-        "conxian-gateway#1528 (run the harness in CI)"
+        "conxian-gateway#1528 (harness wired into CI and required)"
       ]
     },
     {
@@ -46,7 +43,7 @@
       ],
       "evidence": "~430 tests green including all 10 replay conformance cases (consume-once, conflict/rollback, contention, retention, reconnect, governance lifecycle, audit rollback)",
       "tracked_by": [
-        "conxian-nexus#913 (ship the conformance fixture)"
+        "conxian-nexus#913 -> PR #915 (README points at the fixture recipe)"
       ]
     },
     {

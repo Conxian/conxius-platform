@@ -751,9 +751,9 @@
   },
   "orbitDisposition": {
     "repository": "Conxian/conxius-orbit",
-    "state": "archived",
+    "state": "deleted",
     "referenceClass": "historical",
     "activeDependency": false,
-    "note": "Orbit-owned records are retained as historical contract descriptions. They are not an execution surface and must not be cited as current runtime availability. Replacement coverage requires a platform-owned deployment and verification contract with current execution evidence."
+    "note": "The repository returns HTTP 404 and no longer exists. Orbit-owned records are retained only as historical contract descriptions; they are not an execution surface and must not be cited as current runtime availability. Nothing can be restored from the repository, so replacement coverage requires a platform-owned deployment and verification contract with current execution evidence."
   }
 }

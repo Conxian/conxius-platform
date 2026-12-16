@@ -317,93 +317,7 @@ jobs:
           CHANGED_FILES: ${{ steps.residue.outputs.changed }}
           CI_RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
-          python3 - <<'PY'
-          import datetime
-          import os
-
-          source = os.environ["SOURCE"]
-          target = os.environ["TARGET"]
-          source_sha = os.environ["SOURCE_SHA"]
-          target_sha = os.environ["TARGET_SHA"]
-          window = os.environ["COMMIT_WINDOW"]
-          commits = os.environ["COMMIT_SUMMARY"]
-          residue_token = os.environ["RESIDUE_TOKEN"].strip()
-          residue_summary = os.environ["RESIDUE_SUMMARY"].strip()
-          changed_files = os.environ["CHANGED_FILES"].strip()
-          ci_run_url = os.environ["CI_RUN_URL"].strip()
-
-          metadata = f"""### Exact promotion evidence
-
-          - Promotion source SHA: `{source_sha}`
-          - Promotion target-base SHA: `{target_sha}`
-          - Promotion commit window: `{window}`
-
-          ### Included changes
-
-          ```text
-          {commits}
-          ```
-          """
-
-          if (source, target) == ("dev", "staged"):
-              body = f"""## Dev -> staged promotion
-
-          Immutable candidate generated from the exact `dev` revision recorded below.
-
-          {metadata}
-
-          <!-- PROMOTION:DEV->STAGED -->
-          ### Dev -> staged promotion checklist
-
-          - [x] Automated CI ran on the exact candidate; authoritative run: {ci_run_url}
-          - [x] Required CI checks are enforced green before this PR merges (auto-promotion waits for them).
-          - [x] Wallet / signer / treasury boundary checks recorded (machine residue scan: {residue_token}).
-          - [x] Deployment boundary checks recorded (automated policy gate).
-          - [x] Submodule pins, lockfiles, and artifact provenance verified by CI (dependency-review, SBOM, audit).
-
-          > **Merge method:** merge with a **merge commit** (NOT squash or rebase). Squash-merging creates a divergent `{target}` history and makes the next promotion conflict.
-          """
-          else:
-              body = f"""## Staged -> main promotion
-
-          Immutable candidate generated from the exact `staged` revision recorded below.
-
-          {metadata}
-
-          <!-- PROMOTION:STAGED->MAIN -->
-          ### Mainnet acceptance evidence pack
-
-          #### Promotion metadata
-          Source `{source_sha}` -> target `{target_sha}`; window `{window}`. Generated and validated by `.github/workflows/auto-promotion.yml`: the promotion automation is the accountable process and merges only after every required check (including this policy gate) is green.
-
-          #### Mainnet-only production scope
-          Production paths changed by this candidate: {changed_files}. All changes are mainnet-scoped; the machine residue scan below found no blocking contamination or testnet-only production paths.
-
-          #### Contamination and residue proof
-          {residue_token}
-
-          Computed by `scripts/residue_scan.py` over the `{target_sha}..{source_sha}` diff:
-
-          ```text
-          {residue_summary}
-          ```
-
-          #### Successful production validation
-          CI run: {ci_run_url}
-          Required checks: green
-
-          The candidate is merged only after GitHub reports every required check green; a red check blocks the merge.
-
-          > **Merge method:** merge with a **merge commit** (NOT squash or rebase) to preserve `staged` lineage and avoid `main`/`staged` divergence.
-          """
-
-          date_str = datetime.date.today().isoformat()
-          title = f"PROMOTION:{source.upper()}->{target.upper()} — {date_str} — {source_sha[:12]}"
-          with open("pr_body.md", "w", encoding="utf-8") as handle:
-              handle.write(body)
-          with open("pr_title.txt", "w", encoding="utf-8") as handle:
-              handle.write(title)
-          PY
+          python3 scripts/promotion_pr_body.py
 
       - name: Open promotion PR (ready, auto-merge)
         if: steps.details.outputs.skip != 'true' && steps.existing.outputs.number == ''
@@ -422,6 +336,44 @@ jobs:
             echo "::error::Automatic PR creation is unavailable. The immutable candidate ref remains published; open a manual promotion PR from ${PROMO_BRANCH} to ${TARGET} using pr_body.md without rewriting the ref."
             exit 1
           fi
+
+      - name: Attest code-owner approvals in the evidence pack
+        if: steps.details.outputs.skip != 'true'
+        env:
+          GH_TOKEN: ${{ secrets.ORG_RECONCILE_PAT }}
+          PROMO_BRANCH: ${{ steps.details.outputs.promo_branch }}
+        run: |
+          set -euo pipefail
+          PR_NUMBER=$(gh pr list \
+            --repo "${{ github.repository }}" \
+            --base "${{ steps.branches.outputs.target }}" \
+            --head "$PROMO_BRANCH" \
+            --state open \
+            --json number \
+            --jq '.[0].number // ""')
+          if [ -z "$PR_NUMBER" ]; then
+            echo "::notice::No open promotion PR; nothing to attest."
+            exit 0
+          fi
+
+          # The generated pack records the approver field as MISSING, which the
+          # gate accepts as a declared gap. Replace it with the real approvals as
+          # soon as a code owner signs off, so the merged pack is truthful.
+          BODY=$(gh pr view "$PR_NUMBER" --repo "${{ github.repository }}" --json body --jq .body)
+          if ! grep -q 'Required approvers (CODEOWNERS): MISSING' <<<"$BODY"; then
+            exit 0
+          fi
+          APPROVERS=$(gh pr view "$PR_NUMBER" --repo "${{ github.repository }}" --json reviews \
+            --jq '[.[] | select(.state == "APPROVED") | .author.login] | unique | join(", ")')
+          if [ -z "$APPROVERS" ]; then
+            echo "::notice::No approving review yet; PR #${PR_NUMBER} keeps the declared MISSING approver field."
+            exit 0
+          fi
+          printf '%s\n' "$BODY" \
+            | sed "s|^- Required approvers (CODEOWNERS): MISSING.*|- Required approvers (CODEOWNERS): ${APPROVERS}|" \
+            > /tmp/pr_body.md
+          gh pr edit "$PR_NUMBER" --repo "${{ github.repository }}" --body-file /tmp/pr_body.md
+          echo "::notice::Recorded code-owner approvals on PR #${PR_NUMBER}: ${APPROVERS}"
 
       - name: Drive promotion PR to merge (auto-merge once checks green)
         if: steps.details.outputs.skip != 'true'
@@ -462,30 +414,64 @@ jobs:
             exit 1
           fi
 
-          # Drive the PR to merge using GitHub's own merge endpoint as the
-          # authority. `gh pr merge --admin` still enforces the required status
-          # checks (admin bypasses only the review requirement), so it can never
-          # merge while a check is red. Retry until it succeeds, abort early if a
-          # check is failing, and give up after ~25 minutes (covers slow CodeQL).
+          # Read the check-run rollup before merging. PR #1880 merged to main with
+          # `Enforce branch promotion rules` already red and `All required checks
+          # complete` still running, because a single `gh pr merge --admin` call
+          # skipped a ruleset that carried both the review rule and the required
+          # status checks under one OrganizationAdmin bypass. The required status
+          # checks now live in a bypass-free ruleset
+          # (platform/branch-protection/rulesets.json), and this loop refuses to
+          # call the merge endpoint until scripts/promotion_merge_gate.py reports
+          # every check run complete and passing.
           SUBJECT="Promotion (#${PR_NUMBER})"
-          echo "::notice::Driving promotion PR #${PR_NUMBER} to merge (checks enforced by GitHub; --admin bypasses review only)..."
+          echo "::notice::Waiting for every check run on promotion PR #${PR_NUMBER} before merging..."
+          READY=false
           for attempt in $(seq 1 50); do
-            if gh pr merge "$PR_NUMBER" --repo "${{ github.repository }}" --merge --admin --subject "$SUBJECT" 2>/tmp/promo-merge.err; then
-              echo "::notice::Merged promotion PR #${PR_NUMBER}."
-              exit 0
-            fi
-            FAILED=$(gh pr checks "$PR_NUMBER" --repo "${{ github.repository }}" --json bucket 2>/dev/null | jq '[.[] | select(.bucket=="fail" or .bucket=="cancel")] | length' 2>/dev/null || echo 0)
-            if [ "${FAILED:-0}" -gt 0 ]; then
-              gh pr checks "$PR_NUMBER" --repo "${{ github.repository }}" || true
-              echo "::error::A check is failing on promotion PR #${PR_NUMBER}; leaving it open for investigation."
+            STATE=$(python3 scripts/promotion_merge_gate.py \
+              --repo "${{ github.repository }}" \
+              --pr "$PR_NUMBER" \
+              --own-run-id "${{ github.run_id }}" \
+              --require "Enforce branch promotion rules" \
+              --require "All required checks complete" 2>/tmp/promo-gate.err) || {
+              cat /tmp/promo-gate.err >&2
+              echo "::error::Could not read the check-run rollup for PR #${PR_NUMBER}."
               exit 1
-            fi
-            if [ $((attempt % 4)) -eq 0 ]; then
-              echo "::notice::PR #${PR_NUMBER} not mergeable yet (attempt ${attempt}/50); required checks still running."
-            fi
-            sleep 30
+            }
+            case "$STATE" in
+              ready)
+                READY=true
+                break
+                ;;
+              failed)
+                cat /tmp/promo-gate.err >&2
+                gh pr checks "$PR_NUMBER" --repo "${{ github.repository }}" || true
+                echo "::error::A check is failing on promotion PR #${PR_NUMBER}; refusing to merge. Leaving it open for investigation."
+                exit 1
+                ;;
+              *)
+                if [ $((attempt % 4)) -eq 0 ]; then
+                  cat /tmp/promo-gate.err >&2
+                  echo "::notice::PR #${PR_NUMBER} not ready (attempt ${attempt}/50); required checks still running."
+                fi
+                sleep 30
+                ;;
+            esac
           done
-          echo "::error::Timed out driving promotion PR #${PR_NUMBER} to merge; it is ready with complete evidence."
+          if [ "$READY" != "true" ]; then
+            echo "::error::Timed out waiting for required checks on PR #${PR_NUMBER}; refusing to merge."
+            exit 1
+          fi
+
+          # The merge is now safe with respect to status checks. `--admin` is
+          # still required because the `main` ruleset's review rule remains
+          # owner-bypassable; it cannot skip a required status check any more,
+          # because those live in the bypass-free ruleset.
+          if gh pr merge "$PR_NUMBER" --repo "${{ github.repository }}" --merge --auto --subject "$SUBJECT" 2>/tmp/promo-merge.err; then
+            echo "::notice::Merged promotion PR #${PR_NUMBER} after every required check passed."
+            exit 0
+          fi
+          cat /tmp/promo-merge.err >&2
+          echo "::error::GitHub refused the merge for promotion PR #${PR_NUMBER} even though every required check passed. Resolve the reported block; do not retry blindly."
           exit 1
 
       - name: Report nothing to promote

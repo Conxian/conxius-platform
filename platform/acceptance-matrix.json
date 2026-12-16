@@ -22,7 +22,12 @@
         "GET /api/v1/chains/list with a customer key returns 401 (tier scope, unconfirmed)",
         "PAYSTACK_CHECKOUT_ENABLED is false until the settlement gate is qualified (Business #2299)"
       ],
-      "workdir": "conxian-gateway"
+      "workdir": "conxian-gateway",
+      "tracked_by": [
+        "conxian-gateway#1526 (doc claims signing it lacks)",
+        "conxian-gateway#1527 (chains/list 401 with a valid key)",
+        "conxian-gateway#1528 (run the harness in CI)"
+      ]
     },
     {
       "id": "nexus",
@@ -39,7 +44,10 @@
       "requires": [
         "disposable Postgres with role 'conformance' and database 'conformance_test'"
       ],
-      "evidence": "~430 tests green including all 10 replay conformance cases (consume-once, conflict/rollback, contention, retention, reconnect, governance lifecycle, audit rollback)"
+      "evidence": "~430 tests green including all 10 replay conformance cases (consume-once, conflict/rollback, contention, retention, reconnect, governance lifecycle, audit rollback)",
+      "tracked_by": [
+        "conxian-nexus#913 (ship the conformance fixture)"
+      ]
     },
     {
       "id": "lib-conxian-core",
@@ -52,7 +60,8 @@
       "evidence": "all suites green (29 tests, 2 ignored)",
       "unproven": [
         "downstream consumers pinning this exact revision"
-      ]
+      ],
+      "tracked_by": []
     },
     {
       "id": "enclave-sdk",
@@ -64,6 +73,9 @@
       "unproven": [
         "every attestation claim",
         "independent security review (#202, #559)"
+      ],
+      "tracked_by": [
+        "blocked: no HSM in CI; attestation is not software-provable"
       ]
     },
     {
@@ -75,6 +87,9 @@
       "blocked_by": "requires an Android device or emulator; not runnable in CI without one",
       "unproven": [
         "five of six hardware providers return synthetic signatures (#1121)"
+      ],
+      "tracked_by": [
+        "blocked: needs an Android device or emulator"
       ]
     },
     {
@@ -88,7 +103,8 @@
       "evidence": "43 test files, 552 tests passed",
       "unproven": [
         "a live quote served from the deployed package"
-      ]
+      ],
+      "tracked_by": []
     },
     {
       "id": "business-bos",
@@ -96,7 +112,8 @@
       "claim": "Serves the governance/BOS API.",
       "proof": "curl -fsS https://bos.conxian-labs.com/api/health",
       "status": "proven",
-      "evidence": "200 {\"status\":\"healthy\",\"service\":\"conxian-business\",\"version\":\"4.3.2\"}"
+      "evidence": "200 {\"status\":\"healthy\",\"service\":\"conxian-business\",\"version\":\"4.3.2\"}",
+      "tracked_by": []
     },
     {
       "id": "platform-ui",
@@ -110,6 +127,9 @@
       "unproven": [
         "a served page render from a running instance",
         "live provider data on every page"
+      ],
+      "tracked_by": [
+        "conxius-platform#1888 (run proofs nightly)"
       ]
     },
     {
@@ -118,7 +138,10 @@
       "claim": "Serves the public marketing site.",
       "proof": "curl -fsS https://www.conxian-labs.com/",
       "status": "not-serving",
-      "evidence": "HTTP 503 via conxian-proxy: upstream conxian-labs-yiu6o.ondigitalocean.app unreachable"
+      "evidence": "HTTP 503 via conxian-proxy: upstream conxian-labs-yiu6o.ondigitalocean.app unreachable",
+      "tracked_by": [
+        "conxius-platform#1889 (503 origins)"
+      ]
     },
     {
       "id": "org-site",
@@ -126,7 +149,10 @@
       "claim": "Serves the organization site.",
       "proof": "curl -fsS https://conxian.org/",
       "status": "not-serving",
-      "evidence": "HTTP 503 via conxian-proxy: upstream conxian-org-ykbs8.ondigitalocean.app unreachable"
+      "evidence": "HTTP 503 via conxian-proxy: upstream conxian-org-ykbs8.ondigitalocean.app unreachable",
+      "tracked_by": [
+        "conxius-platform#1889 (503 origins)"
+      ]
     },
     {
       "id": "governance-provider",
@@ -134,7 +160,10 @@
       "claim": "Accepts and validates a governance provider manifest.",
       "proof": null,
       "status": "blocked",
-      "blocked_by": "no provider taxonomy version is pinned, so every manifest fails closed by design"
+      "blocked_by": "no provider taxonomy version is pinned, so every manifest fails closed by design",
+      "tracked_by": [
+        "blocked: no provider taxonomy version pinned (fails closed by design)"
+      ]
     },
     {
       "id": "tenant0-access",
@@ -149,6 +178,11 @@
         "nexus-admin-api-token P0 vault gap (owner action)",
         "offsite immutable backup copy: 2/3 locations fresh",
         "CircleCI is disabled for this project ('drop-all-build-requests'), so the guard only runs locally"
+      ],
+      "tracked_by": [
+        "conxian-tenant0-access#80 (CI disabled)",
+        "conxian-tenant0-access#81 (P0 vault gap)",
+        "conxian-tenant0-access#82 (offsite backup)"
       ]
     },
     {
@@ -161,6 +195,9 @@
       "evidence": "Branch protection contract satisfied: 9 of 9 mandatory contexts enforced without bypass (main-required-checks, main-required-extras)",
       "unproven": [
         "every other repo's ruleset drift beyond the checked contexts"
+      ],
+      "tracked_by": [
+        "conxian-business#2772 (what the #2299 settlement gate requires)"
       ]
     },
     {
@@ -169,7 +206,10 @@
       "claim": "Archived documentation site.",
       "proof": null,
       "status": "blocked",
-      "blocked_by": "archived; not a live surface"
+      "blocked_by": "archived; not a live surface",
+      "tracked_by": [
+        "blocked: archived"
+      ]
     }
   ]
 }

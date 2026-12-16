@@ -399,3 +399,27 @@ PR [#1880](https://github.com/Conxian/conxius-platform/pull/1880) merged into `m
   records the fixtures that are not keys. **Still unavailable:** no secret is actually readable,
   because no recipient is configured. That is the fail-closed state, and it must not be "fixed"
   by pasting a value into `.env`.
+
+- **G-90 (The crypto payment rail had no evidence contract, and was described as blocked by the
+  fiat rail)**: 🟡 **Partial.** The gateway takes Lightning payments through L402 with no fiat
+  rail, no locally synced Bitcoin node and no operator-run lnbits instance: `NWC_URI` selects
+  Nostr Wallet Connect (any NWC-capable wallet) and `STRIKE_API_KEY` selects hosted invoices.
+  The lnbits backend is the only one that needs a synced node, and it is the one that
+  `conxian-business#2299` recorded as "Lightning — DOWN". Reading that as "Lightning cannot be
+  enabled" put the crypto rail behind a fiat gate that is deliberately held. Measured by
+  building and running `main@2e15a5a`: the boot contract is exactly three values
+  (`API_TOKEN`, `OFFLINE_QUEUE_SECRET`, `SETTLEMENT_INGRESS_SECRET`), `/.well-known/l402`
+  answers `200` while `/.well-known/x402` reports `deprecated: true` and
+  `canonical_rail: "l402"`, an unconfigured backend answers `503 lightning_backend_unavailable`,
+  and a well-formed `NWC_URI` switches the backend to NWC and reaches the invoice step
+  (`504 lightning_backend_timeout` against a deliberately unreal relay). The rail is therefore
+  wired and selectable by configuration. `platform/crypto-rail.evidence.json` records those
+  observations and `scripts/verify_crypto_rail.py` derives the disposition from them, refusing
+  an armed claim backed by the backend refusal, a disarmed claim that does not show it, a
+  qualified claim without a verified preimage, a decayed qualified claim, and a disposition
+  that contradicts the latest production observation. **Still unavailable:** no deployment has
+  verified a preimage, so `settlement.qualified` is false everywhere, and production serves
+  nothing at all — both hostnames return `503 upstream-unavailable` and the tunnel
+  `conxian-gateway-do` is `down` with 0 connections. Arming Lightning also does not make
+  `managed-gateway` sellable: that offer still needs `deploy-orchestrate`, `monitor-control` and
+  `verify-deployment` at `production-supported` with `independentReview` evidence.

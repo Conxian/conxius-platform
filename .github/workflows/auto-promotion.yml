@@ -430,6 +430,7 @@ jobs:
             STATE=$(python3 scripts/promotion_merge_gate.py \
               --repo "${{ github.repository }}" \
               --pr "$PR_NUMBER" \
+              --own-run-id "${{ github.run_id }}" \
               --require "Enforce branch promotion rules" \
               --require "All required checks complete" 2>/tmp/promo-gate.err) || {
               cat /tmp/promo-gate.err >&2

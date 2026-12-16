@@ -40,6 +40,57 @@
 
 ## Session Log
 
+### 2026-12-16 — Org-Wide Acceptance Gate (G-86)
+**Trigger**: #1880 merged with two failing checks. Owner directive: "this is the way I need to
+check the entire org" and "we don't leave work behind but we prepare."
+
+**What was done**:
+- Added `platform/acceptance-matrix.json`: one row per service with its claim, proof command,
+  status (`proven` | `failed` | `unproven` | `blocked` | `not-serving`), evidence, `unproven[]`,
+  and `tracked_by[]` issue links.
+- Added `scripts/acceptance/org_acceptance.py`: prints the truth table, `--run` executes proofs,
+  `--check` fails when a service is marked proven without a proof and evidence, or blocked without
+  a reason. Wired into `scripts/ci/run-lifecycle-control-gates.sh` as `verify_acceptance_claims`,
+  plus `check:acceptance` / `test:acceptance`.
+- Proved the gateway money path end to end with `scripts/acceptance/money_path_smoke.py`
+  (conxian-gateway PR #1524): real binary + real Postgres + stubbed Paystack.
+- Ran every provable service's proof: nexus (~430 tests), lib-conxian-core, market (552),
+  platform-ui (467), tenant0-access (8/8), org-policy (9/9 contexts, no bypass).
+
+**Current truth: 8/14 proven, 0 unproven, 2 not-serving, 4 blocked.**
+
+**Key discoveries**:
+- The two checks that failed on #1880 — `All required checks complete` and `Enforce branch
+  promotion rules` — are now in `main-required-checks` with `bypass=0`. The original ask is closed.
+- `conxian-nexus` `cargo test` exits 101 on a clean checkout: ten conformance tests require an
+  exact disposable fixture (role `conformance`, database `conformance_test`,
+  `ALLOW_DESTRUCTIVE_TEST_RESET=true` as the literal string, no inherited `PG*`). With the fixture,
+  all pass. #439's evidence was blocked by fixture knowledge, not missing code. Tracked by nexus#913.
+- `internal/engine/src/stacks/contract_bridge.rs` claims it signs and broadcasts Clarity calls. It
+  does neither: no serialization, no secp256k1 signing, no `/v2/transactions` anywhere in the repo.
+  Tracked by gateway#1526; the real capability is #975, still `state:blocked` on a testnet vault.
+- Card checkout is complete and works with no merchant account and no money moved, but is gated
+  behind `PAYSTACK_CHECKOUT_ENABLED` (default false) until the settlement gate (Business #2299) is
+  qualified. Whether that gate means fiat payout or on-chain fee distribution decides whether #975
+  is on the critical path to first revenue. Tracked by business#2772.
+- `conxian-tenant0-access` has CircleCI disabled ("drop-all-build-requests"), so its 8-check guard
+  only runs locally. Tracked by tenant0-access#80.
+
+**Files touched**: `platform/acceptance-matrix.json`, `scripts/acceptance/org_acceptance.py`,
+`scripts/ci/run-lifecycle-control-gates.sh`, `package.json`, `AGENTS.md`
+
+**Gaps identified / filed**: conxian-gateway#1526, #1527, #1528; conxian-nexus#913;
+conxian-tenant0-access#80, #81, #82; conxius-platform#1888, #1889; conxian-business#2772.
+
+**Gotchas**:
+- Root `npm install --no-save --no-package-lock --engine-strict=false` does not install vitest; the
+  dashboard suite must be installed and run inside `services/admin-dashboard`.
+- The gateway binds `PORT` and its health route is `/api/v1/health`, not `/health`.
+- The gateway fails closed on boot without `SETTLEMENT_INGRESS_SECRET`, `OFFLINE_QUEUE_SECRET` and
+  `API_TOKEN`, and rejects a `callback_url` outside `PAYSTACK_ALLOWED_CALLBACK_ORIGINS`.
+- `/billing/metered/{tenant_id}` is a GET and is operator-gated; a customer key correctly gets 401.
+- `verify/ci.sh` in tenant0-access needs an unshallowed clone for the backup/restore drill.
+
 ### 2026-12-16 — Promotion Merge Gate Integrity (G-87, G-88, #1880)
 **Trigger**: #1880 merged into `main` with two required checks not green.
 

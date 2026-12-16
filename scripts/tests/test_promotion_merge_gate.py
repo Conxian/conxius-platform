@@ -21,8 +21,25 @@ sys.modules[spec.name] = gate
 spec.loader.exec_module(gate)
 
 
-def run(name: str, conclusion: str | None, status: str = "completed", run_id: int = 1) -> dict:
-    return {"name": name, "conclusion": conclusion, "status": status, "id": run_id}
+def run(
+    name: str,
+    conclusion: str | None,
+    status: str = "completed",
+    run_id: int = 1,
+    workflow_run_id: str | None = None,
+) -> dict:
+    details_url = (
+        f"https://github.com/Conxian/conxius-platform/actions/runs/{workflow_run_id}/job/1"
+        if workflow_run_id
+        else None
+    )
+    return {
+        "name": name,
+        "conclusion": conclusion,
+        "status": status,
+        "id": run_id,
+        "details_url": details_url,
+    }
 
 
 class ClassifyTests(unittest.TestCase):
@@ -92,3 +109,45 @@ class ClassifyTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class OwnRunTests(unittest.TestCase):
+    """The driver must not wait on its own check run.
+
+    Measured on promotion PRs #1886, #1891 and #1893: the log read
+    `running: Create immutable promotion candidate` until the 25-minute limit,
+    because the gate judged the very job that was waiting.
+    """
+
+    def test_own_running_check_is_ignored(self) -> None:
+        state, reasons = gate.classify(
+            [
+                run("Conformance", "success"),
+                run("Create immutable promotion candidate", None, "in_progress",
+                    workflow_run_id="49754218043"),
+            ],
+            ["Conformance"],
+            own_run_id="49754218043",
+        )
+        self.assertEqual(state, gate.READY, reasons)
+
+    def test_another_runs_pending_check_still_blocks(self) -> None:
+        state, reasons = gate.classify(
+            [
+                run("Conformance", "success"),
+                run("Slow job", None, "in_progress", workflow_run_id="111"),
+            ],
+            ["Conformance"],
+            own_run_id="49754218043",
+        )
+        self.assertEqual(state, gate.PENDING)
+        self.assertIn("Slow job", " ".join(reasons))
+
+    def test_no_own_run_id_keeps_the_old_behaviour(self) -> None:
+        state, _ = gate.classify(
+            [run("Create immutable promotion candidate", None, "in_progress",
+                 workflow_run_id="49754218043")],
+            [],
+            own_run_id=None,
+        )
+        self.assertEqual(state, gate.PENDING)

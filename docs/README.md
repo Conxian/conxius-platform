@@ -16,6 +16,7 @@ This index routes readers through the four-tier model defined by the [Informatio
 - [Unified CLI and Client Support Boundary](./architecture/UNIFIED_CLI_AND_CLIENT_SUPPORT_BOUNDARY_2026.md) — the install command, doctor remediation classes, and who provides what
 - [Business Operations Evidence Contract](./operations/BUSINESS_OPERATIONS_EVIDENCE_CONTRACT_2026.md) — the work-item contract, state vocabulary, and evidence boundaries (#1552)
 - [Vault Read SOP](./operations/VAULT_READ_SOP_2026.md) — the read path for every required key, and the fail-closed state while the vault has no recipient (G-89)
+- [Crypto Rail Enablement](./operations/CRYPTO_RAIL_ENABLEMENT_2026.md) — the L402 rail, the three-value boot contract, node-free Lightning backends, and what was measured versus what is proven (G-90)
 - [Client Onboarding & Unified Installer Spec](./architecture/CLIENT_ONBOARDING_AND_UNIFIED_INSTALLER_SPEC_2026.md) — client purchase, installation journey, inputs, and inter-service connectivity harness
 - [Platform Economy Policy](./architecture/PLATFORM_ECONOMY_POLICY_2026.md) — non-custodial, economically neutral platform rules
 - [DAO Integration and Sovereign Governance](./architecture/DAO_INTEGRATION_AND_SOVEREIGN_GOVERNANCE_2026.md) — which DAO systems fit the provider contract, the five-layer plug-in model, and the governance capability taxonomy

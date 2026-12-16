@@ -387,3 +387,15 @@ PR [#1880](https://github.com/Conxian/conxius-platform/pull/1880) merged into `m
   policy, so generator/gate drift fails CI. The merge decision moved to
   `scripts/promotion_merge_gate.py`, which refuses to merge on any failed or unfinished
   check run and treats `cancelled`/`stale` as failures.
+
+- **G-89 (Required keys had no Vault read SOP)**: 🟡 **Partial.** Twenty-four keys are marked
+  required by `.env.schema` / `.env.production.schema`, and nothing bound any of them to a read
+  path: `scripts/provision-secrets.sh` never reads a vault, and `.sops.yaml` scopes
+  `creation_rules` to `nixos/secrets/.*` with its `age_key` and `pgp` recipients still commented
+  out. The inventory now exists (`platform/vault-keys.json`, 16 secret and 8 config) and
+  `scripts/verify_vault_read_sop.py` fails CI when a required key is unclassified, when an entry
+  outlives its key, when a secret names a path outside the vault scope, or when a config entry
+  claims a Vault path. `docs/operations/VAULT_READ_SOP_2026.md` carries the read procedure and
+  records the fixtures that are not keys. **Still unavailable:** no secret is actually readable,
+  because no recipient is configured. That is the fail-closed state, and it must not be "fixed"
+  by pasting a value into `.env`.

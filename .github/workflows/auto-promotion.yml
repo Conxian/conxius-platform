@@ -465,7 +465,7 @@ jobs:
           # still required because the `main` ruleset's review rule remains
           # owner-bypassable; it cannot skip a required status check any more,
           # because those live in the bypass-free ruleset.
-          if gh pr merge "$PR_NUMBER" --repo "${{ github.repository }}" --merge --admin --subject "$SUBJECT" 2>/tmp/promo-merge.err; then
+          if gh pr merge "$PR_NUMBER" --repo "${{ github.repository }}" --merge --auto --subject "$SUBJECT" 2>/tmp/promo-merge.err; then
             echo "::notice::Merged promotion PR #${PR_NUMBER} after every required check passed."
             exit 0
           fi

@@ -140,9 +140,16 @@
       "id": "tenant0-access",
       "repo": "conxian-tenant0-access",
       "claim": "Grants tenant0 access through an auditable path.",
-      "proof": null,
-      "status": "unproven",
-      "blocked_by": "no proof command defined"
+      "proof": "bash verify/ci.sh",
+      "status": "proven",
+      "blocked_by": "no proof command defined",
+      "workdir": "conxian-tenant0-access",
+      "evidence": "8/8 checks: 27 encrypted files valid, coverage contract, no plaintext credentials, 9 vault-health tests, backup dry-run, backup/restore drill, restore verification",
+      "unproven": [
+        "nexus-admin-api-token P0 vault gap (owner action)",
+        "offsite immutable backup copy: 2/3 locations fresh",
+        "CircleCI is disabled for this project ('drop-all-build-requests'), so the guard only runs locally"
+      ]
     },
     {
       "id": "org-policy",

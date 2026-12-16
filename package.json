@@ -10,6 +10,7 @@
     "check:branch-protection": "python3 scripts/verify_branch_protection.py",
     "check:capabilities-catalog": "python3 scripts/verify_capabilities_catalog.py",
     "check:compose-images": "python3 scripts/verify_compose_images.py",
+    "check:vault-read-sop": "python3 scripts/verify_vault_read_sop.py",
     "check:dependencies": "pnpm run check:dependency-consistency",
     "check:dependency-consistency": "node scripts/check-dependency-consistency.mjs",
     "check:derived-offers": "python3 scripts/verify_derived_offers_artifact.py",

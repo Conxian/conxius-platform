@@ -1,0 +1,224 @@
+{
+  "description": "Required-key inventory backing docs/operations/VAULT_READ_SOP_2026.md. Every key the platform marks required in .env.schema or .env.production.schema must appear here with either a Vault read path (kind=secret) or a stated non-secret source (kind=config).",
+  "vault": {
+    "backend": "sops",
+    "operable": false,
+    "reason": "No key material exists behind these paths. .sops.yaml scopes creation_rules to nixos/secrets/.* but its age and pgp recipients are still commented out, so `sops -d` has no key to decrypt with. The read commands below are the canonical form to use once recipients are configured; until then they fail closed, which is the correct behaviour.",
+    "prerequisite": "Set a real age or pgp recipient in .sops.yaml and commit at least one encrypted nixos/secrets/<env>.enc.yaml.",
+    "scope": "nixos/secrets/.*"
+  },
+  "keys": [
+    {
+      "key": "GATEWAY_JWT_SECRET",
+      "kind": "secret",
+      "envs": ["development", "production"],
+      "sopsFile": "nixos/secrets/production.enc.yaml",
+      "extract": "GATEWAY_JWT_SECRET",
+      "consumers": ["conxian-gateway"],
+      "note": "Signs M2M JWTs. Rotating it invalidates every issued token."
+    },
+    {
+      "key": "GATEWAY_ADMIN_API_KEY",
+      "kind": "secret",
+      "envs": ["development", "production"],
+      "sopsFile": "nixos/secrets/production.enc.yaml",
+      "extract": "GATEWAY_ADMIN_API_KEY",
+      "consumers": ["conxian-gateway", "services/admin-dashboard"],
+      "note": "Operator credential. The acceptance harness mints its own fixture instead of reading this."
+    },
+    {
+      "key": "ADMIN_DASHBOARD_API_KEY",
+      "kind": "secret",
+      "envs": ["development", "production"],
+      "sopsFile": "nixos/secrets/production.enc.yaml",
+      "extract": "ADMIN_DASHBOARD_API_KEY",
+      "consumers": ["services/admin-dashboard"],
+      "note": "Gates dashboard API routes via validateAdminAuth."
+    },
+    {
+      "key": "CORE_DB_URI",
+      "kind": "secret",
+      "envs": ["development", "production"],
+      "sopsFile": "nixos/secrets/production.enc.yaml",
+      "extract": "CORE_DB_URI",
+      "consumers": ["services/admin-dashboard"],
+      "note": "Full connection string, so it carries the database password inline. Treat as a credential, not as configuration."
+    },
+    {
+      "key": "SERVICE_KEY_ADMIN_DASHBOARD",
+      "kind": "secret",
+      "envs": ["development", "production"],
+      "sopsFile": "nixos/secrets/production.enc.yaml",
+      "extract": "SERVICE_KEY_ADMIN_DASHBOARD",
+      "consumers": ["services/admin-dashboard"],
+      "note": "Service-to-service key."
+    },
+    {
+      "key": "SERVICE_KEY_GATEWAY",
+      "kind": "secret",
+      "envs": ["development", "production"],
+      "sopsFile": "nixos/secrets/production.enc.yaml",
+      "extract": "SERVICE_KEY_GATEWAY",
+      "consumers": ["conxian-gateway"],
+      "note": "Service-to-service key."
+    },
+    {
+      "key": "SERVICE_KEY_ELIZAOS",
+      "kind": "secret",
+      "envs": ["development", "production"],
+      "sopsFile": "nixos/secrets/production.enc.yaml",
+      "extract": "SERVICE_KEY_ELIZAOS",
+      "consumers": ["services/elizaos-plugin-conxian"],
+      "note": "Service-to-service key."
+    },
+    {
+      "key": "SERVICE_KEY_NEXUS",
+      "kind": "secret",
+      "envs": ["development", "production"],
+      "sopsFile": "nixos/secrets/production.enc.yaml",
+      "extract": "SERVICE_KEY_NEXUS",
+      "consumers": ["conxian-nexus"],
+      "note": "Service-to-service key."
+    },
+    {
+      "key": "SERVICE_KEY_ORBIT",
+      "kind": "secret",
+      "envs": ["development", "production"],
+      "sopsFile": "nixos/secrets/production.enc.yaml",
+      "extract": "SERVICE_KEY_ORBIT",
+      "consumers": ["conxius-orbit (archived)"],
+      "note": "Retained only for the archived Orbit compatibility path. Do not issue a new value."
+    },
+    {
+      "key": "SERVICE_KEY_WALLET",
+      "kind": "secret",
+      "envs": ["development", "production"],
+      "sopsFile": "nixos/secrets/production.enc.yaml",
+      "extract": "SERVICE_KEY_WALLET",
+      "consumers": ["conxius-wallet"],
+      "note": "Service-to-service key for the wallet integration. The platform routes only and holds no wallet funds."
+    },
+    {
+      "key": "SERVICE_KEY_UI",
+      "kind": "secret",
+      "envs": ["development", "production"],
+      "sopsFile": "nixos/secrets/production.enc.yaml",
+      "extract": "SERVICE_KEY_UI",
+      "consumers": ["conxius-platform"],
+      "note": "Service-to-service key."
+    },
+    {
+      "key": "SERVICE_KEY_PULSE_BOS",
+      "kind": "secret",
+      "envs": ["development", "production"],
+      "sopsFile": "nixos/secrets/production.enc.yaml",
+      "extract": "SERVICE_KEY_PULSE_BOS",
+      "consumers": ["services/admin-pulse-bos"],
+      "note": "Service-to-service key."
+    },
+    {
+      "key": "POSTGRES_PASSWORD",
+      "kind": "secret",
+      "envs": ["development", "production"],
+      "sopsFile": "nixos/secrets/production.enc.yaml",
+      "extract": "POSTGRES_PASSWORD",
+      "consumers": ["postgres"],
+      "note": "Database superuser password."
+    },
+    {
+      "key": "GRAFANA_PASSWORD",
+      "kind": "secret",
+      "envs": ["development", "production"],
+      "sopsFile": "nixos/secrets/production.enc.yaml",
+      "extract": "GRAFANA_PASSWORD",
+      "consumers": ["grafana"],
+      "note": "Observability admin password."
+    },
+    {
+      "key": "GCP_SA_KEY_JSON",
+      "kind": "secret",
+      "envs": ["development", "production"],
+      "sopsFile": "nixos/secrets/production.enc.yaml",
+      "extract": "GCP_SA_KEY_JSON",
+      "consumers": ["deployment"],
+      "note": "Service-account key material. A multi-line JSON document, so it must never be echoed into logs."
+    },
+    {
+      "key": "GITHUB_RUNNER_TOKEN",
+      "kind": "secret",
+      "envs": ["development", "production"],
+      "sopsFile": "nixos/secrets/production.enc.yaml",
+      "extract": "GITHUB_RUNNER_TOKEN",
+      "consumers": ["ci"],
+      "note": "Registration token for the self-hosted runner."
+    },
+    {
+      "key": "GCP_PROJECT_ID",
+      "kind": "config",
+      "envs": ["development", "production"],
+      "source": "Deployment configuration; identifies the target project and is not a credential.",
+      "consumers": ["deployment"]
+    },
+    {
+      "key": "GCP_REGION",
+      "kind": "config",
+      "envs": ["development", "production"],
+      "source": "Deployment configuration; not a credential.",
+      "consumers": ["deployment"]
+    },
+    {
+      "key": "GATEWAY_JWT_ISSUER",
+      "kind": "config",
+      "envs": ["development", "production"],
+      "source": "Public claim value that must match the token issuer; not a credential.",
+      "consumers": ["conxian-gateway"]
+    },
+    {
+      "key": "GATEWAY_JWT_AUDIENCE",
+      "kind": "config",
+      "envs": ["development", "production"],
+      "source": "Public claim value that must match the token audience; not a credential.",
+      "consumers": ["conxian-gateway"]
+    },
+    {
+      "key": "CONXIAN_BTC_TX_LIFECYCLE_LIMITED_TX_ALLOWLIST",
+      "kind": "config",
+      "envs": ["development", "production"],
+      "source": "Comma-separated public transaction identifiers for the limited rollout; not a credential.",
+      "consumers": ["conxian-gateway"]
+    },
+    {
+      "key": "POSTGRES_USER",
+      "kind": "config",
+      "envs": ["development", "production"],
+      "source": "Role name; the accompanying secret is POSTGRES_PASSWORD.",
+      "consumers": ["postgres"]
+    },
+    {
+      "key": "GATEWAY_CORS_ORIGIN",
+      "kind": "config",
+      "envs": ["production"],
+      "source": "Public browser origin allowed by CORS; not a credential.",
+      "consumers": ["conxian-gateway"]
+    },
+    {
+      "key": "NEXT_PUBLIC_CORE_API_URL",
+      "kind": "config",
+      "envs": ["production"],
+      "source": "Public API base URL compiled into the browser bundle; by definition not secret.",
+      "consumers": ["services/admin-dashboard"]
+    }
+  ],
+  "notKeys": [
+    {
+      "value": "acceptance-api-token",
+      "location": "conxian-gateway:scripts/acceptance/money_path_smoke.py",
+      "why": "Minted by the harness for a gateway the harness itself launches. A fixture, not a credential, and never valid against a real deployment."
+    },
+    {
+      "value": "acceptance-settlement-secret / acceptance-offline-secret",
+      "location": "conxian-gateway:scripts/acceptance/money_path_smoke.py",
+      "why": "Same local-harness fixture pattern; scoped to a process that exists only for the duration of the run."
+    }
+  ]
+}

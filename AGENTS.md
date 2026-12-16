@@ -40,6 +40,61 @@
 
 ## Session Log
 
+### 2026-12-16 — Promotion Merge Gate Integrity (G-87, G-88, #1880)
+**Trigger**: #1880 merged into `main` with two required checks not green.
+
+**What was done**:
+- Diagnosed two independent defects. The failing check was real: the promotion
+  body generator dropped the `Required approvers (CODEOWNERS)` line that
+  `branch_promotion_policy.py` began requiring in `8735d47`; the `a1431d5`
+  rewrite replaced the template section and nothing bound generator to gate.
+  The merge itself was possible because the `main` ruleset carried
+  `required_status_checks` **and** `pull_request` under one
+  `OrganizationAdmin`/`bypass_mode: pull_request` bypass actor, so the
+  Auto-Promotion `gh pr merge --admin` loop skipped the checks too.
+- Extracted the body into `scripts/promotion_pr_body.py` and added
+  `scripts/tests/test_promotion_pr_body_gate.py`, which runs the rendered body
+  through the real policy. Generator/gate drift now fails CI.
+- Added `scripts/promotion_merge_gate.py`; the workflow waits for `ready`
+  before calling the merge endpoint and aborts on any failed or unfinished run.
+  `cancelled`/`stale` count as failures.
+- Split the live rulesets: `main-required-checks` (9 contexts, `deletion`,
+  `non_fast_forward`, no bypass) and `main` (review rule only, owner bypass
+  retained), both covering `main` and `staged`. Required checks can no longer
+  be bypassed by any token.
+- Declared the contract in `platform/branch-protection/rulesets.json`, enforced
+  by `scripts/verify_branch_protection.py` in the new `Branch Protection
+  Contract` workflow. The invariant: a ruleset carrying required status checks
+  must not carry a bypass actor.
+- The automation now attests real code-owner approvals into the pack instead of
+  leaving `MISSING` when a review exists.
+
+**Key discoveries**:
+- A ruleset bypass applies to the whole ruleset. "Admin bypasses review only" is
+  not a thing; the only way to make checks mandatory is to put them in a ruleset
+  with no bypass actor.
+- The `main` ruleset also covers `refs/heads/staged`, so the same bypass was
+  silently letting dev->staged promotions skip checks and review.
+- `PERSONAL_ACCESS_TOKEN`/`GITHUB_PAT` can write rulesets; the default
+  `GITHUB_TOKEN` reads them but returns 403 on write ("Resource not accessible
+  by integration"). The same token cannot list Actions secrets.
+
+**Gaps identified**:
+- The review rule remains owner-bypassable, so automation can still promote
+  without a human approval. That is #1687's open owner decision, recorded as
+  `MISSING` in every pack.
+
+**Files touched**: `scripts/promotion_pr_body.py`, `scripts/promotion_merge_gate.py`,
+`scripts/verify_branch_protection.py`,
+`scripts/tests/test_promotion_pr_body_gate.py`,
+`scripts/tests/test_promotion_merge_gate.py`,
+`scripts/tests/test_verify_branch_protection.py`,
+`.github/workflows/auto-promotion.yml`,
+`.github/workflows/branch-protection-verify.yml`,
+`.github/workflows/promotion-policy-tests.yml`, `platform/branch-protection/rulesets.json`,
+`.github/CODEOWNERS`, `docs/agents/PROMOTION_RUNBOOK.md`, `docs/GAPS.md`, `package.json`,
+`openspec/changes/2026-12-16-promotion-merge-gate-integrity/`, `AGENTS.md`
+
 ### 2026-11-30 — DAO Governance Provider Boundary (G-83, G-84)
 **Trigger**: Which DAO system should a client run, and does the platform modularise or
 connect to all?

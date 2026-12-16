@@ -356,3 +356,34 @@ and the [Governance Challenges](./community/GOVERNANCE_CHALLENGES.md) ladder.
   declared `unavailable`. `PLATFORM_ECONOMY_POLICY_2026.md` prohibits the platform from
   owning contributor payouts, treasury control, or custody, so the pool must be
   community-owned. All owner-side; recorded in #1712.
+
+## 10. Promotion Merge Gate Integrity (2026-12-16)
+
+PR [#1880](https://github.com/Conxian/conxius-platform/pull/1880) merged into `main` at
+`2026-12-16T04:05:54Z` with `Enforce branch promotion rules` already failing and
+`All required checks complete` still running. Both were required checks. Change:
+[`2026-12-16-promotion-merge-gate-integrity`](../openspec/changes/2026-12-16-promotion-merge-gate-integrity/proposal.md).
+
+- **G-87 (Required status checks were bypassable)**: 🟢 **Closed.** The `main` ruleset
+  carried `required_status_checks` and `pull_request` together with an
+  `OrganizationAdmin` / `bypass_mode: pull_request` bypass actor. A ruleset bypass applies
+  to the whole ruleset, so the Auto-Promotion workflow's `gh pr merge --admin` retry loop
+  skipped the required checks as well as the review. The ruleset is now split:
+  `main-required-checks` (9 contexts, `deletion`, `non_fast_forward`, **no** bypass) and
+  `main` (review rule only, owner bypass retained), both covering `main` and `staged`.
+  The contract is declared in `platform/branch-protection/rulesets.json` and enforced by
+  `scripts/verify_branch_protection.py` in the `Branch Protection Contract` workflow,
+  which fails when a ruleset carries required checks and a bypass actor.
+  **Residual:** the review rule remains owner-bypassable, so an automation token can still
+  promote without a human approval. That is the open decision in
+  [#1687](https://github.com/Conxian/conxius-platform/issues/1687), recorded as `MISSING`
+  in every evidence pack, not a check bypass.
+
+- **G-88 (Promotion body generator could not satisfy its own gate)**: 🟢 **Closed.** The
+  gate began requiring a `Required approvers (CODEOWNERS)` line on 2026-11-30 (`8735d47`);
+  the generated pack lost it in the `a1431d5` rewrite, and nothing bound the two. The
+  body is now rendered by `scripts/promotion_pr_body.py`, and
+  `scripts/tests/test_promotion_pr_body_gate.py` runs the rendered body through the real
+  policy, so generator/gate drift fails CI. The merge decision moved to
+  `scripts/promotion_merge_gate.py`, which refuses to merge on any failed or unfinished
+  check run and treats `cancelled`/`stale` as failures.

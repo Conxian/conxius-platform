@@ -50,7 +50,10 @@
     "check:derived-offers": "python3 scripts/verify_derived_offers_artifact.py",
     "offers:write": "python3 scripts/derive_offers.py --write",
     "derive:offers": "python3 scripts/derive_offers.py",
-    "test:offers": "python3 -m unittest discover -s scripts/tests -p \"test_derive_offers.py\" -v"
+    "test:offers": "python3 -m unittest discover -s scripts/tests -p \"test_derive_offers.py\" -v",
+    "check:branch-protection": "python3 scripts/verify_branch_protection.py",
+    "test:branch-protection": "python3 -m unittest discover -s scripts/tests -p 'test_verify_branch_protection.py' -v",
+    "test:promotion-gates": "python3 -m unittest discover -s scripts/tests -p 'test_*promotion*.py' -v"
   },
   "packageManager": "pnpm@12.21.0",
   "engines": {

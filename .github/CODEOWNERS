@@ -6,8 +6,12 @@
 # Last match wins.
 #
 # Enforcement: the repository "main" ruleset requires 1 approving review and a
-# code-owner review. Organization administrators retain a permanent bypass, so
-# the owner is never blocked (see the ruleset bypass_actors).
+# code-owner review, with an OrganizationAdmin bypass so the owner is never
+# blocked on review. Required status checks are NOT covered by that bypass: they
+# live in the separate "main-required-checks" ruleset, which has no bypass actor,
+# so no token can merge while a required check is red. Do not recombine the two
+# rule kinds — that is how PR #1880 merged with a failing required check. See
+# platform/branch-protection/rulesets.json and scripts/verify_branch_protection.py.
 
 # Default owner: any reviewer-team member can satisfy the code-owner review.
 *                                   @Conxian/reviewers

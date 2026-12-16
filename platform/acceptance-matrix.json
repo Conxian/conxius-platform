@@ -203,13 +203,13 @@
     {
       "id": "github-pages",
       "repo": "conxian.github.io",
-      "claim": "Archived documentation site.",
-      "proof": null,
-      "status": "blocked",
-      "blocked_by": "archived; not a live surface",
+      "claim": "Serves the public repository portfolio index.",
+      "proof": "curl -fsS https://conxian.github.io/",
+      "status": "proven",
       "tracked_by": [
         "blocked: archived"
-      ]
+      ],
+      "evidence": "HTTP 200 on 2026-12-16; GitHub API reports archived=false, has_pages=true, pushed 2026-12-13. Previously recorded as 'archived; not a live surface', which was wrong."
     }
   ]
 }

@@ -51,7 +51,21 @@ function scanCodebase(root: string): ScanResult {
     }
 
     for (const entry of entries) {
-      if (entry === 'node_modules' || entry === '.git' || entry === 'target') continue;
+      // Build outputs are not source. Without these the metric reported a 32MB
+      // turbopack cache blob as the "largest file" and inflated totalFiles.
+      if (
+        entry === 'node_modules' ||
+        entry === '.git' ||
+        entry === 'target' ||
+        entry === '.next' ||
+        entry === 'dist' ||
+        entry === '.turbo' ||
+        entry === 'coverage' ||
+        entry === '__pycache__' ||
+        entry === '.venv'
+      ) {
+        continue;
+      }
 
       const fullPath = join(dir, entry);
       let stat: ReturnType<typeof statSync>;

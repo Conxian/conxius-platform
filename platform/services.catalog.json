@@ -156,13 +156,18 @@
     },
     {
       "repository": "Conxian/conxian.github.io",
-      "role": "public-docs-site",
-      "state": "archived"
+      "role": "public-pages-index",
+      "state": "active"
     },
     {
       "repository": "Conxian/conxius-orbit",
       "role": "archived-compatibility-reference",
-      "state": "archived"
+      "state": "deleted"
+    },
+    {
+      "repository": "Conxian/governance-provider",
+      "role": "governance-provider",
+      "state": "active"
     }
   ],
   "organizationRepositoriesVerifiedAt": "2026-11-29",

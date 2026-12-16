@@ -5,48 +5,48 @@
       "category": "metric",
       "source": "internal",
       "data": {
-        "totalFiles": 2960,
-        "tsFiles": 246,
-        "testFiles": 63,
+        "totalFiles": 927,
+        "tsFiles": 237,
+        "testFiles": 66,
         "apiRoutes": 43,
         "pages": 20,
-        "workflows": 24,
-        "avgFileSize": 33961.78006756757,
+        "workflows": 36,
+        "avgFileSize": 6199.660194174758,
         "largestFiles": [
           {
-            "path": "services/admin-dashboard/.next/cache/turbopack/v16.4.6-54b876b6/00000029.sst",
-            "sizeKB": 32106
+            "path": "docs/archive/AGENTS_archive_session_58.md",
+            "sizeKB": 173
           },
           {
-            "path": "services/admin-dashboard/.next/cache/turbopack/v16.4.6-54b876b6/00000030.sst",
-            "sizeKB": 12952
+            "path": "scripts/agent-coordination.ts",
+            "sizeKB": 169
           },
           {
-            "path": "services/admin-dashboard/.next/cache/turbopack/v16.4.6-54b876b6/00000027.sst",
-            "sizeKB": 8368
+            "path": "docs/images/verification_overview.png",
+            "sizeKB": 143
           },
           {
-            "path": "services/admin-dashboard/.next/cache/turbopack/v16.4.6-54b876b6/00000028.sst",
-            "sizeKB": 4314
+            "path": "pnpm-lock.yaml",
+            "sizeKB": 103
           },
           {
-            "path": "services/admin-dashboard/.next/server/chunks/[root-of-the-server]__18kxmfetjvem9._.js.map",
-            "sizeKB": 4133
+            "path": "services/admin-dashboard/src/lib/support/m2mKeyStore.ts",
+            "sizeKB": 84
           }
         ],
-        "avgFileSizeKB": 33
+        "avgFileSizeKB": 6
       },
       "confidence": 0.98,
-      "lastUpdated": "2026-11-30T01:19:07.763Z",
+      "lastUpdated": "2026-12-16T08:25:08.539Z",
       "tags": [
         "codebase",
         "metrics",
         "structure"
       ],
       "evidence": [
-        "2960 total files",
-        "246 TypeScript files",
-        "24 CI workflows"
+        "927 total files",
+        "237 TypeScript files",
+        "36 CI workflows"
       ]
     },
     "pattern-internal-api-auth": {
@@ -63,7 +63,7 @@
         "convention": "29 of 43 route handlers call validateAdminAuth()"
       },
       "confidence": 0.9,
-      "lastUpdated": "2026-11-30T01:19:07.765Z",
+      "lastUpdated": "2026-12-16T08:25:08.540Z",
       "tags": [
         "api",
         "auth",
@@ -81,18 +81,18 @@
       "source": "internal",
       "data": {
         "type": "ci-workflows",
-        "count": 24,
-        "description": "24 GitHub Actions workflow files detected in .github/workflows"
+        "count": 36,
+        "description": "36 GitHub Actions workflow files detected in .github/workflows"
       },
       "confidence": 0.85,
-      "lastUpdated": "2026-11-30T01:19:07.765Z",
+      "lastUpdated": "2026-12-16T08:25:08.540Z",
       "tags": [
         "ci",
         "workflows",
         "pattern"
       ],
       "evidence": [
-        "24 workflow files detected"
+        "36 workflow files detected"
       ]
     },
     "research-decentralized-systems-2026": {
@@ -186,23 +186,23 @@
       "source": "synthesis",
       "data": {
         "type": "test-file-ratio",
-        "ratio": 0.25609756097560976,
+        "ratio": 0.27848101265822783,
         "threshold": 0.5,
-        "deficit": 0.24390243902439024,
+        "deficit": 0.22151898734177217,
         "measured": "test file count / TypeScript file count",
         "notMeasured": "line or branch coverage; no coverage instrumentation is collected",
         "recommendation": "Raise the test-file ratio or collect measured coverage before claiming coverage"
       },
       "confidence": 0.95,
-      "lastUpdated": "2026-11-30T01:19:07.764Z",
+      "lastUpdated": "2026-12-16T08:25:08.539Z",
       "tags": [
         "testing",
         "coverage",
         "gap"
       ],
       "evidence": [
-        "63 test files for 246 TypeScript files",
-        "Test-file ratio: 25.6%"
+        "66 test files for 237 TypeScript files",
+        "Test-file ratio: 27.8%"
       ]
     },
     "research-dao-governance-landscape-2026": {
@@ -302,7 +302,7 @@
       "research-dao-governance-landscape-2026"
     ]
   },
-  "version": 129,
-  "lastSync": "2026-11-30T07:40:00.000Z",
+  "version": 137,
+  "lastSync": "2026-12-16T08:25:08.540Z",
   "quarantined": []
 }

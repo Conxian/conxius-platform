@@ -1,0 +1,109 @@
+{
+  "contractVersion": "1.0.0",
+  "title": "Crypto payment rail evidence",
+  "description": "The measured state of the gateway Lightning payment rail. This file is evidence, not a claim: every observation records what a probe actually returned, and scripts/verify_crypto_rail.py refuses a disposition that the observations do not support. A wallet-connect URI is never recorded here, because it carries a wallet secret.",
+  "canonicalRail": "l402",
+  "deprecatedRails": [
+    "x402"
+  ],
+  "requiredEnvironment": {
+    "boot": [
+      "API_TOKEN",
+      "OFFLINE_QUEUE_SECRET",
+      "SETTLEMENT_INGRESS_SECRET"
+    ],
+    "lightning": [
+      "NWC_URI"
+    ],
+    "lightningAlternatives": [
+      "STRIKE_API_KEY"
+    ],
+    "note": "The gateway refuses to start without all three boot values and names each missing one. Lightning is armed by NWC_URI (Nostr Wallet Connect, any NWC-capable wallet) or by STRIKE_API_KEY (hosted invoices); the lnbits backend is only the fallback and is the only option that needs a locally synced Bitcoin node. None of these is the fiat card rail."
+  },
+  "maxArmedEvidenceAgeSeconds": 604800,
+  "observations": [
+    {
+      "id": "2026-12-16-production-origin-unreachable",
+      "observedAt": "2026-12-16T15:00:00Z",
+      "environment": "production",
+      "deployment": "https://api.conxian-labs.com and https://gateway.conxian.org",
+      "baseUrl": "https://api.conxian-labs.com",
+      "discovery": {
+        "l402": 503,
+        "x402": 503
+      },
+      "backend": {
+        "provider": "unknown",
+        "state": "unknown"
+      },
+      "probe": {
+        "route": "GET /api/v1/health",
+        "httpStatus": 503,
+        "errorCode": "upstream-unavailable"
+      },
+      "settlement": {
+        "qualified": false
+      },
+      "reasons": [
+        "Both hostnames proxy to gateway-origin.conxian-labs.com and return 503 with reason upstream-unavailable, so no route is served.",
+        "The Cloudflare tunnel conxian-gateway-do (bf603cdb-453) reports status=down with 0 connections.",
+        "The DigitalOcean API answers Unauthorized for the configured key, so the origin cannot be started from here."
+      ]
+    },
+    {
+      "id": "2026-12-16-local-main-2e15a5a-disarmed",
+      "observedAt": "2026-12-16T15:07:26Z",
+      "environment": "local",
+      "deployment": "container built from main@2e15a5a with the repository Dockerfile (cargo build --release --locked --bin gateway)",
+      "baseUrl": "http://127.0.0.1:3000",
+      "discovery": {
+        "l402": 200,
+        "x402": 200
+      },
+      "backend": {
+        "provider": "fail-closed",
+        "state": "disarmed"
+      },
+      "probe": {
+        "route": "POST /api/v1/settle",
+        "httpStatus": 503,
+        "errorCode": "lightning_backend_unavailable"
+      },
+      "settlement": {
+        "qualified": false
+      },
+      "reasons": [
+        "NWC_URI unset and STRIKE_API_KEY unset, so the backend is the fail-closed default.",
+        "Boot logged: Lightning settlement backend: fail-closed default (NWC_URI unset)."
+      ]
+    },
+    {
+      "id": "2026-12-16-local-main-2e15a5a-nwc-armed",
+      "observedAt": "2026-12-16T15:08:00Z",
+      "environment": "local",
+      "deployment": "same image, NWC_URI set to a well-formed wallet-connect URI whose relay host was deliberately not real",
+      "baseUrl": "http://127.0.0.1:3001",
+      "discovery": {
+        "l402": 200,
+        "x402": 200
+      },
+      "backend": {
+        "provider": "nwc",
+        "state": "armed"
+      },
+      "probe": {
+        "route": "POST /api/v1/settle",
+        "httpStatus": 504,
+        "errorCode": "lightning_backend_timeout"
+      },
+      "settlement": {
+        "qualified": false
+      },
+      "notes": [
+        "Boot logged: Lightning settlement backend: NWC (Nostr Wallet Connect) relays=1, so the backend is selected by configuration alone.",
+        "The probe reached the invoice step and timed out only because the relay host did not exist. This proves the rail is wired and selectable; it does not prove a settled payment, and settlement.qualified stays false."
+      ]
+    }
+  ],
+  "disposition": "unavailable"
+}

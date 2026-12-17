@@ -52,6 +52,8 @@ run_check "verify_derived_offers_artifact" python3 scripts/verify_derived_offers
 run_check "verify_governance_provider_slots" python3 scripts/verify_governance_provider_slots.py
 run_check "verify_repository_references" python3 scripts/verify_repository_references.py
 run_check "verify_platform_economy" python3 scripts/verify_platform_economy.py
+run_check "verify_vault_read_sop" python3 scripts/verify_vault_read_sop.py
+run_check "verify_crypto_rail" python3 scripts/verify_crypto_rail.py
 run_check "verify_lifecycle_control_gates" python3 scripts/verify_lifecycle_control_gates.py
 run_check "verify_bos_production_boundary" python3 scripts/verify_bos_production_boundary.py
 run_check "verify_submodule_integrity" python3 scripts/verify_submodule_integrity.py
@@ -64,6 +66,7 @@ run_check "verify_compose_env_templates" python3 scripts/verify_compose_env_temp
 run_check "verify_compose_images" python3 scripts/verify_compose_images.py
 run_check "verify_submodule_secret_filenames" python3 scripts/verify_submodule_secret_filenames.py
 run_check "verify_pr_bos_classification" python3 scripts/verify_pr_bos_classification.py
+run_check "verify_acceptance_claims" python3 scripts/acceptance/org_acceptance.py --check
 
 if (( failures > 0 )); then
   echo >> "${SUMMARY_FILE}"

@@ -81,6 +81,18 @@ Financial modeling in Jupyter notebook (`.ipynb`) research artifacts reveals a d
 - `conxian_market` provides trustless escrow and task completion verification for LLM AI agents without KYC bottlenecks.
 - `conxian-gateway` integrates HTTP-native x402 payment protocol, settling micro-transactions (sub-cent) on high-throughput L2s (Base) while adhering to ISO 4217 / ISO 20022 minor unit scale standards.
 
+> **Correction — measured 2026-12-17.** The sentence above is a strategic hypothesis, not a
+> description of shipped behaviour. The gateway has no x402 settlement and no L2/Base/USDC code
+> path. Its payable per-call lane is **L402 over Lightning**, priced at
+> `L402_PER_CALL_SATOSHI = 1000` sats in sBTC, advertised as `WWW-Authenticate: L402` and
+> authenticated as `Authorization: L402 <macaroon>:<preimage>`. Measured in
+> `conxian-gateway@dev` on 2026-12-17: `internal/api/src/l402_lightning.rs` carries no EVM,
+> Base or USDC branch, and `/.well-known/x402` reports `implemented: false` after gateway
+> #976 (PR #1552). The `usdc` / `base-mainnet` payload in
+> `services/admin-dashboard/src/lib/sidl/x402.ts` is a client-side stablecoin shape with no
+> gateway settlement behind it. 1,000 sats is not a sub-cent price at any plausible BTC
+> valuation.
+
 ---
 
 ## 7. Turnkey Enterprise Infrastructure Framework

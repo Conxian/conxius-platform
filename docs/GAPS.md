@@ -356,3 +356,70 @@ and the [Governance Challenges](./community/GOVERNANCE_CHALLENGES.md) ladder.
   declared `unavailable`. `PLATFORM_ECONOMY_POLICY_2026.md` prohibits the platform from
   owning contributor payouts, treasury control, or custody, so the pool must be
   community-owned. All owner-side; recorded in #1712.
+
+## 10. Promotion Merge Gate Integrity (2026-12-16)
+
+PR [#1880](https://github.com/Conxian/conxius-platform/pull/1880) merged into `main` at
+`2026-12-16T04:05:54Z` with `Enforce branch promotion rules` already failing and
+`All required checks complete` still running. Both were required checks. Change:
+[`2026-12-16-promotion-merge-gate-integrity`](../openspec/changes/2026-12-16-promotion-merge-gate-integrity/proposal.md).
+
+- **G-87 (Required status checks were bypassable)**: 🟢 **Closed.** The `main` ruleset
+  carried `required_status_checks` and `pull_request` together with an
+  `OrganizationAdmin` / `bypass_mode: pull_request` bypass actor. A ruleset bypass applies
+  to the whole ruleset, so the Auto-Promotion workflow's `gh pr merge --admin` retry loop
+  skipped the required checks as well as the review. The ruleset is now split:
+  `main-required-checks` (9 contexts, `deletion`, `non_fast_forward`, **no** bypass) and
+  `main` (review rule only, owner bypass retained), both covering `main` and `staged`.
+  The contract is declared in `platform/branch-protection/rulesets.json` and enforced by
+  `scripts/verify_branch_protection.py` in the `Branch Protection Contract` workflow,
+  which fails when a ruleset carries required checks and a bypass actor.
+  **Residual:** the review rule remains owner-bypassable, so an automation token can still
+  promote without a human approval. That is the open decision in
+  [#1687](https://github.com/Conxian/conxius-platform/issues/1687), recorded as `MISSING`
+  in every evidence pack, not a check bypass.
+
+- **G-88 (Promotion body generator could not satisfy its own gate)**: 🟢 **Closed.** The
+  gate began requiring a `Required approvers (CODEOWNERS)` line on 2026-11-30 (`8735d47`);
+  the generated pack lost it in the `a1431d5` rewrite, and nothing bound the two. The
+  body is now rendered by `scripts/promotion_pr_body.py`, and
+  `scripts/tests/test_promotion_pr_body_gate.py` runs the rendered body through the real
+  policy, so generator/gate drift fails CI. The merge decision moved to
+  `scripts/promotion_merge_gate.py`, which refuses to merge on any failed or unfinished
+  check run and treats `cancelled`/`stale` as failures.
+
+- **G-89 (Required keys had no Vault read SOP)**: 🟡 **Partial.** Twenty-four keys are marked
+  required by `.env.schema` / `.env.production.schema`, and nothing bound any of them to a read
+  path: `scripts/provision-secrets.sh` never reads a vault, and `.sops.yaml` scopes
+  `creation_rules` to `nixos/secrets/.*` with its `age_key` and `pgp` recipients still commented
+  out. The inventory now exists (`platform/vault-keys.json`, 16 secret and 8 config) and
+  `scripts/verify_vault_read_sop.py` fails CI when a required key is unclassified, when an entry
+  outlives its key, when a secret names a path outside the vault scope, or when a config entry
+  claims a Vault path. `docs/operations/VAULT_READ_SOP_2026.md` carries the read procedure and
+  records the fixtures that are not keys. **Still unavailable:** no secret is actually readable,
+  because no recipient is configured. That is the fail-closed state, and it must not be "fixed"
+  by pasting a value into `.env`.
+
+- **G-90 (The crypto payment rail had no evidence contract, and was described as blocked by the
+  fiat rail)**: 🟡 **Partial.** The gateway takes Lightning payments through L402 with no fiat
+  rail, no locally synced Bitcoin node and no operator-run lnbits instance: `NWC_URI` selects
+  Nostr Wallet Connect (any NWC-capable wallet) and `STRIKE_API_KEY` selects hosted invoices.
+  The lnbits backend is the only one that needs a synced node, and it is the one that
+  `conxian-business#2299` recorded as "Lightning — DOWN". Reading that as "Lightning cannot be
+  enabled" put the crypto rail behind a fiat gate that is deliberately held. Measured by
+  building and running `main@2e15a5a`: the boot contract is exactly three values
+  (`API_TOKEN`, `OFFLINE_QUEUE_SECRET`, `SETTLEMENT_INGRESS_SECRET`), `/.well-known/l402`
+  answers `200` while `/.well-known/x402` reports `deprecated: true` and
+  `canonical_rail: "l402"`, an unconfigured backend answers `503 lightning_backend_unavailable`,
+  and a well-formed `NWC_URI` switches the backend to NWC and reaches the invoice step
+  (`504 lightning_backend_timeout` against a deliberately unreal relay). The rail is therefore
+  wired and selectable by configuration. `platform/crypto-rail.evidence.json` records those
+  observations and `scripts/verify_crypto_rail.py` derives the disposition from them, refusing
+  an armed claim backed by the backend refusal, a disarmed claim that does not show it, a
+  qualified claim without a verified preimage, a decayed qualified claim, and a disposition
+  that contradicts the latest production observation. **Still unavailable:** no deployment has
+  verified a preimage, so `settlement.qualified` is false everywhere, and production serves
+  nothing at all — both hostnames return `503 upstream-unavailable` and the tunnel
+  `conxian-gateway-do` is `down` with 0 connections. Arming Lightning also does not make
+  `managed-gateway` sellable: that offer still needs `deploy-orchestrate`, `monitor-control` and
+  `verify-deployment` at `production-supported` with `independentReview` evidence.

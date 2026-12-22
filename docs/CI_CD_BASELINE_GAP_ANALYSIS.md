@@ -5,6 +5,23 @@ defined in [#1103](https://github.com/Conxian/conxius-platform/issues/1103). Las
 
 > **Status (2026-11-01):** Historical baseline. EPIC [#1103](https://github.com/Conxian/conxius-platform/issues/1103) is **closed**. This document records the gap analysis as captured at the date above; consult the closed epic and current CI workflow state for the resolved status of individual gates.
 
+> **Execution state — verified 2026-12-22: no CI executes in this organisation.**
+>
+> Every "Met" in the table below describes a workflow *definition that exists on disk*, not a
+> check that has ever run. Verified directly:
+>
+> | System | State | Evidence |
+> |---|---|---|
+> | GitHub Actions | **Billing-locked — jobs do not start** | 18 checks report `failure` on every commit; jobs execute **0 steps in ~3s**; annotation: *"The job was not started because your account is locked due to a billing issue."* Job logs return `BlobNotFound` because nothing ran. |
+> | CircleCI | **Every project is paused** | Root cause confirmed, not inferred: the trigger API returns `403` — *"Pipeline creation has been disabled for this project"*, `cause: ["drop-all-build-requests"]` — on every project tried (`conxius-platform`, `conxian-nexus`, `conxian-business`, `conxius-enclave-sdk`). The integration itself is healthy: `.circleci/config.yml` exists on `main`, `dev` **and** `staged`, the `circleci.com/hooks/github` webhook is active, and the API token can read project settings. The pause is a stored project flag, settable only in the CircleCI UI — `POST .../enable` (200), `POST .../follow` (500) and `PATCH .../settings` (rejects the field) all failed to clear it. No commit status has ever been reported. |
+> | Local gates | **The only verification that runs** | `scripts/ci/run-lifecycle-control-gates.sh` → **25/25 PASS** on 2026-12-22. |
+>
+> **Consequence:** no commit in this organisation has ever been gated by CI. CircleCI can be restored without
+> waiting for the Actions unlock: unpause each project in the UI, then the `gates` job in `.circleci/config.yml`
+> runs the same 25 checks this document's local result comes from. A statement that a
+> behaviour is "proven in CI" is unverifiable until GitHub Actions is unlocked or CircleCI is
+> activated. Read the table below as a description of intent, not of enforcement.
+
 ## Gap Summary
 
 | Gate | Current State | Target | Status |

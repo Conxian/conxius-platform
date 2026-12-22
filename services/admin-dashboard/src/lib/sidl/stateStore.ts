@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { createHash, randomUUID } from "node:crypto";
-import { DEFAULT_CART_MANDATES, DEFAULT_FRONTENDS, DEFAULT_OPERATORS, DEFAULT_SIDL_PROPOSALS } from "./defaults";
+import { DEFAULT_FRONTENDS, DEFAULT_OPERATORS, DEFAULT_SIDL_PROPOSALS, demoCartMandates } from "./defaults";
 import type {
   CartMandate,
   CheckoutEvent,
@@ -371,7 +371,7 @@ function createDefaultState(nowIso: string): PersistedSidlState {
     voteEvents: [],
     voteTallies: defaultTalliesForProposals(DEFAULT_SIDL_PROPOSALS),
     cartMandates: Object.fromEntries(
-      Object.entries(DEFAULT_CART_MANDATES).map(([id, mandate]) => [id, cloneCartMandate(mandate)])
+      Object.entries(demoCartMandates(new Date(nowIso))).map(([id, mandate]) => [id, cloneCartMandate(mandate)])
     ),
     checkoutByMandate: {},
     operators: Object.fromEntries(
@@ -481,7 +481,7 @@ function applySeedDefaults(state: PersistedSidlState, nowIso: string): boolean {
     }
   }
 
-  for (const [mandateId, mandate] of Object.entries(DEFAULT_CART_MANDATES)) {
+  for (const [mandateId, mandate] of Object.entries(demoCartMandates(new Date(nowIso)))) {
     if (!state.cartMandates[mandateId]) {
       state.cartMandates[mandateId] = cloneCartMandate(mandate);
       changed = true;

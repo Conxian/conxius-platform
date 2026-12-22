@@ -359,6 +359,117 @@
       "evidence": [
         "docs/architecture/DECENTRALIZED_SYSTEMS_PRODUCTION_READINESS_AND_BUSINESS_OPPORTUNITIES_2026.md"
       ]
+    },
+    "metric:crypto-rail-disposition": {
+      "id": "metric:crypto-rail-disposition",
+      "category": "metric",
+      "source": "synthesis",
+      "data": {
+        "type": "crypto-rail-disposition",
+        "disposition": "unavailable",
+        "canonicalRail": "l402",
+        "deprecatedRails": [
+          "x402"
+        ],
+        "observationCount": 3,
+        "armedObservations": 0,
+        "latestObservation": "2026-12-16-local-main-2e15a5a-nwc-armed",
+        "lightningEnvironment": [
+          "NWC_URI"
+        ],
+        "sellableWhen": "a production payment preimage is verified",
+        "notMeasured": "a settled payment; no production preimage is recorded"
+      },
+      "confidence": 0.95,
+      "lastUpdated": "2026-12-22T11:26:31.000Z",
+      "tags": [
+        "crypto",
+        "l402",
+        "lightning",
+        "rail"
+      ],
+      "evidence": [
+        "platform/crypto-rail.evidence.json",
+        "disposition=unavailable",
+        "3 observation(s), 0 armed"
+      ]
+    },
+    "metric:vault-operability": {
+      "id": "metric:vault-operability",
+      "category": "metric",
+      "source": "synthesis",
+      "data": {
+        "type": "vault-operability",
+        "operable": false,
+        "backend": "sops",
+        "keysCovered": 23,
+        "secretKeys": 15,
+        "configKeys": 8,
+        "prerequisite": "Commit at least one encrypted nixos/secrets/<env>.enc.yaml; the age recipient is now set in .sops.yaml.",
+        "notMeasured": "decryption; no encrypted file exists behind the declared paths"
+      },
+      "confidence": 0.95,
+      "lastUpdated": "2026-12-22T11:26:31.000Z",
+      "tags": [
+        "vault",
+        "sops",
+        "secrets"
+      ],
+      "evidence": [
+        "platform/vault-keys.json",
+        "operable=False",
+        "23 keys (15 secret, 8 config)"
+      ]
+    },
+    "gap:unarmed-revenue-rail": {
+      "id": "gap:unarmed-revenue-rail",
+      "category": "gap",
+      "source": "synthesis",
+      "data": {
+        "type": "unarmed-revenue-rail",
+        "surfaces": 4,
+        "sellableSurfaces": 0,
+        "blocked": [
+          {
+            "id": "l402-settlement",
+            "rail": "l402",
+            "reason": "No production preimage has been verified. The crypto-rail disposition is unavailable.",
+            "requires": "One verified production payment preimage on the canonical L402 rail."
+          },
+          {
+            "id": "subscription-indie",
+            "rail": "lightning-invoice",
+            "reason": "No invoice backend is configured and no Lightning node exists with inbound capacity.",
+            "requires": "A reachable invoice backend plus one settled invoice."
+          },
+          {
+            "id": "subscription-business",
+            "rail": "lightning-invoice",
+            "reason": "No invoice backend is configured and no Lightning node exists with inbound capacity.",
+            "requires": "A reachable invoice backend plus one settled invoice."
+          },
+          {
+            "id": "subscription-fiat",
+            "rail": "fiat-card",
+            "reason": "Fiat onboarding is held by third-party due diligence. Deliberately not live.",
+            "requires": "Third-party diligence to conclude and the rail to be enabled on purpose."
+          }
+        ],
+        "measured": "count of surfaces declared sellable in platform/revenue-path.json",
+        "notMeasured": "willingness to pay; no customer is recorded anywhere in the estate"
+      },
+      "confidence": 0.9,
+      "lastUpdated": "2026-12-22T11:26:31.000Z",
+      "tags": [
+        "revenue",
+        "billing",
+        "gap",
+        "rail"
+      ],
+      "evidence": [
+        "platform/revenue-path.json",
+        "4 surface(s), 0 sellable"
+      ]
     }
   },
   "relationships": {
@@ -374,9 +485,15 @@
     ],
     "pattern-agent-governance-provider-boundary": [
       "research-dao-governance-landscape-2026"
+    ],
+    "metric:crypto-rail-disposition": [
+      "gap:unarmed-revenue-rail"
+    ],
+    "gap:unarmed-revenue-rail": [
+      "metric:crypto-rail-disposition"
     ]
   },
   "version": 141,
-  "lastSync": "2026-12-16T12:35:29.561Z",
+  "lastSync": "2026-12-22T11:26:31.000Z",
   "quarantined": []
 }

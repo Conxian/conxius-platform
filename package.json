@@ -12,6 +12,8 @@
     "check:compose-images": "python3 scripts/verify_compose_images.py",
     "check:vault-read-sop": "python3 scripts/verify_vault_read_sop.py",
     "check:crypto-rail": "python3 scripts/verify_crypto_rail.py",
+    "check:revenue-path": "python3 scripts/verify_revenue_path.py",
+    "check:revenue-path:live": "python3 scripts/verify_revenue_path.py --live",
     "probe:crypto-rail": "python3 scripts/crypto_rail_probe.py",
     "check:dependencies": "pnpm run check:dependency-consistency",
     "check:dependency-consistency": "node scripts/check-dependency-consistency.mjs",
@@ -35,6 +37,7 @@
     "kb:research": "tsx scripts/kb/external-research.ts",
     "kb:status": "tsx -e \"import {knowledgeStore} from './scripts/kb/knowledge-store'; console.log(JSON.stringify(knowledgeStore.getStats(), null, 2))\"",
     "kb:update": "tsx scripts/kb/generate-updates.ts",
+    "kb:verifiers": "python3 scripts/kb/ingest_verifiers.py",
     "lint": "pnpm -r --if-present run lint",
     "offers:write": "python3 scripts/derive_offers.py --write",
     "prepublishOnly": "node -e \"console.error('pnpm publish is disabled for now in this repository; use Git tags and GitHub Releases.'); process.exit(1)\"",
@@ -66,11 +69,11 @@
     "node": ">=26 <27"
   },
   "devDependencies": {
-    "@playwright/test": "^1.66.0",
+    "@playwright/test": "^1.66.1",
     "ajv": "8.20.0",
     "ajv-formats": "3.0.1",
-    "tsx": "4.23.15",
-    "typescript": "7.0.2",
-    "vite": "8.4.2"
+    "tsx": "4.23.16",
+    "typescript": "7.1.2",
+    "vite": "8.4.4"
   }
 }

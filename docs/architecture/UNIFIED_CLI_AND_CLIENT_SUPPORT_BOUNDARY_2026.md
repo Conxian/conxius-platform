@@ -23,7 +23,7 @@ npm install -g @conxian/cli
 conxian init                 # write conxian.json (mode 0600)
 conxian validate             # fail-closed check, no network
 conxian generate --target docker-compose \
-  --gateway-image ghcr.io/conxian/conxian-gateway:0.1.5 \
+  --gateway-image ghcr.io/conxian/conxian-gateway:0.2.0 \
   --nexus-image   ghcr.io/conxian/conxian-nexus:0.4.23
 conxian preflight            # 8-point connectivity check
 conxian doctor               # diagnose + remediation steps

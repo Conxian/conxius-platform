@@ -34,6 +34,7 @@ This index routes readers through the four-tier model defined by the [Informatio
 - [Organization-Wide Alignment Audit (2026-11-29)](./audits/2026-11-29-organization-alignment-audit.md) — all 14 repositories, version/CI/governance drift, and owner-coordinated actions
 - [Org-Wide Asset & Deployment Audit (2026-11-30)](./audits/2026-11-30-org-wide-asset-and-deployment-audit.md) — 16 hostnames, 3 droplets, 12 databases, 10 failing deploy workflows, and what must be deployed
 - [Vault Asset Audit (2026-11-30)](./audits/2026-11-30-vault-asset-audit.md) — wallet distribution channels, OP_VAULT reality check, and gap-register overstatements
+- [Live System Verification (2026-12-22)](./audits/2026-12-22-live-system-verification.md) — every claim re-measured: 471 tests, 2/8 preflight, three 404 repositories, the Nexus release-traceability gap, the red branch-protection gate, and the two vaults
 - [Governance](../GOVERNANCE.md) — decision rights and governance lanes
 - [Whitepaper](./WHITEPAPER.md) — project thesis and vision
 

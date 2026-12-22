@@ -209,6 +209,16 @@
       "consumers": ["services/admin-dashboard"]
     }
   ],
+  "siblingVaults": [
+    {
+      "repository": "Conxian/conxian-tenant0-access",
+      "backend": "AES-256-GCM, key = HKDF-SHA256(VAULT_PASSPHRASE), AAD bound to the secret name",
+      "operable": true,
+      "scope": "Operator and runtime secrets for the tenant0 box and its tunnels: SSH keys, Cloudflare tunnel and Access service tokens, node runes, and per-service database URLs.",
+      "why": "This file describes the sops vault the platform needs and does not yet have. The organisation does already have a working vault, in a private repository, and it is not this one. A reader who concludes from `vault.operable: false` that no Conxian secret can be read is reading a narrower fact than the file implies.",
+      "doesNotCover": "Nothing here authorises the platform to read that vault. The platform's 24 required keys still have no read path, and that remains the blocker this file records."
+    }
+  ],
   "notKeys": [
     {
       "value": "acceptance-api-token",

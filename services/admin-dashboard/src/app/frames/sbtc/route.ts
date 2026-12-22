@@ -1,4 +1,5 @@
-import { renderFarcasterFrameHtml } from "@/lib/sidl/frameHtml";
+import { demoCartMandates } from "@/lib/sidl/defaults";
+import { renderFarcasterFrameHtml, type FrameButton } from "@/lib/sidl/frameHtml";
 import { getSbtcYieldSnapshot } from "@/lib/sidl/gateway";
 import { observeSidlException, observeSidlResponse, startSidlTimer } from "@/lib/sidl/observability";
 import type { FarcasterFrameActionPayload } from "@/lib/sidl/types";
@@ -18,15 +19,19 @@ async function render(req: Request): Promise<Response> {
   const imageUrl = `${origin}/frames/sbtc/image?apy=${encodeURIComponent(apyParam)}&t=${Date.now()}`;
   const postUrl = `${origin}/frames/sbtc`;
 
+  const buttons: [FrameButton, ...FrameButton[]] = [
+    { label: "Refresh", action: "post" },
+    { label: "Vote", action: "link", target: `${origin}/frames/vote` },
+  ];
+  if (Object.keys(demoCartMandates()).length > 0) {
+    buttons.push({ label: "Cart", action: "link", target: `${origin}/api/cart/mandates/sbtc-yield-frame` });
+  }
+
   const html = renderFarcasterFrameHtml({
     title: "Conxian sBTC yield",
     imageUrl,
     postUrl,
-    buttons: [
-      { label: "Refresh", action: "post" },
-      { label: "Vote", action: "link", target: `${origin}/frames/vote` },
-      { label: "Cart", action: "link", target: `${origin}/api/cart/mandates/sbtc-yield-frame` },
-    ],
+    buttons,
     state: JSON.stringify({ snapshot }),
   });
 

@@ -66,7 +66,7 @@ When an enterprise client acquires a Conxian Sovereign License, they receive acc
            │ (Generates NixOS / Docker Compose / Helm configs)
            ▼
 [ Step 4: Pre-Flight Inter-Service Diagnostic Check ]
-           │ (Verifies 6-point connectivity matrix)
+           │ (Verifies 8-point connectivity matrix)
            ▼
 [ Step 5: Production Launch & Telemetry Pulse ]
 ```
@@ -87,7 +87,7 @@ The client provides and configures their required environment parameters:
 | `BITCOIN_RPC_URL` | `https://username:password@btc-node.client.internal:8332` | Bitcoin L1 RPC node endpoint for block height & UTXO verification |
 | `STACKS_RPC_URL` | `https://stacks-node.client.internal:20443` | Stacks L2 RPC endpoint for Nakamoto / sBTC contract calls |
 | `KWIL_DB_URL` | `https://kwil-node.client.internal:8080` | Kwil DB endpoint for Nexus Glass Node verifiable indexing |
-| `GATEWAY_ADMIN_API_KEY` | High-entropy string | Gateway administrative API authorization key |
+| ~~`GATEWAY_ADMIN_API_KEY`~~ | — | **Retired 2026-12-22.** No service reads it; the gateway authenticates `/api/v1` and `/admin/v1` with `API_TOKEN`. The dashboard's operator key is `ADMIN_DASHBOARD_API_KEY`. |
 | `GATEWAY_JWT_SECRET` | 256-bit secret string | Gateway JWT signing and verification secret |
 | `CONXIAN_API_TOKEN` | `cx_live_...` or `cx_test_...` | Platform M2M service token for cross-service authentication |
 | `ENCLAVE_KMS_KEY_ARN` | AWS KMS ARN / GCP Key ID / Enclave Path | Hardware enclave or KMS key reference for non-custodial signing |
@@ -115,7 +115,9 @@ Output generated:
 - Pre-flight diagnostic manifest `installer-manifest.json`
 
 ### Step 4: Pre-Flight Inter-Service Diagnostic Harness Check
-Before booting production services, the installer runs a fail-closed 6-point connectivity diagnostic:
+Before booting production services, the installer runs a fail-closed 8-point connectivity diagnostic
+(`database`, `gateway`, `nexus`, `cache`, `bitcoin-rpc`, `stacks-rpc`, `enclave`, `m2m-token`).
+A pass is connectivity evidence, not commissioning:
 
 ```
                                   +---------------------+
@@ -170,7 +172,7 @@ deployment-tooling repository. That repository was deleted, so `@conxian/cli` (`
 owns installation, manifest generation and pre-flight diagnostics.
 
 **Recommendation**:
-1. Implement a unified TypeScript & Rust installer module `services/admin-dashboard/src/lib/support/installer.ts` providing programmatic installer configuration, environment validation, M2M token binding, and diagnostic checks.
+1. Implement a unified installer module in `packages/cli/src/installer.ts` (`@conxian/cli`), providing installer configuration, environment validation, M2M token binding, and diagnostic checks. The admin dashboard consumes a generated copy (`services/admin-dashboard/src/lib/support/installer.ts`), kept in step by `scripts/sync-installer-core.mjs`.
 2. Expose the installer via the CLI package `@conxian/cli` (`conxian-installer`).
 3. Enforce **fail-closed initialization**: if any required input (DB URI, RPC URL, or M2M token) is missing or unreachable during pre-flight diagnostics, the installer halts deployment immediately with explicit remediation instructions, preventing broken runtime states.
 

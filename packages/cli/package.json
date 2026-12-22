@@ -1,6 +1,6 @@
 {
   "name": "@conxian/cli",
-  "version": "2026.2.0",
+  "version": "2026.3.0",
   "description": "Conxian self-hosted installer, deployment generator, and fail-closed diagnostics",
   "type": "module",
   "bin": {

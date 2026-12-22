@@ -14,13 +14,12 @@ export const DEFAULT_CONFIG_PATH = 'conxian.json';
 /** Keys whose values must never be echoed back to a terminal or a log. */
 export const SECRET_KEYS: ReadonlyArray<keyof InstallerConfig> = [
   'm2mToken',
-  'gatewayAdminKey',
   'gatewayJwtSecret',
   'gatewayFiatWebhookSecret',
   'gatewaySettlementIngressSecret',
-  'gatewayApiToken',
   'gatewayHmacSecret',
   'gatewayOfflineQueueSecret',
+  'dashboardAdminKey',
 ];
 
 export function redactConfig(config: Partial<InstallerConfig>): Record<string, string> {
@@ -45,8 +44,8 @@ const ENV_BINDINGS: ReadonlyArray<[keyof InstallerConfig, string]> = [
   ['bitcoinRpcUrl', 'CONXIAN_BITCOIN_RPC_URL'],
   ['stacksRpcUrl', 'CONXIAN_STACKS_RPC_URL'],
   ['kwilDbUrl', 'CONXIAN_KWIL_DB_URL'],
+  ['kwilDbId', 'CONXIAN_KWIL_DB_ID'],
   ['m2mToken', 'CONXIAN_M2M_TOKEN'],
-  ['gatewayAdminKey', 'CONXIAN_GATEWAY_ADMIN_KEY'],
   ['gatewayJwtSecret', 'CONXIAN_GATEWAY_JWT_SECRET'],
   ['enclaveKmsKeyArn', 'CONXIAN_ENCLAVE_KMS_KEY_ARN'],
   ['gatewayBaseUrl', 'CONXIAN_GATEWAY_BASE_URL'],
@@ -56,10 +55,18 @@ const ENV_BINDINGS: ReadonlyArray<[keyof InstallerConfig, string]> = [
   ['target', 'CONXIAN_TARGET'],
   ['gatewayFiatWebhookSecret', 'CONXIAN_GATEWAY_FIAT_WEBHOOK_SECRET'],
   ['gatewaySettlementIngressSecret', 'CONXIAN_GATEWAY_SETTLEMENT_INGRESS_SECRET'],
-  ['gatewayApiToken', 'CONXIAN_GATEWAY_API_TOKEN'],
   ['gatewayHmacSecret', 'CONXIAN_GATEWAY_HMAC_SECRET'],
   ['gatewayOfflineQueueSecret', 'CONXIAN_GATEWAY_OFFLINE_QUEUE_SECRET'],
+  ['dashboardAdminKey', 'CONXIAN_DASHBOARD_ADMIN_KEY'],
 ];
+
+/** Boolean bindings; the gateway's own flags accept these same truthy spellings. */
+const BOOLEAN_ENV_BINDINGS: ReadonlyArray<[keyof InstallerConfig, string]> = [
+  ['fiatProvidersEnabled', 'CONXIAN_FIAT_PROVIDERS_ENABLED'],
+  ['infobipEnabled', 'CONXIAN_INFOBIP_ENABLED'],
+];
+
+const TRUTHY = new Set(['1', 'true', 'yes', 'on']);
 
 /** Builds a configuration from `CONXIAN_*` variables, for CI and container entrypoints. */
 export function configFromEnv(env: NodeJS.ProcessEnv = process.env): Partial<InstallerConfig> {
@@ -67,6 +74,10 @@ export function configFromEnv(env: NodeJS.ProcessEnv = process.env): Partial<Ins
   for (const [key, variable] of ENV_BINDINGS) {
     const value = env[variable];
     if (value !== undefined && value !== '') config[key] = value;
+  }
+  for (const [key, variable] of BOOLEAN_ENV_BINDINGS) {
+    const value = env[variable];
+    if (value !== undefined && value !== '') config[key] = TRUTHY.has(value.trim().toLowerCase());
   }
   return config as Partial<InstallerConfig>;
 }

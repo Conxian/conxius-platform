@@ -1,7 +1,8 @@
 import { describe, expect, it, beforeEach, afterEach } from 'vitest';
 import { mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import {
   DEFAULT_CONFIG_PATH,
   SECRET_KEYS,
@@ -12,8 +13,19 @@ import {
 } from '../src/config';
 import { classifyFailures, runDoctor, watchDoctor } from '../src/doctor';
 import { envFile, renderTarget } from '../src/generators';
-import type { InstallerConfig, PreFlightDiagnosticReport } from '../src/installer';
-import { generateDeploymentManifest, runPreFlightDiagnostics, validateInstallerConfig } from '../src/installer';
+import type { DeploymentManifest, InstallerConfig, PreFlightDiagnosticReport } from '../src/installer';
+import {
+  CLI_VERSION,
+  GATEWAY_CONDITIONAL_SECRET_KEYS,
+  GATEWAY_HEALTH_PATH,
+  GATEWAY_PERSISTENCE_MODE,
+  GATEWAY_STATE_PATH,
+  GATEWAY_UNCONDITIONAL_SECRET_KEYS,
+  NEXUS_HEALTH_PATH,
+  generateDeploymentManifest,
+  runPreFlightDiagnostics,
+  validateInstallerConfig,
+} from '../src/installer';
 import { main } from '../src/cli';
 
 const validConfig: InstallerConfig = {
@@ -22,12 +34,16 @@ const validConfig: InstallerConfig = {
   bitcoinRpcUrl: 'https://btc.example.com',
   stacksRpcUrl: 'https://stacks.example.com',
   m2mToken: 'cx_live_abcdefghijklmnop',
-  gatewayAdminKey: 'a'.repeat(32),
   gatewayJwtSecret: 'b'.repeat(48),
   gatewayBaseUrl: 'https://gateway.example.com',
   nexusBaseUrl: 'https://nexus.example.com',
   redisUrl: 'redis://redis.example.com:6379',
   target: 'docker-compose',
+};
+
+const pinnedImages = {
+  gatewayImage: 'ghcr.io/conxian/conxian-gateway:0.2.0',
+  nexusImage: 'ghcr.io/conxian/conxian-nexus:0.5.0',
 };
 
 describe('configuration', () => {
@@ -75,6 +91,15 @@ describe('configuration', () => {
     expect(config).not.toHaveProperty('UNRELATED');
   });
 
+  it('parses the feature flags that make a gateway secret mandatory', () => {
+    const config = configFromEnv({
+      CONXIAN_FIAT_PROVIDERS_ENABLED: 'true',
+      CONXIAN_INFOBIP_ENABLED: '0',
+    } as NodeJS.ProcessEnv);
+    expect(config.fiatProvidersEnabled).toBe(true);
+    expect(config.infobipEnabled).toBe(false);
+  });
+
   it('lets environment override file per key, not wholesale', () => {
     const path = join(dir, 'conxian.json');
     writeFileSync(path, JSON.stringify(validConfig));
@@ -94,68 +119,188 @@ describe('configuration', () => {
   });
 });
 
+describe('gateway secret contract', () => {
+  it('separates the secrets the gateway always needs from the provider-gated ones', () => {
+    expect([...GATEWAY_UNCONDITIONAL_SECRET_KEYS]).toEqual([
+      'SETTLEMENT_INGRESS_SECRET',
+      'OFFLINE_QUEUE_SECRET',
+    ]);
+    expect([...GATEWAY_CONDITIONAL_SECRET_KEYS]).toEqual(['FIAT_WEBHOOK_SECRET', 'HMAC_SECRET']);
+  });
+
+  it('does not require a provider secret while that provider is off', () => {
+    expect(validateInstallerConfig(validConfig).valid).toBe(true);
+  });
+
+  it('requires FIAT_WEBHOOK_SECRET once a fiat provider is active', () => {
+    const result = validateInstallerConfig({ ...validConfig, fiatProvidersEnabled: true });
+    expect(result.valid).toBe(false);
+    expect(result.errors.join(' ')).toMatch(/FIAT_WEBHOOK_SECRET/);
+  });
+
+  it('requires HMAC_SECRET once Infobip is active', () => {
+    const result = validateInstallerConfig({ ...validConfig, infobipEnabled: true });
+    expect(result.valid).toBe(false);
+    expect(result.errors.join(' ')).toMatch(/HMAC_SECRET/);
+  });
+
+  it('warns when no gateway endpoint is configured, because preflight then skips it', () => {
+    const { gatewayBaseUrl: _omitted, ...rest } = validConfig;
+    const result = validateInstallerConfig(rest as InstallerConfig);
+    expect(result.valid).toBe(true);
+    expect(result.warnings.join(' ')).toMatch(/gatewayBaseUrl/);
+  });
+
+  it('refuses a settlement secret equal to the fiat webhook secret', () => {
+    const shared = 'c'.repeat(48);
+    const result = validateInstallerConfig({
+      ...validConfig,
+      gatewaySettlementIngressSecret: shared,
+      gatewayFiatWebhookSecret: shared,
+    });
+    expect(result.valid).toBe(false);
+    expect(result.errors.join(' ')).toMatch(/must differ/);
+  });
+
+  it('rejects a short supplied gateway secret', () => {
+    const result = validateInstallerConfig({ ...validConfig, gatewayOfflineQueueSecret: 'short' });
+    expect(result.valid).toBe(false);
+    expect(result.errors.join(' ')).toMatch(/OFFLINE_QUEUE_SECRET/);
+  });
+
+  it('generates distinct secrets so the gateway cannot refuse to start', () => {
+    let counter = 0;
+    const manifest = generateDeploymentManifest(validConfig, {
+      generateSecret: () => `${(counter += 1).toString().padStart(4, '0')}${'d'.repeat(60)}`,
+    });
+    const values = Object.values(manifest.services.gateway.env);
+    expect(values).toHaveLength(4);
+    expect(new Set(values).size).toBe(values.length);
+  });
+});
+
 describe('deployment generators', () => {
   const manifest = generateDeploymentManifest(validConfig, { generateSecret: () => 'c'.repeat(64) });
 
   it('rejects an unpinned image instead of guessing one', () => {
     expect(() =>
-      renderTarget('docker-compose', manifest as never, { gatewayImage: 'ghcr.io/conxian/gw', nexusImage: 'ghcr.io/conxian/nx:1.0.0' })
+      renderTarget('docker-compose', manifest, { ...pinnedImages, gatewayImage: 'ghcr.io/conxian/gw' })
     ).toThrow(/pinned to an explicit tag/);
   });
 
   it('rejects a mutable :latest tag', () => {
     expect(() =>
-      renderTarget('docker-compose', manifest as never, {
-        gatewayImage: 'ghcr.io/conxian/gw:latest',
-        nexusImage: 'ghcr.io/conxian/nx:1.0.0',
-      })
+      renderTarget('docker-compose', manifest, { ...pinnedImages, gatewayImage: 'ghcr.io/conxian/gw:latest' })
     ).toThrow(/must not use the mutable :latest tag/);
   });
 
-  it('renders a compose file with a real nexus service and no inlined secrets', () => {
-    const { filename, content } = renderTarget('docker-compose', manifest as never, {
-      gatewayImage: 'ghcr.io/conxian/conxian-gateway:0.1.5',
-      nexusImage: 'ghcr.io/conxian/conxian-nexus:0.4.23',
-    });
+  it('renders a compose file with the ports, env names and health paths the images use', () => {
+    const { filename, content } = renderTarget('docker-compose', manifest, pinnedImages);
     expect(filename).toBe('docker-compose.production.yml');
-    expect(content).toMatch(/nexus:/);
-    expect(content).toContain('ghcr.io/conxian/conxian-gateway:0.1.5');
-    expect(content).toContain('ghcr.io/conxian/conxian-nexus:0.4.23');
+
+    // Gateway: API_PORT 3000, health under /api/v1, durable state on a volume.
+    expect(content).toContain('API_PORT=3000');
+    expect(content).toContain('API_TOKEN=${API_TOKEN}');
+    expect(content).toContain('M2M_GATEWAY_AUTH_MODE=${M2M_GATEWAY_AUTH_MODE:-legacy}');
+    expect(content).toContain(`GATEWAY_STATE_PATH=${GATEWAY_STATE_PATH}`);
+    expect(content).toContain(`GATEWAY_PERSISTENCE_MODE=${GATEWAY_PERSISTENCE_MODE}`);
+    expect(content).toContain('MOR_WEBHOOK_DATABASE_URL=${MOR_WEBHOOK_DATABASE_URL}');
+    expect(content).toContain(`http://localhost:3000${GATEWAY_HEALTH_PATH}`);
+    expect(content).toContain('gateway_state:/usr/app');
+
+    // Nexus reads STACKS_NODE_RPC_URL and must be told to bind cleartext.
+    expect(content).toContain('STACKS_NODE_RPC_URL=${STACKS_RPC_URL}');
+    expect(content).toContain('NEXUS_ALLOW_CLEARTEXT_BIND=1');
+    expect(content).toContain(`http://localhost:3000${NEXUS_HEALTH_PATH}`);
+    expect(content).toContain('DATABASE_URL=${CORE_DB_URI}');
+    expect(content).toContain('REDIS_URL=${REDIS_URL}');
+
+    // No placeholder service and no invented variables.
+    expect(content).not.toMatch(/nginx:1\.27-alpine/);
+    expect(content).not.toMatch(/^\s+- JWT_SECRET=/m);
+    expect(content).not.toMatch(/^\s+- M2M_TOKEN=/m);
+    expect(content).not.toMatch(/^\s+- PERSISTENCE_MODE=/m);
+    expect(content).not.toMatch(/ADMIN_API_KEY=/);
+    expect(content).not.toMatch(/KWIL_URL=/);
+
     // Secrets are references, never literals.
-    expect(content).toContain('${JWT_SECRET}');
+    expect(content).toContain('${SETTLEMENT_INGRESS_SECRET}');
     expect(content).not.toContain(validConfig.gatewayJwtSecret);
     expect(content).not.toContain(validConfig.m2mToken);
-    expect(content).not.toMatch(/nginx:1\.27-alpine/);
+  });
+
+  it('omits the Kwil variables when no Kwil provider is configured', () => {
+    const { content } = renderTarget('docker-compose', manifest, pinnedImages);
+    expect(content).not.toContain('KWIL_PROVIDER_URL');
+  });
+
+  it('emits the Kwil variables when a provider is configured', () => {
+    const withKwil = generateDeploymentManifest(
+      { ...validConfig, kwilDbUrl: 'https://kwil.example.com', kwilDbId: 'conxian_index' },
+      { generateSecret: () => 'c'.repeat(64) }
+    );
+    const { content } = renderTarget('docker-compose', withKwil, pinnedImages);
+    expect(content).toContain('KWIL_PROVIDER_URL=${KWIL_PROVIDER_URL}');
+    expect(content).toContain('KWIL_DB_ID=${KWIL_DB_ID}');
+  });
+
+  it('renders a dashboard service on its own port when an image is supplied', () => {
+    const { content } = renderTarget('docker-compose', manifest, {
+      ...pinnedImages,
+      dashboardImage: 'ghcr.io/conxian/admin-dashboard:0.3.0',
+    });
+    expect(content).toContain('CORE_API_URL=http://gateway:3000');
+    expect(content).toContain('ADMIN_DASHBOARD_API_KEY=${ADMIN_DASHBOARD_API_KEY}');
+    expect(content).toContain(':3001');
   });
 
   it('renders a NixOS module that runs pre-flight before the units start', () => {
-    const { filename, content } = renderTarget('nixos', manifest as never, {
-      gatewayImage: 'ghcr.io/conxian/conxian-gateway:0.1.5',
-      nexusImage: 'ghcr.io/conxian/conxian-nexus:0.4.23',
-    });
+    const { filename, content } = renderTarget('nixos', manifest, pinnedImages);
     expect(filename).toBe('conxian.nix');
     expect(content).toContain('systemd.services.conxian-preflight');
     expect(content).toContain('before = [ "podman-conxian-gateway.service" ]');
+    expect(content).toContain(`GATEWAY_PERSISTENCE_MODE = "${GATEWAY_PERSISTENCE_MODE}"`);
     expect(content).not.toContain(validConfig.gatewayJwtSecret);
   });
 
+  it('leaves no unresolved Nix interpolation for a gateway secret', () => {
+    // `${SETTLEMENT_INGRESS_SECRET}` in a Nix file is an interpolation of a variable
+    // that does not exist, so the module would not evaluate. Secrets travel in the
+    // environment file instead.
+    const { content } = renderTarget('nixos', manifest, pinnedImages);
+    expect(content).not.toMatch(/\$\{[A-Z_]{3,}\}/);
+    expect(content).toContain('options.conxian');
+    expect(content).toContain('environmentFiles = [ envFile ]');
+  });
+
   it('renders Helm values with empty secrets bound to an existing Secret', () => {
-    const { filename, content } = renderTarget('helm', manifest as never, {
-      gatewayImage: 'ghcr.io/conxian/conxian-gateway:0.1.5',
-      nexusImage: 'ghcr.io/conxian/conxian-nexus:0.4.23',
-    });
+    const { filename, content } = renderTarget('helm', manifest, pinnedImages);
     expect(filename).toBe('values.yaml');
     expect(content).toContain('existingSecret: conxian-secrets');
     expect(content).toContain('repository: ghcr.io/conxian/conxian-gateway');
-    expect(content).toContain('tag: "0.1.5"');
+    expect(content).toContain('tag: "0.2.0"');
+    expect(content).toContain(`healthPath: ${GATEWAY_HEALTH_PATH}`);
+    expect(content).toContain(`healthPath: ${NEXUS_HEALTH_PATH}`);
     expect(content).not.toContain(validConfig.gatewayJwtSecret);
   });
 
   it('emits an env file that carries the generated gateway secrets', () => {
-    const content = envFile(manifest as never);
-    expect(content).toContain('JWT_SECRET=');
-    expect(content).toContain('M2M_TOKEN=cx_live_abcdefghijklmnop');
+    const content = envFile(manifest);
+    expect(content).toContain('API_TOKEN=cx_live_abcdefghijklmnop');
+    expect(content).toContain('GATEWAY_JWT_SECRET=');
+    expect(content).toContain('M2M_GATEWAY_AUTH_MODE=legacy');
+    expect(content).toContain('SETTLEMENT_INGRESS_SECRET=');
+    expect(content).toContain('OFFLINE_QUEUE_SECRET=');
+    expect(content).toContain('ADMIN_DASHBOARD_API_KEY=');
+    expect(content).toContain('POSTGRES_PASSWORD=');
     expect(content).toMatch(/keep it out of version control/i);
+  });
+
+  it('keeps the published CLI version and the manifest version in step', () => {
+    const here = dirname(fileURLToPath(import.meta.url));
+    const pkg = JSON.parse(readFileSync(join(here, '..', 'package.json'), 'utf8')) as { version: string };
+    expect(CLI_VERSION).toBe(pkg.version);
+    expect(manifest.version).toBe(CLI_VERSION);
   });
 });
 
@@ -312,13 +457,14 @@ describe('cli exit codes', () => {
       '--target',
       'docker-compose',
       '--gateway-image',
-      'ghcr.io/conxian/conxian-gateway:0.1.5',
+      pinnedImages.gatewayImage,
       '--nexus-image',
-      'ghcr.io/conxian/conxian-nexus:0.4.23',
+      pinnedImages.nexusImage,
     ]);
     expect(code).toBe(0);
     const written = readFileSync(join(dir, 'docker-compose.production.yml'), 'utf8');
-    expect(written).toContain('conxian-gateway:0.1.5');
+    expect(written).toContain('conxian-gateway:0.2.0');
+    expect(written).toContain('API_PORT=3000');
   });
 
   it('refuses to write a config that fails validation', async () => {
@@ -353,6 +499,17 @@ describe('runPreFlightDiagnostics', () => {
     expect(report.overallScore).toBeLessThanOrEqual(100);
   });
 
+  it('probes the gateway on the path the gateway actually serves', async () => {
+    const seen: string[] = [];
+    const recordingFetch = (async (input: string | URL | Request) => {
+      seen.push(String(input));
+      return healthyFetch(input);
+    }) as typeof fetch;
+    await runPreFlightDiagnostics(validConfig, recordingFetch);
+    expect(seen).toContain(`https://gateway.example.com${GATEWAY_HEALTH_PATH}`);
+    expect(seen).toContain(`https://nexus.example.com${NEXUS_HEALTH_PATH}`);
+  });
+
   it('never reports a dead gateway as healthy', async () => {
     const failingFetch = (async (input: string | URL | Request) => {
       if (String(input).includes('gateway.example.com')) {
@@ -362,5 +519,17 @@ describe('runPreFlightDiagnostics', () => {
     }) as typeof fetch;
     const report = await runPreFlightDiagnostics(validConfig, failingFetch);
     expect(report.components.find((c) => c.component === 'gateway')?.status).toBe('unreachable');
+  });
+});
+
+describe('manifest typing', () => {
+  it('exposes the durable store and dashboard wiring the artifacts reference', () => {
+    const manifest: DeploymentManifest = generateDeploymentManifest(validConfig, {
+      generateSecret: () => 'c'.repeat(64),
+    });
+    expect(manifest.services.gateway.durableStoreUrl).toBe(validConfig.coreDbUri);
+    expect(manifest.services.nexus.databaseUrl).toBe(validConfig.coreDbUri);
+    expect(manifest.services.dashboard.coreApiUrl).toBe('http://gateway:3000');
+    expect(manifest.services.database.password).toMatch(/^c{64}/);
   });
 });

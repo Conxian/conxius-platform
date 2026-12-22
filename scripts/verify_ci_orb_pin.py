@@ -117,10 +117,12 @@ def main() -> int:
     print(f"  exempt:  {', '.join(sorted(pin['exempt'])) or 'none'}")
 
     if args.live:
+        # The reference appears as an alias mapping (`conxian: conxian/ci@0.1.1`), so
+        # anchor on the orb token itself rather than on the whole line.
         expected = re.compile(
-            rf"^\s*{re.escape(pin['orb'])}@{re.escape(pin['version'])}$", re.MULTILINE
+            rf"\b{re.escape(pin['orb'])}@{re.escape(pin['version'])}(?![\w.-])"
         )
-        any_orb = re.compile(r"^\s*([\w.-]+/[\w.-]+)@([\w.:-]+)\s*$", re.MULTILINE)
+        any_orb = re.compile(rf"\b{re.escape(pin['orb'])}@([\w.:-]+)")
         referenced = 0
         for repo in list_repositories():
             config = read_config(repo)

@@ -132,18 +132,26 @@ Two vaults exist and only one works.
 
 The tenant0 vault was opened and verified this session. One defect has no guard:
 
-**The sealed private key does not match the committed public key.**
+**Neither sealed private key matches the public key committed beside it.**
 
-| Artifact | Fingerprint |
+| Artifact | OpenSSH fingerprint |
 |:---|:---|
 | Sealed `id_ed25519.enc.json` | `SHA256:xpAvVfzYHzP0Qi8AoR+NmJzZPztniThYrv7rBeCVZyg` |
 | Committed `id_ed25519.pub.txt` | `SHA256:qk4iFALgDgc1ixcqxS+6e/6n3yRamhklGd0FeGL/BqM` |
-| `do-operator-id_ed25519.pub.txt` | `SHA256:cUYSM5uEjBNJ/xGLDWegBQu0sKqqx55vyWo7P7QoJxE` |
+| Sealed `secrets/do-operator-id_ed25519.enc.json` | `SHA256:fbVpDGLaJmbG3RHnXjtH9gWOaqUfFtV1RxzsSO46U2I` |
+| Committed `do-operator-id_ed25519.pub.txt` | `SHA256:cUYSM5uEjBNJ/xGLDWegBQu0sKqqx55vyWo7P7QoJxE` |
 
-The third row matches the fingerprint recorded in that repository's `DO_DROPLETS.md` exactly,
-which validates the method. `box-setup.sh` installs the public key file; `connect.sh` decrypts
-the private key. Those are two different keypairs, so either the documented login is broken or
-an unrecorded key is authorised on the box. No conformance check compares them, which is why it
+The last row matches the fingerprint recorded in that repository's `DO_DROPLETS.md` exactly, so
+the committed DigitalOcean operator key is the one registered with the provider. The vault seals
+a different private key for the same purpose. The tenant0 pair has the same shape.
+
+Fingerprints were confirmed two ways: by hashing the committed key blob, and by deriving the
+public key from the sealed private key's Ed25519 seed. Both agree, so this is not a parsing
+artefact.
+
+`box-setup.sh` installs the public key file; `connect.sh` decrypts the private key. Those are two
+different keypairs, on both keys. Either the documented login is broken, or unrecorded keys are
+authorised on the box and on the droplets. No conformance check compares them, which is why it
 drifted.
 
 ## Fabricated governance identities

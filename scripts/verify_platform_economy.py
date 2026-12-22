@@ -32,6 +32,15 @@ ALLOWLIST = {
     # visible. They are checked by _check_client_owned_offers instead of by substring.
     "platform/offers.catalog.json",
     "platform/derived-offers.json",
+    # The payment provider registry names custody in order to require a
+    # per-provider declaration and to block conversion/custody activities from
+    # ever being marked available. The token is a control here, never a claim
+    # that the platform holds funds: verify_revenue_path.py refuses a provider
+    # with a gated activity whose status is "available", and refuses a sellable
+    # surface on a rail with no permitted provider. That is the compensating
+    # check, so the substring scan would only produce noise.
+    "platform/payment-providers.json",
+    "platform/revenue-path.json",
 }
 IGNORED_DIRS = {"__tests__", "tests", "docs", "openspec", ".next", "node_modules"}
 LEGACY_SURFACES = {

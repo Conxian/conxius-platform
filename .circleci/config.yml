@@ -60,18 +60,23 @@ jobs:
 
   tests:
     executor: node26
-    parallelism: 2
     steps:
       - checkout
       - pnpm-install
+      # `circleci testsuite run` over .circleci/test-suites.yml fails with
+      # "invalid local testsuite extension use / Local Plugin Not Supported",
+      # so the suite runs directly. It is ~2.5s over 7 files, which makes the
+      # cross-node timing split it replaced pointless anyway.
       - run:
-          name: install the Smarter Testing CLI
+          name: script tests
           command: |
-            curl -fLSs https://circle.ci/cli | sudo bash
-            circleci extension install testsuite
-      - run:
-          name: script tests (split by timing across nodes)
-          command: circleci testsuite run "scripts"
+            mkdir -p test-results/junit
+            pnpm exec tsx --test \
+              --test-reporter=spec --test-reporter-destination=stdout \
+              --test-reporter=junit --test-reporter-destination=test-results/junit/scripts.xml \
+              scripts/*.test.ts
+      - store_test_results:
+          path: test-results/junit
 
 workflows:
   ci:

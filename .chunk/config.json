@@ -1,0 +1,20 @@
+{
+  "commands": [
+    {
+      "name": "install",
+      "run": "pnpm install --frozen-lockfile",
+      "local": true
+    },
+    {
+      "name": "test",
+      "run": "pnpm run test",
+      "role": "gate",
+      "timeout": 300,
+      "local": true
+    }
+  ],
+  "vcs": {
+    "org": "Conxian",
+    "repo": "conxius-platform"
+  }
+}

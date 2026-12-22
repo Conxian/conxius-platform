@@ -35,6 +35,65 @@ The static pass proves the inventory is internally consistent. The `--live` pass
 gateway actually quotes. Run `--live` **before announcing a price**, because it is the only
 check that measures production rather than intent.
 
+## 2a. Three layers, and why the surface never names a vendor
+
+Staying provider-agnostic is structural, not a habit. Three files, three layers:
+
+| Layer | File | Answers |
+|---|---|---|
+| **Surface** | `platform/revenue-path.json` → `surfaces[]` | what we sell |
+| **Rail** | `platform/revenue-path.json` → `rails{}` | how money moves |
+| **Provider** | `platform/payment-providers.json` | who executes it, and at what cost |
+
+A surface names a **rail**, never a provider. `scripts/verify_revenue_path.py` fails
+if a surface mentions a provider id at all:
+
+```
+revenue-path: surface 'eft-invoice' names provider(s) ['valr-onramp'];
+              surfaces must name a rail, so providers stay swappable
+```
+
+That is what makes swapping LNbits for NWC, or PayFast for VALR, a registry edit
+instead of a surface rewrite. Lock-in becomes a CI failure rather than a code
+review opinion.
+
+### The custody question is encoded, not remembered
+
+Every provider declares an `activity`, and the doctrine status of that activity
+decides what status it may hold:
+
+| Activity | Doctrine | Requires | May be `available`? |
+|---|---|---|---|
+| `collection` | allowed | nothing | yes |
+| `conversion` | requires-counsel | counselRequired | **no — must be `blocked-on-counsel`** |
+| `custody` | prohibited | counselRequired | **no** |
+
+So a provider cannot be quietly marked available if it converts or holds client
+assets. Marking VALR's on-ramp as available fails immediately:
+
+```
+revenue-path: payment-providers: 'valr-onramp' performs 'conversion' and cannot be
+              marked available before counsel; use blocked-on-counsel
+```
+
+This is deliberate. The question "who holds the funds during the sweep?" is the
+one that decides whether a partner integration is commerce or an unlicensed
+crypto asset service. Encoding it means it cannot be skipped by omission.
+
+### `blockedBy` — every unsellable surface names its cause
+
+`configuration` · `infrastructure` · `diligence` · `counsel` · `customer`
+
+Current state, from the verifier:
+
+```
+7 surface(s), 0 sellable
+blocked [configuration=1, counsel=2, customer=1, diligence=1, infrastructure=2]
+```
+
+The `customer=1` is `eft-invoice`, and it is the most important line in the file:
+it is blocked on a buyer, not on engineering.
+
 ## 3. Prerequisite (no rail is armed)
 
 Nothing can be sold today. Each rail needs one thing it does not have:

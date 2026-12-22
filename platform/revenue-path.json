@@ -1,38 +1,59 @@
 {
-  "contractVersion": "1.0.0",
-  "title": "Revenue path — what is sellable and what it requires",
-  "description": "Declares every surface the platform could sell and the rail each one needs. This file is the input to scripts/verify_revenue_path.py, which refuses a sellable surface whose rail is not available. Declaring a surface sellable is a claim; the rail disposition in platform/crypto-rail.evidence.json is the evidence. They must agree.",
+  "contractVersion": "2.0.0",
+  "title": "Revenue path — what is sellable, how money moves, and what is actually blocking it",
+  "description": "Surfaces are what we sell. Rails are how money moves. Providers (platform/payment-providers.json) are who executes a rail. A surface is agnostic to provider: it names a rail, and any provider on that rail whose activity the doctrine permits may serve it. blockedBy names the single thing standing in the way, so 'we do not sell that yet' always has a cause rather than a shrug.",
   "updatedAt": "2026-12-22",
+  "blockedByValues": {
+    "configuration": "A provider is available and a setting is unset. Fixable in minutes.",
+    "infrastructure": "A provider needs standing something up first.",
+    "diligence": "A third party must conclude onboarding. Not ours to force.",
+    "counsel": "A legal opinion and a partner agreement are required before any code.",
+    "customer": "Nothing technical is missing. A buyer is."
+  },
   "rails": {
     "l402": {
       "description": "Per-call Lightning settlement. Canonical crypto rail.",
-      "evidence": "platform/crypto-rail.evidence.json",
-      "requiredEnvironment": ["NWC_URI"],
-      "alternativeEnvironment": ["STRIKE_API_KEY"],
-      "unit": "sat_per_call"
+      "unit": "sat_per_call",
+      "evidence": "platform/crypto-rail.evidence.json"
     },
     "lightning-invoice": {
-      "description": "Subscription billing against a Lightning invoice. Separate code path from L402 and does NOT read NWC_URI.",
-      "evidence": "platform/crypto-rail.evidence.json",
-      "requiredEnvironment": ["LIGHTNING_INVOICE_CREATE_URL", "LIGHTNING_INVOICE_CHECK_URL", "LIGHTNING_INVOICE_API_KEY"],
-      "alternativeEnvironment": ["STRIKE_API_KEY"],
-      "unit": "sat_per_month"
+      "description": "Subscription billing against a Lightning invoice. Separate code path from L402.",
+      "unit": "sat_per_month",
+      "evidence": "platform/crypto-rail.evidence.json"
     },
-    "fiat-card": {
-      "description": "Card/EFT settlement. Held by third-party due diligence; deliberately dark.",
-      "evidence": null,
-      "requiredEnvironment": ["PAYSTACK_SECRET_KEY"],
-      "alternativeEnvironment": [],
-      "unit": "zar_per_month"
+    "bank-transfer": {
+      "description": "Client pays an invoice by bank transfer. No processor in the flow.",
+      "unit": "zar_per_invoice",
+      "evidence": null
+    },
+    "card": {
+      "description": "Card or instant EFT via a payment processor.",
+      "unit": "zar_per_month",
+      "evidence": null
+    },
+    "crypto-fiat-conversion": {
+      "description": "Converting an asset on the client's behalf. A regulated activity in its own right.",
+      "unit": "zar_per_conversion",
+      "evidence": null
     }
   },
   "surfaces": [
     {
+      "id": "eft-invoice",
+      "rail": "bank-transfer",
+      "sellable": false,
+      "blockedBy": "customer",
+      "reason": "No client has been invoiced. Nothing technical is missing: no processor, no licence, no custody, no engineering.",
+      "requires": "A buyer and an invoice. This is the only surface where the remaining work is not ours to build.",
+      "note": "Listed first among the available rails: the fastest real revenue and it needs no rail at all."
+    },
+    {
       "id": "l402-settlement",
       "rail": "l402",
       "sellable": false,
-      "reason": "No production preimage has been verified. The crypto-rail disposition is unavailable.",
-      "requires": "One verified production payment preimage on the canonical L402 rail.",
+      "blockedBy": "configuration",
+      "reason": "NWC_URI is unset, so the gateway runs the fail-closed Lightning backend and no invoice can be issued.",
+      "requires": "One production payment preimage. Arming is one variable: NWC_URI.",
       "endpoint": "/api/v1/agent/settle",
       "priceSats": 1000
     },
@@ -40,8 +61,9 @@
       "id": "subscription-indie",
       "rail": "lightning-invoice",
       "sellable": false,
-      "reason": "No invoice backend is configured and no Lightning node exists with inbound capacity.",
-      "requires": "A reachable invoice backend plus one settled invoice.",
+      "blockedBy": "infrastructure",
+      "reason": "No invoice backend is reachable. The LNbits instance returns HTTP 520, and InvoiceBackendSelector has no NWC variant.",
+      "requires": "NWC support in InvoiceBackendSelector (gateway #1619), or a working LIGHTNING_INVOICE_* backend.",
       "plan": "indie",
       "priceSats": 37700
     },
@@ -49,23 +71,42 @@
       "id": "subscription-business",
       "rail": "lightning-invoice",
       "sellable": false,
-      "reason": "No invoice backend is configured and no Lightning node exists with inbound capacity.",
-      "requires": "A reachable invoice backend plus one settled invoice.",
+      "blockedBy": "infrastructure",
+      "reason": "No invoice backend is reachable. The LNbits instance returns HTTP 520, and InvoiceBackendSelector has no NWC variant.",
+      "requires": "NWC support in InvoiceBackendSelector (gateway #1619), or a working LIGHTNING_INVOICE_* backend.",
       "plan": "business",
       "priceSats": 128000
     },
     {
-      "id": "subscription-fiat",
-      "rail": "fiat-card",
+      "id": "subscription-card",
+      "rail": "card",
       "sellable": false,
-      "reason": "Fiat onboarding is held by third-party due diligence. Deliberately not live.",
-      "requires": "Third-party diligence to conclude and the rail to be enabled on purpose.",
+      "blockedBy": "diligence",
+      "reason": "Paystack and PayFast onboarding is held by third-party due diligence. Deliberately dark by owner decision.",
+      "requires": "Diligence to conclude. Then it is configuration, not engineering.",
       "plan": "business"
+    },
+    {
+      "id": "crypto-fiat-onramp",
+      "rail": "crypto-fiat-conversion",
+      "sellable": false,
+      "blockedBy": "counsel",
+      "reason": "Converting an asset for a client is a crypto asset service activity needing our own authorisation. A counterparty's licence does not extend to our activity.",
+      "requires": "Written counsel on who is the client, a signed partner agreement, and a decision on whether any funds rest with us."
+    },
+    {
+      "id": "crypto-fiat-offramp",
+      "rail": "crypto-fiat-conversion",
+      "sellable": false,
+      "blockedBy": "counsel",
+      "reason": "Executing settlement on a client's funds and taking a position in the flow is the shape the doctrine forbids without counsel.",
+      "requires": "Written counsel, partner agreement, and confirmation that Conxian never holds a client balance."
     }
   ],
   "notes": [
-    "Zero surfaces are sellable as of 2026-12-22. That is the honest state and the verifier enforces it rather than papering over it.",
-    "To flip a surface to sellable, change sellable to true AND provide the evidence its rail requires. The verifier will refuse the claim if the rail disposition still says unavailable.",
-    "The subscription rail does not read NWC_URI. Arming L402 does not arm subscriptions; they are separate code paths in the gateway."
+    "No surface is sellable as of 2026-12-22. That is the honest state and the verifier enforces it.",
+    "Provider agnosticism is structural: a surface names a rail, never a vendor. Adding VALR or PayFast later means adding a provider entry, not changing a surface.",
+    "The custody question is encoded, not remembered. A provider declaring conversion or custody activity cannot be marked available without counsel being satisfied.",
+    "blockedBy: customer on eft-invoice is the most important line in this file. Everything else is engineering or someone else's queue."
   ]
 }

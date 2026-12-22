@@ -1,0 +1,136 @@
+{
+  "contractVersion": "1.0.0",
+  "title": "Payment provider registry — who may execute each rail, and at what cost",
+  "description": "Every payment provider is data, not code. A rail may have many providers and a surface may be sold through any provider whose activity the doctrine permits. The point of this file is to make the custody and licensing question unskippable: a provider that converts or holds someone else's assets cannot be marked available without a counsel record, so VALR cannot be wired in without someone answering 'who holds the funds'.",
+  "updatedAt": "2026-12-22",
+  "activityClasses": {
+    "collection": {
+      "definition": "The payer moves their own funds to us in exchange for a service. Normal commerce.",
+      "doctrineStatus": "allowed",
+      "counselRequired": false,
+      "example": "A client pays 1,000 sats for one API call."
+    },
+    "conversion": {
+      "definition": "We convert an asset on the client's behalf. This is a crypto asset service activity and needs our own authorisation; a counterparty's licence does not cover it.",
+      "doctrineStatus": "requires-counsel",
+      "counselRequired": true,
+      "example": "Client sends BTC, we convert to ZAR and pay out to their bank."
+    },
+    "custody": {
+      "definition": "We hold a client's asset even briefly. Prohibited by PLATFORM_ECONOMY_POLICY_2026 line 31 and Directive 6.",
+      "doctrineStatus": "prohibited",
+      "counselRequired": true,
+      "example": "An omnibus account holding client balances between sweeps."
+    }
+  },
+  "providers": [
+    {
+      "id": "nwc",
+      "rail": "l402",
+      "activity": "collection",
+      "custody": "self",
+      "description": "Nostr Wallet Connect to the client's own wallet. Funds never enter our control.",
+      "requiredEnvironment": ["NWC_URI"],
+      "counselRequired": false,
+      "status": "available",
+      "evidence": "internal/api/src/lib.rs selects the settlement adapter from NWC_URI via nwc_backend.rs",
+      "note": "Canonical rail. One env var, no node, no bitcoind, no LNbits. Inbound liquidity is the wallet provider's problem."
+    },
+    {
+      "id": "eft",
+      "rail": "bank-transfer",
+      "activity": "collection",
+      "custody": "own-bank",
+      "description": "Client pays an invoice by bank transfer into the company account.",
+      "requiredEnvironment": [],
+      "counselRequired": false,
+      "status": "available",
+      "evidence": "No technical dependency. Requires only a bank account and an invoice.",
+      "note": "Needs no PSP. This is the fastest path to a first rand from a South African B2B client and it is available today."
+    },
+    {
+      "id": "lnbits",
+      "rail": "lightning-invoice",
+      "activity": "collection",
+      "custody": "self",
+      "description": "Self-hosted LNbits invoice backend for subscription billing.",
+      "requiredEnvironment": ["LIGHTNING_INVOICE_CREATE_URL", "LIGHTNING_INVOICE_CHECK_URL", "LIGHTNING_INVOICE_API_KEY"],
+      "counselRequired": false,
+      "status": "unavailable",
+      "evidence": "internal/api/src/billing.rs InvoiceBackendSelector",
+      "note": "Blocked: the instance returns HTTP 520 and needs a synced Bitcoin node behind it. NWC makes it unnecessary for L402."
+    },
+    {
+      "id": "strike",
+      "rail": "lightning-invoice",
+      "activity": "collection",
+      "custody": "third-party",
+      "description": "Strike hosted invoices.",
+      "requiredEnvironment": ["STRIKE_API_KEY"],
+      "counselRequired": false,
+      "status": "unavailable",
+      "evidence": "internal/api/src/billing.rs accepts STRIKE_API_KEY as an alternative backend",
+      "note": "Custodial. Using it breaks the non-custodial claim and should not be promoted as available."
+    },
+    {
+      "id": "paystack",
+      "rail": "card",
+      "activity": "collection",
+      "custody": "third-party",
+      "description": "Card and local payment methods via Paystack.",
+      "requiredEnvironment": ["PAYSTACK_SECRET_KEY"],
+      "counselRequired": false,
+      "status": "blocked-on-diligence",
+      "evidence": "POST /api/v1/billing/paystack/checkout is mounted but absent from /openapi.json",
+      "note": "Held by third-party due diligence. Deliberately dark by owner decision."
+    },
+    {
+      "id": "payfast",
+      "rail": "card",
+      "activity": "collection",
+      "custody": "third-party",
+      "description": "Card and instant EFT via PayFast.",
+      "requiredEnvironment": ["PAYFAST_MERCHANT_ID", "PAYFAST_PASSPHRASE"],
+      "counselRequired": false,
+      "status": "blocked-on-diligence",
+      "evidence": "No gateway integration exists yet",
+      "note": "Held by third-party due diligence. Deliberately dark by owner decision."
+    },
+    {
+      "id": "valr-onramp",
+      "rail": "crypto-fiat-conversion",
+      "activity": "conversion",
+      "custody": "third-party-window",
+      "description": "Client funds pass through a VALR deposit address, are converted, then swept to the client's wallet.",
+      "requiredEnvironment": ["VALR_API_KEY", "VALR_API_SECRET"],
+      "counselRequired": true,
+      "status": "blocked-on-counsel",
+      "evidence": "No integration exists. Proposal only.",
+      "note": "The 'zero idle balance' rule describes intent, not architecture: the conversion window is custody and the conversion itself is a CASP activity requiring Conxian's own authorisation. VALR's FSP does not extend to our activity."
+    },
+    {
+      "id": "valr-offramp",
+      "rail": "crypto-fiat-conversion",
+      "activity": "conversion",
+      "custody": "third-party-window",
+      "description": "Client sends BTC to a VALR deposit address, is converted to ZAR, and paid out to a bank rail.",
+      "requiredEnvironment": ["VALR_API_KEY", "VALR_API_SECRET"],
+      "counselRequired": true,
+      "status": "blocked-on-counsel",
+      "evidence": "No integration exists. Proposal only.",
+      "note": "This is the shape the doctrine forbids without counsel: we would be executing settlement on a client's funds and taking a position in the flow."
+    }
+  ],
+  "licenceClaimsToVerify": [
+    {
+      "claim": "FSCA FSP #53308 authorises crypto asset services",
+      "status": "unverified",
+      "why": "An FSP licence covers specific FAIS service categories. Crypto asset services became a separately licensed category, so coverage must be confirmed, not assumed."
+    },
+    {
+      "claim": "Cayman CIMA provides local (South African) fiat clearing",
+      "status": "unverified",
+      "why": "An offshore licence does not authorise South African fiat clearing or grant a South African bank rail."
+    }
+  ]
+}

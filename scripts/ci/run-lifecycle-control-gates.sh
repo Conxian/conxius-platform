@@ -54,6 +54,7 @@ run_check "verify_repository_references" python3 scripts/verify_repository_refer
 run_check "verify_platform_economy" python3 scripts/verify_platform_economy.py
 run_check "verify_vault_read_sop" python3 scripts/verify_vault_read_sop.py
 run_check "verify_crypto_rail" python3 scripts/verify_crypto_rail.py
+run_check "verify_revenue_path" python3 scripts/verify_revenue_path.py
 run_check "verify_lifecycle_control_gates" python3 scripts/verify_lifecycle_control_gates.py
 run_check "verify_bos_production_boundary" python3 scripts/verify_bos_production_boundary.py
 run_check "verify_submodule_integrity" python3 scripts/verify_submodule_integrity.py

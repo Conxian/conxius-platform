@@ -1,46 +1,47 @@
-# CircleCI lane: activates as soon as the project is set up in CircleCI.
+# CircleCI lane.
+#
+# Shared logic lives in the conxian/ci orb, so a toolchain pin or a JUnit change is made
+# once and reaches every repository. Source: platform/ci/orb/conxian-ci.yml in
+# conxius-platform.
+#
+# This repository declares only what genuinely differs here: pnpm, the monorepo build, and the script tests.
 version: 2.1
+
+orbs:
+  conxian: conxian/ci@0.1.1
+
 jobs:
-  verify:
+  # The lifecycle/control gates are this repository's own verification and have no
+  # shared invariant, so they stay here.
+  gates:
     docker:
-      - image: cimg/node:26.13.1
-    resource_class: medium
+      - image: cimg/python:3.13.1
+    resource_class: small
     steps:
       - checkout
-      - restore_cache:
-          keys:
-            - npm-{{ checksum "pnpm-lock.yaml" }}
       - run:
-          name: install
-          command: sudo npm install -g pnpm@12.21.0 && pnpm install --frozen-lockfile --ignore-scripts
-      - save_cache:
-          key: npm-{{ checksum "pnpm-lock.yaml" }}
-          paths:
-            - node_modules
+          name: install the one third-party gate dependency
+          command: pip install --quiet cryptography
       - run:
-          name: build
-          command: pnpm -r --if-present run build
-  tests:
-    docker:
-      - image: cimg/node:26.13.1
-    parallelism: 2
-    resource_class: medium
-    steps:
-      - checkout
-      - restore_cache:
-          keys:
-            - npm-{{ checksum "pnpm-lock.yaml" }}
-      - run:
-          name: install
-          command: sudo npm install -g pnpm@12.21.0 && pnpm install --frozen-lockfile --ignore-scripts
-      - run:
-          name: install the Smarter Testing CLI
-          command: |
-            curl -fLSs https://circle.ci/cli | sudo bash
-            circleci extension install testsuite
-      - run:
-          name: script tests (split by timing across nodes)
-          command: circleci testsuite run "scripts"
+          name: lifecycle/control gates
+          command: bash scripts/ci/run-lifecycle-control-gates.sh
+      - store_artifacts:
+          path: test-results/lifecycle-control-gates
+          destination: lifecycle-control-gates
+
 workflows:
   ci:
-    jobs: [verify, tests]
+    jobs:
+      - gates
+      - conxian/node-verify:
+          name: verify
+          package_manager: pnpm
+          lockfile: pnpm-lock.yaml
+          build_cmd: pnpm -r --if-present run build
+      - conxian/node-test:
+          name: tests
+          package_manager: pnpm
+          lockfile: pnpm-lock.yaml
+          runner: node-test
+          target: scripts/*.test.ts
+          requires: [verify]

@@ -5,6 +5,21 @@ defined in [#1103](https://github.com/Conxian/conxius-platform/issues/1103). Las
 
 > **Status (2026-11-01):** Historical baseline. EPIC [#1103](https://github.com/Conxian/conxius-platform/issues/1103) is **closed**. This document records the gap analysis as captured at the date above; consult the closed epic and current CI workflow state for the resolved status of individual gates.
 
+> **Execution state — verified 2026-12-22: no CI executes in this organisation.**
+>
+> Every "Met" in the table below describes a workflow *definition that exists on disk*, not a
+> check that has ever run. Verified directly:
+>
+> | System | State | Evidence |
+> |---|---|---|
+> | GitHub Actions | **Billing-locked — jobs do not start** | 18 checks report `failure` on every commit; jobs execute **0 steps in ~3s**; annotation: *"The job was not started because your account is locked due to a billing issue."* Job logs return `BlobNotFound` because nothing ran. |
+> | CircleCI | **Configured, never activated** | `.circleci/config.yml` is committed and the API token is valid (`gh/Conxian` visible), yet `gh/Conxian/<repo>/pipeline` returns **0 pipelines** for all 11 repositories, and `commits/{main}/status` returns `total=0` on all 9 checked repositories. CircleCI has never reported a commit status. |
+> | Local gates | **The only verification that runs** | `scripts/ci/run-lifecycle-control-gates.sh` → **25/25 PASS** on 2026-12-22. |
+>
+> **Consequence:** no commit in this organisation has ever been gated by CI. A statement that a
+> behaviour is "proven in CI" is unverifiable until GitHub Actions is unlocked or CircleCI is
+> activated. Read the table below as a description of intent, not of enforcement.
+
 ## Gap Summary
 
 | Gate | Current State | Target | Status |

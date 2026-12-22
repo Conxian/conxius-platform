@@ -1,6 +1,6 @@
 # Release hygiene
 
-This repository treats GitHub Actions workflows in [`.github/workflows`](./workflows) as the source of truth for what CI can run. Branch protection determines which checks are required to merge.
+This repository treats GitHub Actions workflows in [`.github/workflows`](./workflows) as the source of truth for what CI *would* run. As of 2026-12-22 none of them execute: Actions is billing-locked and jobs fail before their first step, and the CircleCI lane in `.circleci/` is configured but has never produced a pipeline. Branch protection cannot require checks that never report, so merge readiness is currently a local-gate question — see `docs/CI_CD_BASELINE_GAP_ANALYSIS.md`.
 
 Legacy CircleCI configuration is deprecated for this repository, and `.circleci/` is intentionally not used.
 

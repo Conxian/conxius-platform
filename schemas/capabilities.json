@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/Conxian/conxius-platform/schemas/capabilities.json",
   "title": "Conxian Capability Registry",
-  "description": "Capability registry for the Conxian control plane. Each record declares an intended capability, its owning surface, side-effect class, authentication expectation, retryability semantics, and an explicit lifecycle disposition. Registry presence is a declaration, never evidence that a capability is available: a record is only production-supported when its disposition says so and carries provider-owned evidence references. conxius-orbit is an archived compatibility reference, so every orbit-owned record is historical and unavailable.",
+  "description": "Capability registry for the Conxian control plane. Each record declares an intended capability, its owning surface, side-effect class, authentication expectation, retryability semantics, and an explicit lifecycle disposition. Registry presence is a declaration, never evidence that a capability is available: a record is only production-supported when its disposition says so and carries provider-owned evidence references.",
   "contractVersion": "1.0.0",
   "published": "2026-07-03",
   "canonicalContract": "https://github.com/Conxian/conxius-platform/blob/main/docs/REPO_BOUNDARY_CONTRACT_V1.md",
@@ -12,15 +12,6 @@
     "verify-deployment",
     "lifecycle-gate",
     "monitor-control",
-    "deploy-chain",
-    "monitor-chain",
-    "diagnose",
-    "detect",
-    "template",
-    "devnet",
-    "verify-chain",
-    "config",
-    "wallet",
     "market-quote",
     "market-swap",
     "membership-observe",
@@ -197,240 +188,6 @@
         "maxEvidenceAgeSeconds": 7776000,
         "bitcoinRooted": true,
         "note": "Operational and monitored: the signed platform manifest attests api, implementation, integration and productionSupport. independentReview is not evidenced, so this cannot be production-supported and cannot back a supported-tier offer."
-      }
-    },
-    {
-      "id": "deploy-chain",
-      "name": "Chain-Specific Deployment",
-      "owner": "orbit",
-      "description": "Executes deployment of contracts, configurations, and services onto a specific target chain (Stacks, Bitcoin L2, etc.).",
-      "inputSchema": {
-        "ref": "schemas/deployment-manifest.schema.json",
-        "description": "Platform-issued deployment manifest with target chain and artifact references."
-      },
-      "outputSchema": {
-        "ref": "schemas/verification-result.schema.json",
-        "description": "Chain-specific verification result confirming deployment outcome."
-      },
-      "sideEffectClass": "write",
-      "authentication": "Chain-specific deployer key (non-custodial, no protocol-signing custody)",
-      "retryability": "conditional \u2014 retry safe if previous attempt failed before on-chain confirmation; requires idempotency check",
-      "disposition": {
-        "lifecycleState": "historical",
-        "ownerRepository": "Conxian/conxius-orbit",
-        "productionSupported": false,
-        "evidence": "none",
-        "evidenceRefs": [],
-        "note": "Orbit is archived. Historical contract description only; no current execution surface, no production support.",
-        "bitcoinRooted": true
-      }
-    },
-    {
-      "id": "monitor-chain",
-      "name": "Chain-Aware Monitoring",
-      "owner": "orbit",
-      "description": "Monitors deployed contracts and services on target chains, reporting health, block height, and transaction confirmation status.",
-      "inputSchema": {
-        "ref": "internal",
-        "description": "Chain RPC endpoints, contract addresses, and health probe configuration."
-      },
-      "outputSchema": {
-        "ref": "internal",
-        "description": "Monitoring events and health metrics consumable by platform telemetry."
-      },
-      "sideEffectClass": "read",
-      "authentication": "Read-only chain RPC access (no signing keys)",
-      "retryability": "safe to retry \u2014 monitoring is continuous and lossy-tolerant",
-      "disposition": {
-        "lifecycleState": "historical",
-        "ownerRepository": "Conxian/conxius-orbit",
-        "productionSupported": false,
-        "evidence": "none",
-        "evidenceRefs": [],
-        "note": "Orbit is archived. Historical contract description only; no current execution surface, no production support.",
-        "bitcoinRooted": true
-      }
-    },
-    {
-      "id": "diagnose",
-      "name": "Diagnostic Operations",
-      "owner": "orbit",
-      "description": "Runs diagnostic checks against deployed contracts and chain state to surface anomalies, configuration drift, or performance degradation.",
-      "inputSchema": {
-        "ref": "internal",
-        "description": "Target chain, contract identifiers, and diagnostic check configuration."
-      },
-      "outputSchema": {
-        "ref": "internal",
-        "description": "Diagnostic report with findings, severity, and recommended actions."
-      },
-      "sideEffectClass": "read",
-      "authentication": "Read-only chain RPC access",
-      "retryability": "safe to retry \u2014 diagnostics are pure read-side operations",
-      "disposition": {
-        "lifecycleState": "historical",
-        "ownerRepository": "Conxian/conxius-orbit",
-        "productionSupported": false,
-        "evidence": "none",
-        "evidenceRefs": [],
-        "note": "Orbit is archived. Historical contract description only; no current execution surface, no production support.",
-        "bitcoinRooted": true
-      }
-    },
-    {
-      "id": "detect",
-      "name": "Anomaly Detection",
-      "owner": "orbit",
-      "description": "Detects anomalous on-chain behavior, unexpected state transitions, or security-relevant events on target chains.",
-      "inputSchema": {
-        "ref": "internal",
-        "description": "Detection rules, chain event streams, and baseline behavior profiles."
-      },
-      "outputSchema": {
-        "ref": "internal",
-        "description": "Anomaly alerts with severity classification and evidence links."
-      },
-      "sideEffectClass": "read",
-      "authentication": "Read-only chain RPC and event stream access",
-      "retryability": "safe to retry \u2014 detection is event-driven and replayable",
-      "disposition": {
-        "lifecycleState": "historical",
-        "ownerRepository": "Conxian/conxius-orbit",
-        "productionSupported": false,
-        "evidence": "none",
-        "evidenceRefs": [],
-        "note": "Orbit is archived. Historical contract description only; no current execution surface, no production support.",
-        "bitcoinRooted": true
-      }
-    },
-    {
-      "id": "template",
-      "name": "Template Generation",
-      "owner": "orbit",
-      "description": "Generates deployment templates, contract scaffolding, and configuration artifacts for target chain environments.",
-      "inputSchema": {
-        "ref": "internal",
-        "description": "Template parameters, target chain spec, and configuration overrides."
-      },
-      "outputSchema": {
-        "ref": "internal",
-        "description": "Generated template files ready for deployment execution."
-      },
-      "sideEffectClass": "write",
-      "authentication": "Local filesystem access (no remote auth required)",
-      "retryability": "safe to retry \u2014 template generation is deterministic for same inputs",
-      "disposition": {
-        "lifecycleState": "historical",
-        "ownerRepository": "Conxian/conxius-orbit",
-        "productionSupported": false,
-        "evidence": "none",
-        "evidenceRefs": [],
-        "note": "Orbit is archived. Historical contract description only; no current execution surface, no production support.",
-        "bitcoinRooted": true
-      }
-    },
-    {
-      "id": "devnet",
-      "name": "Devnet Provisioning",
-      "owner": "orbit",
-      "description": "Provisions local or remote development network environments for testing and integration.",
-      "inputSchema": {
-        "ref": "internal",
-        "description": "Devnet configuration (chain params, funded accounts, contract pre-deploys)."
-      },
-      "outputSchema": {
-        "ref": "internal",
-        "description": "Provisioned devnet endpoint and access credentials."
-      },
-      "sideEffectClass": "write",
-      "authentication": "Local or container-scoped (no production credentials)",
-      "retryability": "destructive \u2014 retry tears down and recreates the devnet from scratch",
-      "disposition": {
-        "lifecycleState": "historical",
-        "ownerRepository": "Conxian/conxius-orbit",
-        "productionSupported": false,
-        "evidence": "none",
-        "evidenceRefs": [],
-        "note": "Orbit is archived. Historical contract description only; no current execution surface, no production support.",
-        "bitcoinRooted": true
-      }
-    },
-    {
-      "id": "verify-chain",
-      "name": "Chain-Specific Verification",
-      "owner": "orbit",
-      "description": "Verifies on-chain deployment state against the expected manifest, including contract code hashes, storage values, and transaction finality.",
-      "inputSchema": {
-        "ref": "schemas/deployment-manifest.schema.json",
-        "description": "Deployment manifest with expected artifact checksums and contract references."
-      },
-      "outputSchema": {
-        "ref": "schemas/verification-result.schema.json",
-        "description": "Chain-verified result with on-chain evidence and checksum comparisons."
-      },
-      "sideEffectClass": "read",
-      "authentication": "Read-only chain RPC access",
-      "retryability": "safe to retry \u2014 verification is deterministic against on-chain state",
-      "disposition": {
-        "lifecycleState": "historical",
-        "ownerRepository": "Conxian/conxius-orbit",
-        "productionSupported": false,
-        "evidence": "none",
-        "evidenceRefs": [],
-        "note": "Orbit is archived. Historical contract description only; no current execution surface, no production support.",
-        "bitcoinRooted": true
-      }
-    },
-    {
-      "id": "config",
-      "name": "Configuration Management",
-      "owner": "orbit",
-      "description": "Manages Orbit CLI configuration including initialization, validation, and environment-specific overrides.",
-      "inputSchema": {
-        "ref": "internal",
-        "description": "Configuration file paths, environment variables, and validation rules."
-      },
-      "outputSchema": {
-        "ref": "internal",
-        "description": "Validated configuration state."
-      },
-      "sideEffectClass": "write",
-      "authentication": "Local filesystem access (no remote auth required)",
-      "retryability": "safe to retry \u2014 config init/validate is deterministic",
-      "disposition": {
-        "lifecycleState": "historical",
-        "ownerRepository": "Conxian/conxius-orbit",
-        "productionSupported": false,
-        "evidence": "none",
-        "evidenceRefs": [],
-        "note": "Orbit is archived. Historical contract description only; no current execution surface, no production support.",
-        "bitcoinRooted": true
-      }
-    },
-    {
-      "id": "wallet",
-      "name": "Wallet Bootstrap",
-      "owner": "orbit",
-      "description": "Generates and manages operator wallet keys for chain-specific deployment authorization. Keys are non-custodial and scoped to deployment operations only.",
-      "inputSchema": {
-        "ref": "internal",
-        "description": "Key generation parameters (curve, entropy source, output path)."
-      },
-      "outputSchema": {
-        "ref": "internal",
-        "description": "Generated key material (never transmitted off-machine)."
-      },
-      "sideEffectClass": "write",
-      "authentication": "Local entropy and filesystem (no remote transmission of private keys)",
-      "retryability": "not retryable \u2014 key generation produces new material each invocation; lost keys cannot be recovered",
-      "disposition": {
-        "lifecycleState": "historical",
-        "ownerRepository": "Conxian/conxius-orbit",
-        "productionSupported": false,
-        "evidence": "none",
-        "evidenceRefs": [],
-        "note": "Orbit is archived. Historical contract description only; no current execution surface, no production support.",
-        "bitcoinRooted": true
       }
     },
     {
@@ -743,17 +500,10 @@
   "registryStatus": {
     "dispositionModel": "known | configured | healthy | production-supported | unavailable | historical",
     "productionSupportedCount": 0,
-    "unavailableCount": 13,
+    "unavailableCount": 4,
     "note": "No capability in this registry is production-supported. Declarations without provider-owned evidence cannot be promoted.",
     "scope": "bitcoin-l1",
-    "scopeNote": "Platform and historical Orbit records are Bitcoin-rooted. Market records are declared not Bitcoin-rooted because the market product routes multiple chains; they are product-owned and unavailable here.",
+    "scopeNote": "Platform records are Bitcoin-rooted. Market records are declared not Bitcoin-rooted because the market product routes multiple chains; they are product-owned and unavailable here.",
     "governanceBoundary": "Governance is a provider class. The platform observes and relays signed governance actions; it never executes proposals, holds treasury custody, or applies a default quorum, voting weight, delegation rule or proposal threshold. Governance parameters are client-owned inputs."
-  },
-  "orbitDisposition": {
-    "repository": "Conxian/conxius-orbit",
-    "state": "deleted",
-    "referenceClass": "historical",
-    "activeDependency": false,
-    "note": "The repository returns HTTP 404 and no longer exists. Orbit-owned records are retained only as historical contract descriptions; they are not an execution surface and must not be cited as current runtime availability. Nothing can be restored from the repository, so replacement coverage requires a platform-owned deployment and verification contract with current execution evidence."
   }
 }

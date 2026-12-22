@@ -14,7 +14,7 @@ This document defines what `conxius-platform` is allowed to own for BOS-related 
 
 ## Chain-specific operator/deployment repositories (ITIL V5 Alignment)
 
-Chain-specific deployment/operator repositories (including Conxius Orbit / `Conxian/conxius-orbit`) are subordinate to this parent control model:
+Chain-specific deployment/operator repositories are subordinate to this parent control model:
 
 - Operator setup must use parent-approved runbook steps and owner review routing.
 - Deployment workflows must be fail-closed and bounded to deployment/operator concerns.

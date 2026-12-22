@@ -13,9 +13,6 @@ Ownership authority remains defined in each repository's root `CODEOWNERS` file.
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | [`Conxian/.github-private`](https://github.com/Conxian/.github-private) | Internal organization administrators and security maintainers | Private | TBD (owner confirmation required; `CODEOWNERS` not found) | Organization governance (private) | Hosts private organization defaults, policy automation, and internal templates | Active (not archived; last push 2026-06-08). Required control snapshot: [`docs/runbooks/GITHUB_PRIVATE_CONTROL_SNAPSHOT.md`](./runbooks/GITHUB_PRIVATE_CONTROL_SNAPSHOT.md). |
 | [`Conxian/.github`](https://github.com/Conxian/.github) | Conxian maintainers and external contributors using shared templates | Public | `@Conxian/Admins` | Organization governance (public) | Provides shared community health files, issue templates, and contribution defaults | Active (not archived; last push 2026-04-18) |
-| [`Conxian/Conxian`](https://github.com/Conxian/Conxian) | Protocol engineers, integrators, and auditors | Public | `@botshelomokoka`, `@admin-conxian-labs` | Flagship protocol/contracts | Implements the Stacks-native automated monetary platform core | **Deprecated (deleted — HTTP 404)** |
-| [`Conxian/conxian_ui`](https://github.com/Conxian/conxian_ui) | Institutional dashboard users and frontend engineers | Public | `@botshelomokoka`, `@admin-conxian-labs` | Product UI | Delivers the primary web dashboard/user interface surface | **Deprecated (deleted — HTTP 404)** |
-| [`Conxian/conxius-orbit`](https://github.com/Conxian/conxius-orbit) | DevOps engineers and release operators | Public | `@botshelomokoka`, `@admin-conxian-labs` | Deployment tooling (GUI/CLI) | Provides contract deployment and operator tooling for the ecosystem | **Deprecated (deleted — HTTP 404)** |
 | [`Conxian/conxius-wallet`](https://github.com/Conxian/conxius-wallet) | Wallet users plus mobile/security engineers | Public | `@botshelomokoka`, `@admin-conxian-labs` | Product wallet client | Delivers sovereign wallet functionality with secure enclave signing flows | Baseline v0.2.4 (Active; last push 2026-06-20) |
 | [`Conxian/conxian-labs-site`](https://github.com/Conxian/conxian-labs-site) | Public ecosystem audience, partners, and communications team | Public | `@botshelomokoka`, `@admin-conxian-labs` | Public website | Publishes Conxian Labs web presence and public-facing messaging | Baseline v0.2.4 (Active; last push 2026-06-20) |
 | [`Conxian/conxian-gateway`](https://github.com/Conxian/conxian-gateway) | Backend/API engineers and integration partners | Public | `@botshelomokoka`, `@admin-conxian-labs` | Middleware/API service | Exposes middleware bridging Bitcoin/Stacks flows with institutional interfaces | Baseline v0.2.4 (Active; last push 2026-06-20) |
@@ -54,9 +51,6 @@ Ownership authority remains defined in each repository's root `CODEOWNERS` file.
 - `Conxian/conxian-org-site`
 
 ### 5. Deprecated / deleted repositories (historical)
-- `Conxian/Conxian` (flagship protocol/contracts — deleted)
-- `Conxian/conxian_ui` (product UI — deleted)
-- `Conxian/conxius-orbit` (deployment tooling — deleted)
 - `Conxian/elizaos-plugin-conxian` (AI plugin — deleted)
 - `Conxian/demo-repository` (demo/scaffold — deleted)
 
@@ -70,7 +64,7 @@ Control-review passes must include the repositories and snapshot evidence below.
 
 ## Control inheritance for chain-specific deployment repos
 
-Chain-specific deployment/operator repositories inherit parent control expectations from `Conxian/conxius-platform` (the former `Conxian/conxius-orbit` deployment-tooling repository has been deleted):
+Chain-specific deployment/operator repositories inherit parent control expectations from `Conxian/conxius-platform`:
 
 - lifecycle and governance controls in [`GOVERNANCE.md`](../GOVERNANCE.md),
 - production-boundary and operator-safety constraints in [`docs/PRODUCTION_BOUNDARY.md`](./PRODUCTION_BOUNDARY.md), and
@@ -95,7 +89,6 @@ All entries in this register belong to the **live execution lane** (active work 
 | Repository | Owner | Governance Lane | Type / Status | Rationale (documented) | Intended end state | Review timing | Tracking reference |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | `conxius-platform` | `Conxian` | Live execution | Transitional architecture migration (in progress) | `SYSTEM_GRAPH.md` and Phase 7 planning document migration away from centralized orchestration and imperative secret provisioning toward declarative infrastructure. | Operate as declarative NixOS control plane (no master orchestrator role). | Phase 7 Sovereign Redesign (`2026-Q3` target). | `CON-556`; `GAPS.md` §4 |
-| `conxian-ui` | `Conxian` | Live execution | Transitional restructuring + workspace exception (in progress) | Phase 7 defines migration to local-first micro-frontend federation. `CONTRIBUTING.md` also records a temporary workspace exclusion to avoid lockfile churn when submodule is initialized locally. | Federated local-first UI modules with normalized workspace integration. | Phase 7 Sovereign Redesign (`2026-Q3` target); workspace-normalization timing `TBD`. | `GAPS.md` §4; `docs/architecture/SOVEREIGN_REPR_2026.md`; `CONTRIBUTING.md` note |
 | `admin-dashboard` | `Conxian` | Live execution | Transitional client-layer restructuring (planned/in progress) | Architecture redesign requires Admin Dashboard migration away from cloud-hosted monolithic structure to local-first model. | Local-first modular Admin Dashboard aligned to BFF topology. | Phase 7 Sovereign Redesign (`2026-Q3` target). | `docs/architecture/SOVEREIGN_REPR_2026.md`; `GAPS.md` §4 |
 | `lib-conxian-core` | `Conxian` | Live execution | Transitional protocol standardization (planned/in progress) | Redesign defines this repository as shared source of truth for cryptographic/protocol logic, compiled to Wasm for client and middleware reuse. | Unified shared primitives/Wasm SDK across UI, wallet, and BFF components. | Phase 7 Sovereign Redesign (`2026-Q3` target). | `docs/architecture/SOVEREIGN_REPR_2026.md`; `GAPS.md` §4 |
 | `conxian-nexus` | `Conxian` | Live execution | Transitional indexer redesign (planned) | Phase 7 tracks Nexus transition from current indexer role to IVC-based Nexus OS design. | Nexus OS / IVC-driven verifiable off-chain computation interface. | Phase 7 Sovereign Redesign (`2026-Q3` target). | `GAPS.md` §4; `SYSTEM_GRAPH.md` repository roles |

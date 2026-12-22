@@ -98,7 +98,7 @@ Use [`docs/runbooks/RELEASE_CHECKLIST_TEMPLATE.md`](./docs/runbooks/RELEASE_CHEC
 
 ## Cross-repository release discipline
 
-For chain-specific deployment/operator repositories (including Conxius Orbit in `Conxian/conxius-orbit`):
+For chain-specific deployment/operator repositories:
 
 - Every release PR/tag should reference the controlling parent issue/spec in `conxius-platform`.
 - Release notes should state deployment safety assumptions and trust assumptions for operator-managed surfaces.

@@ -86,7 +86,6 @@ This repository is maintained by Conxian Labs. It supports development and opera
 - [Universal Settlement Interface (USI)](./docs/architecture/PHASE_7_PROPOSAL_UNIVERSAL_SETTLEMENT.md)
 - [Repo Boundary Contract v1](./docs/REPO_BOUNDARY_CONTRACT_V1.md)
 - [Platform–Orbit Capability Registry](./schemas/capabilities.json)
-- [Orbit CLI Canonical Surface Contract](./docs/architecture/ORBIT_CLI_CONTRACT.md)
 
 ## Quick start
 

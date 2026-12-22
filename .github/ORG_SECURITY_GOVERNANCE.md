@@ -161,7 +161,6 @@ The following repositories require enhanced branch protection:
 | `lib-conxian-core` | Critical | High — CODEOWNERS + CI |
 | `conxius-platform` | Platform | Standard — 1 approval + CI |
 | `conxius-enclave-sdk` | Critical | High — 2 approvals + signed commits |
-| `conxian_ui` | Public surface | Standard — 1 approval + CI |
 | `conxian-labs-site` | Public surface | Standard — 1 approval + CI |
 
 ### 5.2 Priority Repository Requirements
@@ -317,7 +316,6 @@ Priority repositories for live verification:
 - [ ] `lib-conxian-core` — branch protection + status checks
 - [ ] `conxius-platform` — branch protection + status checks
 - [ ] `conxius-enclave-sdk` — branch protection + status checks
-- [ ] `conxian_ui` — branch protection + status checks
 - [ ] `conxian-labs-site` — branch protection + status checks
 
 ## 9. Live-Only Verification Rule

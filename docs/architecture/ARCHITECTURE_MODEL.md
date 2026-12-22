@@ -9,7 +9,7 @@ This document defines the machine-readable architecture model for the Conxian st
 | **Protocol** | `conxian-core` | Consensus & Logic | Core Devs | Decentralized (L1/L2) |
 | **Gateway** | `conxian-gateway` | Middleware & Route | Ops Team | Protected (Cloud/TEE) |
 | **Nexus** | `conxian-nexus` | State & Indexing | State Team | Verifiable (IVC) |
-| **UI** | `conxian-ui` | Orchestration Surface | UI Team | Public / Local-First |
+| **UI** | `conxius-platform` | Orchestration Surface | UI Team | Public / Local-First |
 | **Wallet** | `conxius-wallet` | Signing & Identity | Mobile Team | Secure Enclave |
 | **Platform** | `conxius-platform` | Control Plane | Platform Team | Declarative (NixOS) |
 

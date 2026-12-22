@@ -20,10 +20,7 @@ const services: Service[] = [
   { name: "conxian-nexus", role: "Proof and observation", owner: "Conxian/conxian-nexus", state: "Evidence-scoped", stateSlug: "evidence-scoped", boundary: "Sync, finality, verification" },
   { name: "conxius-wallet", role: "Wallet SDK provider", owner: "Conxian/conxius-wallet", state: "External", stateSlug: "external", boundary: "Custody and signing stay external" },
   { name: "conxian_market", role: "Economic product", owner: "Conxian/conxian_market", state: "External", stateSlug: "external", boundary: "Pricing, fees, settlement" },
-  { name: "conxian_ui", role: "Client experience", owner: "Conxian/conxian_ui", state: "External", stateSlug: "external", boundary: "User-facing workflows" },
   { name: "conxian-business", role: "Governance service", owner: "Conxian/conxian-business", state: "Evidence-scoped", stateSlug: "evidence-scoped", boundary: "Doctrine, approvals, policy" },
-  { name: "Conxian", role: "Protocol surface", owner: "Conxian/Conxian", state: "External", stateSlug: "external", boundary: "Protocol-owned state transitions" },
-  { name: "conxius-orbit", role: "Archived compatibility", owner: "Conxian/conxius-orbit", state: "Archived", stateSlug: "archived", boundary: "No active authority" },
 ];
 
 export function ServiceFabric() {

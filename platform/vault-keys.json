@@ -81,15 +81,6 @@
       "note": "Service-to-service key."
     },
     {
-      "key": "SERVICE_KEY_ORBIT",
-      "kind": "secret",
-      "envs": ["development", "production"],
-      "sopsFile": "nixos/secrets/production.enc.yaml",
-      "extract": "SERVICE_KEY_ORBIT",
-      "consumers": ["conxius-orbit (archived)"],
-      "note": "Retained only for the archived Orbit compatibility path. Do not issue a new value."
-    },
-    {
       "key": "SERVICE_KEY_WALLET",
       "kind": "secret",
       "envs": ["development", "production"],

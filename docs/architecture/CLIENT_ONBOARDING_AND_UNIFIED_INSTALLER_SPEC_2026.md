@@ -165,7 +165,9 @@ Continuous monitoring streams telemetry to the Multidimensional Pulse dashboard 
 
 ## 4. Architecture Recommendation: Standardizing on `@conxian/cli`
 
-**Historical Context**: Legacy documentation referenced delegating deployment to `conxius-orbit`. As of June 2026, `conxius-orbit` is archived and deprecated.
+**Historical Context**: Legacy documentation referenced delegating deployment to a separate
+deployment-tooling repository. That repository was deleted, so `@conxian/cli` (`packages/cli`)
+owns installation, manifest generation and pre-flight diagnostics.
 
 **Recommendation**:
 1. Implement a unified TypeScript & Rust installer module `services/admin-dashboard/src/lib/support/installer.ts` providing programmatic installer configuration, environment validation, M2M token binding, and diagnostic checks.

@@ -88,7 +88,7 @@ Historical documents are **strictly read-only**. They must never be cited as aut
 
 ## Cross-repository control alignment (ITIL V5 Root-to-Leaf)
 
-- Chain-specific deployment/operator repositories (including Conxius Orbit in `Conxian/conxius-orbit`) must align to the parent lifecycle and root-to-leaf control model (ITIL V5) defined by this repository.
+- Chain-specific deployment/operator repositories must align to the parent lifecycle and root-to-leaf control model (ITIL V5) defined by this repository.
 - This alignment is an operational policy baseline only; it does not transfer code-review/merge authority across repositories.
 - Operator setup and deployment-policy changes in those repositories must reference a parent platform issue/spec and use parent-approved runbook evidence.
 - Trust assumption: operator surfaces are treated as untrusted by default and must never require protocol-signing key custody.

@@ -19,13 +19,14 @@
 | Repo | Strategic Role | Layer | Status (2026-12-16, live-verified) |
 |------|---------------|-------|----------------------|
 | `conxius-wallet` | The Vault | Product | Beta (partial). Native L1 sign+broadcast present; BDK is confined to the Android layer (`BdkManager.kt`). The static-capability-claim gap is tracked by `conxius-wallet#727`, **not** `#1283` — `#1283` is a `main → staged` back-merge PR and proves nothing about BDK. |
-| `conxian-nexus` | The Engine | Infra | Beta (approaching Stable). `v0.4.23`. |
-| `conxian-gateway` | The Pipe | Infra | Beta. `v0.1.5`. CI does not execute: GitHub Actions is billing-locked (jobs start 0 steps) and CircleCI is configured but has never run. The money path is exercised by the local gate suite, not by CI, so treat 'proven in CI' as unverified. Hosted qualification still unverified; use the candidate's Gateway startup contract and `#466` receipts, not a fixed secret count. |
+| `conxian-nexus` | The Engine | Infra | Beta (approaching Stable). `0.5.0`. |
+| `conxian-gateway` | The Pipe | Infra | Beta. `0.2.0`. CI does not yet execute for this repository. GitHub Actions is billing-locked org-wide, and this repo's CircleCI project has no completed run. Its `.circleci/config.yml` also calls `circleci testsuite run "js"`, which CircleCI rejects with `Local Plugin Not Supported`, so a first run would fail at the test job. The money path is exercised by the local gate suite, not by CI: treat 'proven in CI' as unverified. Hosted qualification still unverified; use the candidate's Gateway startup contract and `#466` receipts, not a fixed secret count. |
 | `conxius-platform` | The UI | Product | Active. |
-| `lib-conxian-core` | — | SDK | Stable. `v0.3.3`. |
-| `conxius-enclave-sdk` | — | SDK | Beta / conditional (no value-bearing signing). `v2.2.0` — this table said `v2.1.0` until 2026-12-16. |
+| `lib-conxian-core` | — | SDK | Stable. `0.4.1`. |
+| `conxius-enclave-sdk` | — | SDK | Beta / conditional (no value-bearing signing). `2.2.1` — this table said `v2.1.0` until 2026-12-16. |
 | `conxian_market` | — | Product | Active. `@conxian/market-sdk` `0.2.4` published to npm. Repo name uses an underscore. |
 | `governance-provider` | Governance publisher | Governance | **Placeholder.** Created 2026-11-30. Publishes no taxonomy yet (`status: draft`, `published: false`, `taxonomyVersion: 0.0`), so the platform taxonomy lock stays correctly fail-closed. |
+| `dual-spiral-research-extension` | — | Research | **Active, non-deployable.** Audit of the Dual-Spiral Hypothesis verification engine; its own description says no new scientific claims and not approved for operational use. No `.circleci/config.yml`. |
 | `conxian.github.io` | Public pages index | Product | **Active GitHub Pages site** (`archived=false`, `has_pages=true`, pushed 2026-12-13). Its own README says "active public site maintained from `main`". `.github-private` publishes to this namespace. |
 | `conxian-business` | Portfolio governance | Governance | Active. 125 open issues. |
 | `conxian-labs-site` | Public site | Product | Active — `www.conxian-labs.com` (DigitalOcean App Platform). |
@@ -572,10 +573,10 @@ vs `healthy` vs `production-supported` separately.
 
 | Crate | Path | Role |
 |-------|------|------|
-| `conxius-enclave-sdk` | `../conxius-enclave-sdk` | Production Vault SDK (v2.2.0) — hardware signing, attestation |
-| `lib-conxian-core` | `../lib-conxian-core` | Shared protocol primitives (v0.3.3) |
-| `conxian-gateway` | `../conxian-gateway` | Runtime orchestration + middleware (v0.1.5) |
-| `conxian-nexus` | `../conxian-nexus` | Glass Node proof layer (v0.4.23) |
+| `conxius-enclave-sdk` | `../conxius-enclave-sdk` | Production Vault SDK (2.2.1) — hardware signing, attestation |
+| `lib-conxian-core` | `../lib-conxian-core` | Shared protocol primitives (0.4.1) |
+| `conxian-gateway` | `../conxian-gateway` | Runtime orchestration + middleware (0.2.0) |
+| `conxian-nexus` | `../conxian-nexus` | Glass Node proof layer (0.5.0) |
 | `conxius-orbit` | **deleted** (HTTP 404) | Historical deployment CLI. Gone from GitHub; nothing is recoverable. Do not plan around it. |
 | `conxius-wallet` | `../conxius-wallet` | Wallet application |
 | `conxian_market` | `../conxian_market` | Market surface; `@conxian/market-sdk` 0.2.4 published to npm (note the underscore in the repo name) |

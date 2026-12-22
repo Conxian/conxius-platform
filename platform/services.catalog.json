@@ -92,82 +92,104 @@
     {
       "repository": "Conxian/conxius-platform",
       "role": "platform-spine",
-      "state": "active"
+      "state": "active",
+      "layer": "product"
     },
     {
       "repository": "Conxian/conxian-gateway",
       "role": "gateway-execution",
-      "state": "active"
+      "state": "active",
+      "layer": "infra"
     },
     {
       "repository": "Conxian/conxian-nexus",
       "role": "observation-and-proof",
-      "state": "active"
+      "state": "active",
+      "layer": "infra"
     },
     {
       "repository": "Conxian/lib-conxian-core",
       "role": "core-library-authority",
-      "state": "active"
+      "state": "active",
+      "layer": "sdk"
     },
     {
       "repository": "Conxian/conxius-wallet",
       "role": "wallet-provider",
-      "state": "active"
+      "state": "active",
+      "layer": "product"
     },
     {
       "repository": "Conxian/conxius-enclave-sdk",
       "role": "enclave-sdk",
-      "state": "active"
+      "state": "active",
+      "layer": "sdk"
     },
     {
       "repository": "Conxian/conxian-business",
       "role": "business-and-protocol-coordination",
-      "state": "active"
+      "state": "active",
+      "layer": "governance"
     },
     {
       "repository": "Conxian/conxian-tenant0-access",
       "role": "tenant-access",
-      "state": "active"
+      "state": "active",
+      "layer": "governance"
     },
     {
       "repository": "Conxian/conxian_market",
       "role": "market-surface",
-      "state": "active"
+      "state": "active",
+      "layer": "product"
     },
     {
       "repository": "Conxian/conxian-labs-site",
       "role": "public-site",
-      "state": "active"
+      "state": "active",
+      "layer": "product"
     },
     {
       "repository": "Conxian/conxian-org-site",
       "role": "organization-site",
-      "state": "active"
+      "state": "active",
+      "layer": "product"
     },
     {
       "repository": "Conxian/.github",
       "role": "organization-governance",
-      "state": "active"
+      "state": "active",
+      "layer": "governance"
     },
     {
       "repository": "Conxian/.github-private",
       "role": "private-organization-governance",
-      "state": "active"
+      "state": "active",
+      "layer": "governance"
     },
     {
       "repository": "Conxian/conxian.github.io",
       "role": "public-pages-index",
-      "state": "active"
+      "state": "active",
+      "layer": "product"
     },
     {
       "repository": "Conxian/conxius-orbit",
       "role": "archived-compatibility-reference",
-      "state": "deleted"
+      "state": "deleted",
+      "layer": "historical"
     },
     {
       "repository": "Conxian/governance-provider",
       "role": "governance-provider",
-      "state": "active"
+      "state": "active",
+      "layer": "governance"
+    },
+    {
+      "repository": "Conxian/dual-spiral-research-extension",
+      "state": "active",
+      "role": "research-audit",
+      "layer": "research"
     }
   ],
   "organizationRepositoriesVerifiedAt": "2026-11-29",

@@ -119,6 +119,13 @@
       "activeDependency": false,
       "verifiedAt": "2026-12-16",
       "note": "Market surface; @conxian/market-sdk 0.2.4 is published to npm."
+    },
+    "Conxian/dual-spiral-research-extension": {
+      "state": "active",
+      "referenceClass": "historical",
+      "activeDependency": false,
+      "verifiedAt": "2026-12-22",
+      "note": "Created 2026-12-20, public, JavaScript, last push 2026-12-20. An audit and applicability assessment of the Dual-Spiral Hypothesis verification engine: vendors upstream unchanged, adds a reproducibility harness and literature traceability. Its own description states no new scientific claims and that it is not approved for operational use, so it must not back a deployable service. It has no .circleci/config.yml."
     }
   }
 }

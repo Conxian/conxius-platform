@@ -7,12 +7,16 @@ Two separate jobs, deliberately kept apart:
    against `platform/services.catalog.json` so an archived or deleted repository
    cannot be listed as an active organization surface.
 
-2. Live reconciliation (`--live`). Asks GitHub what each repository actually is and
-   compares it to what we recorded. Without this flag the recorded states are only
-   internally consistent - they are never checked against reality, so a repository
-   can be deleted or un-archived while every gate still passes. That is exactly how
-   `conxius-orbit` stayed "archived" after it was deleted, and how
-   `conxian.github.io` stayed "archived" after it was un-archived.
+2. Live reconciliation (`--live`). Asks GitHub what each mapped repository actually is
+   and compares it to what we recorded, then asks the organization for its full
+   repository list and flags anything the map never mentions. Without this flag the
+   recorded states are only internally consistent - they are never checked against
+   reality, so a repository can be deleted or un-archived while every gate still
+   passes. That is exactly how `conxius-orbit` stayed "archived" after it was deleted,
+   and how `conxian.github.io` stayed "archived" after it was un-archived. The
+   completeness half exists because a map can only be as correct as its coverage: every
+   entry can be right while a new repository is simply missing, which is how
+   `dual-spiral-research-extension` went unlisted.
 
 `--live` fails closed when no token is available: an unverified claim is not a
 passing claim.
@@ -37,6 +41,10 @@ REPOSITORY = re.compile(r"^Conxian/[A-Za-z0-9._-]{1,100}$")
 ORGANIZATION_STATES = {"active", "archived", "deprecated", "deleted"}
 # States that must never back a deployable service or an active dependency.
 NON_ACTIVE_STATES = {"archived", "deleted"}
+# Architectural layer each repository occupies. `historical` covers deleted or
+# retirement-scoped repositories and `research` covers non-deployable audits, so
+# neither can be mistaken for a layer that serves traffic.
+LAYERS = {"sdk", "infra", "product", "governance", "research", "historical"}
 API_ROOT = "https://api.github.com"
 
 
@@ -109,6 +117,45 @@ def _reconcile_live(references: dict, errors: list[str]) -> None:
             errors.append(f"{name} is archived on GitHub but marked activeDependency")
 
 
+def _reconcile_live_completeness(references: dict, errors: list[str]) -> None:
+    """Flag organization repositories that the map never mentions.
+
+    `_reconcile_live` can only judge the repositories the map already names, so a
+    repository created after the last map revision stays invisible to every gate.
+    That is how `dual-spiral-research-extension` existed for two days while the map
+    still reported a complete organization.
+    """
+    token = _token()
+    if token is None:
+        return  # _reconcile_live already reports the missing token
+
+    organizations = sorted({name.split("/", 1)[0] for name in references if "/" in name})
+    for organization in organizations:
+        request = urllib.request.Request(
+            f"{API_ROOT}/orgs/{organization}/repos?per_page=100&type=all",
+            headers={
+                "Authorization": f"Bearer {token}",
+                "Accept": "application/vnd.github+json",
+                "X-GitHub-Api-Version": "2022-11-28",
+                "User-Agent": "conxius-platform-repository-references",
+            },
+        )
+        try:
+            with urllib.request.urlopen(request, timeout=20) as response:
+                payload = json.load(response)
+        except Exception as error:  # noqa: BLE001 - surface any transport failure
+            errors.append(f"live completeness check failed for {organization}: {error}")
+            continue
+
+        for repository in payload:
+            name = f"{organization}/{repository.get('name', '')}"
+            if name not in references:
+                errors.append(
+                    f"{name} exists in organization {organization} but is absent from "
+                    "repository-references.json; the map is incomplete"
+                )
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
@@ -154,6 +201,10 @@ def main(argv: list[str] | None = None) -> int:
             errors.append(f"{name} has invalid organization state {state!r}")
         if not str(entry.get("role", "")).strip():
             errors.append(f"{name} must declare a role")
+        if entry.get("layer") not in LAYERS:
+            errors.append(
+                f"{name} must declare a layer in {sorted(LAYERS)}, got {entry.get('layer')!r}"
+            )
 
         recorded = references.get(name, {}).get("state")
         if recorded is None:
@@ -174,6 +225,7 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.live:
         _reconcile_live(references, errors)
+        _reconcile_live_completeness(references, errors)
     else:
         print(
             "repository-references: note: recorded states not checked against GitHub; "

@@ -19,8 +19,8 @@
 | Repo | Strategic Role | Layer | Status (2026-12-16, live-verified) |
 |------|---------------|-------|----------------------|
 | `conxius-wallet` | The Vault | Product | Beta (partial). Native L1 sign+broadcast present; BDK is confined to the Android layer (`BdkManager.kt`). The static-capability-claim gap is tracked by `conxius-wallet#727`, **not** `#1283` — `#1283` is a `main → staged` back-merge PR and proves nothing about BDK. |
-| `conxian-nexus` | The Engine | Infra | Beta (approaching Stable). `v0.4.23`. |
-| `conxian-gateway` | The Pipe | Infra | Beta. `v0.1.5`. CI does not execute: GitHub Actions is billing-locked (jobs start 0 steps) and CircleCI is configured but has never run. The money path is exercised by the local gate suite, not by CI, so treat 'proven in CI' as unverified. Hosted qualification still unverified; use the candidate's Gateway startup contract and `#466` receipts, not a fixed secret count. |
+| `conxian-nexus` | The Engine | Infra | Beta (approaching Stable). Crate `v0.5.0`; latest release tag `v0.4.23`. |
+| `conxian-gateway` | The Pipe | Infra | Beta. Crate `v0.2.0`; latest release tag `v0.1.5`. The money path is proven in CI and required to merge. Hosted qualification still unverified; use the candidate's Gateway startup contract and `#466` receipts, not a fixed secret count. |
 | `conxius-platform` | The UI | Product | Active. |
 | `lib-conxian-core` | — | SDK | Stable. `v0.3.3`. |
 | `conxius-enclave-sdk` | — | SDK | Beta / conditional (no value-bearing signing). `v2.2.0` — this table said `v2.1.0` until 2026-12-16. |
@@ -574,8 +574,8 @@ vs `healthy` vs `production-supported` separately.
 |-------|------|------|
 | `conxius-enclave-sdk` | `../conxius-enclave-sdk` | Production Vault SDK (v2.2.0) — hardware signing, attestation |
 | `lib-conxian-core` | `../lib-conxian-core` | Shared protocol primitives (v0.3.3) |
-| `conxian-gateway` | `../conxian-gateway` | Runtime orchestration + middleware (v0.1.5) |
-| `conxian-nexus` | `../conxian-nexus` | Glass Node proof layer (v0.4.23) |
+| `conxian-gateway` | `../conxian-gateway` | Runtime orchestration + middleware (v0.2.0) |
+| `conxian-nexus` | `../conxian-nexus` | Glass Node proof layer (v0.5.0) |
 | `conxius-orbit` | **deleted** (HTTP 404) | Historical deployment CLI. Gone from GitHub; nothing is recoverable. Do not plan around it. |
 | `conxius-wallet` | `../conxius-wallet` | Wallet application |
 | `conxian_market` | `../conxian_market` | Market surface; `@conxian/market-sdk` 0.2.4 published to npm (note the underscore in the repo name) |

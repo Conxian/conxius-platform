@@ -65,3 +65,10 @@ service-key-registry.json.*
 # Agent working state (local memory, temp observations)
 .openhands/
 .agent_tmp/
+
+# chunk local pool state
+.chunk/*-pool.json
+
+# Agent tool dirs we do not use (chunk init recreates them; .agents/skills is canonical)
+.claude/
+.opencode/

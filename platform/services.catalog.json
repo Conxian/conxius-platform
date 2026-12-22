@@ -155,13 +155,13 @@
       "state": "active"
     },
     {
-      "repository": "Conxian/conxian.github.io",
-      "role": "public-pages-index",
+      "repository": "Conxian/governance-provider",
+      "role": "governance-provider",
       "state": "active"
     },
     {
-      "repository": "Conxian/governance-provider",
-      "role": "governance-provider",
+      "repository": "Conxian/dual-spiral-research-extension",
+      "role": "research-artifact",
       "state": "active"
     }
   ],

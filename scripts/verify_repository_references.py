@@ -38,6 +38,7 @@ ORGANIZATION_STATES = {"active", "archived", "deprecated", "deleted"}
 # States that must never back a deployable service or an active dependency.
 NON_ACTIVE_STATES = {"archived", "deleted"}
 API_ROOT = "https://api.github.com"
+ORGANIZATION = "Conxian"
 
 
 def _token() -> str | None:
@@ -69,6 +70,61 @@ def _fetch(name: str, token: str) -> tuple[str, dict]:
     return ("archived" if payload.get("archived") else "active"), payload
 
 
+def _fetch_org_repositories(token: str) -> set[str]:
+    """Return every repository the organization actually has, archived included."""
+    names: set[str] = set()
+    page = 1
+    while True:
+        request = urllib.request.Request(
+            f"{API_ROOT}/orgs/{ORGANIZATION}/repos?per_page=100&type=all&page={page}",
+            headers={
+                "Authorization": f"Bearer {token}",
+                "Accept": "application/vnd.github+json",
+                "X-GitHub-Api-Version": "2022-11-28",
+                "User-Agent": "conxius-platform-repository-references",
+            },
+        )
+        with urllib.request.urlopen(request, timeout=20) as response:
+            batch = json.load(response)
+        if not batch:
+            break
+        names.update(f"{ORGANIZATION}/{repo['name']}" for repo in batch)
+        if len(batch) < 100:
+            break
+        page += 1
+    return names
+
+
+def _reconcile_org_membership(references: dict, errors: list[str], token: str) -> None:
+    """Detect repositories that exist but were never recorded.
+
+    Per-repository checks only ever visit names we already know, so a repository created
+    after the registry snapshot stays invisible forever. That is how `governance-provider`
+    and `dual-spiral-research-extension` were both missing while every gate passed.
+    """
+    try:
+        live = _fetch_org_repositories(token)
+    except Exception as error:  # noqa: BLE001 - surface any transport failure
+        errors.append(f"live organization listing failed: {error}")
+        return
+
+    unrecorded = sorted(live - set(references))
+    for name in unrecorded:
+        errors.append(
+            f"{name} exists in the organization but is absent from repository-references.json"
+        )
+
+    # A recorded non-deleted repository that the org no longer lists is also drift; the
+    # per-repository 404 check catches most of these, but not a rename or a transfer.
+    recorded_live = {
+        name for name, item in references.items() if item.get("state") != "deleted"
+    }
+    for name in sorted(recorded_live - live):
+        errors.append(
+            f"{name} is recorded as a live repository but the organization does not list it"
+        )
+
+
 def _reconcile_live(references: dict, errors: list[str]) -> None:
     token = _token()
     if token is None:
@@ -77,6 +133,8 @@ def _reconcile_live(references: dict, errors: list[str]) -> None:
             "recorded repository states cannot be verified"
         )
         return
+
+    _reconcile_org_membership(references, errors, token)
 
     for name, item in sorted(references.items()):
         recorded = item.get("state")

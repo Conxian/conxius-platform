@@ -52,6 +52,7 @@
     "test:neutral-m2m-intent": "tsx --test scripts/validate_neutral_m2m_intent.test.ts",
     "test:offers": "python3 -m unittest discover -s scripts/tests -p \"test_derive_offers.py\" -v",
     "test:org-readiness": "tsx --test scripts/verify_org_readiness.test.ts",
+    "test:repository-references": "python3 -m unittest scripts.verify_repository_references_test",
     "test:promotion-gates": "python3 -m unittest discover -s scripts/tests -p 'test_*promotion*.py' -v",
     "test:protocol-revenue-observation": "tsx --test scripts/protocol-revenue-observation.test.ts",
     "test:provider-capabilities": "tsx --test scripts/validate_provider_capabilities.test.ts",

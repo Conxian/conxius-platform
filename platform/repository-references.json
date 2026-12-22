@@ -7,51 +7,6 @@
     "invalid": "Target must be removed or corrected."
   },
   "repositories": {
-    "Conxian/Conxian": {
-      "state": "deleted",
-      "referenceClass": "historical",
-      "activeDependency": false,
-      "replacement": "Conxian/lib-conxian-core for shared protocol primitives; no platform execution surface",
-      "verifiedAt": "2026-12-22",
-      "note": "HTTP 404. Deleted, not archived. It was described as the flagship Clarity protocol repository and as a stack layer in several documents; both claims are removed. Nothing is recoverable from it, so no capability, service, or deployment path may cite it."
-    },
-    "Conxian/conxian_ui": {
-      "state": "deleted",
-      "referenceClass": "historical",
-      "activeDependency": false,
-      "replacement": "Conxian/conxius-platform (this repository) owns the operator and client surfaces",
-      "verifiedAt": "2026-12-22",
-      "note": "HTTP 404. Deleted, not archived. It was listed as the product UI and as a client-experience service tile. Removed from the service catalog, the service fabric, the organization security verifier and the capability registry."
-    },
-    "Conxian/conxius-orbit": {
-      "state": "deleted",
-      "referenceClass": "historical",
-      "activeDependency": false,
-      "replacement": "packages/cli (@conxian/cli) for installation, deployment manifest generation and pre-flight diagnostics; the platform owns deployment and verification",
-      "verifiedAt": "2026-12-22",
-      "note": "HTTP 404 from the GitHub API on 2026-12-16: the repository no longer exists. It is deleted, not archived, so nothing can be restored from it. Earlier notes called it 'not resolvable with a read-scoped token', which was wrong and made it look recoverable. Its nine capability records, its service-catalog entry, its SERVICE_KEY_ORBIT service key and its CLI contract document were removed on 2026-12-22."
-    },
-    "Conxian/conxian.github.io": {
-      "state": "active",
-      "referenceClass": "active",
-      "activeDependency": false,
-      "verifiedAt": "2026-12-16",
-      "note": "GitHub reports archived=false, has_pages=true, last push 2026-12-13. The repository README states 'This is an active public site maintained from main and deployed via GitHub Pages'. The 2026-11-30 ecosystem registry, .github/README.MD and .github/repository-taxonomy.md all still say archived; they are wrong. .github-private/.github/workflows/pages.yml publishes to this namespace."
-    },
-    "Conxian/conxian-labs-site": {
-      "state": "active",
-      "referenceClass": "active",
-      "activeDependency": false,
-      "verifiedAt": "2026-12-16",
-      "note": "Live repository; deploys www.conxian-labs.com via DigitalOcean App Platform."
-    },
-    "Conxian/conxian-org-site": {
-      "state": "active",
-      "referenceClass": "active",
-      "activeDependency": false,
-      "verifiedAt": "2026-12-16",
-      "note": "Live repository; deploys conxian.org via DigitalOcean App Platform."
-    },
     "Conxian/.github": {
       "state": "active",
       "referenceClass": "active",
@@ -66,54 +21,13 @@
       "verifiedAt": "2026-12-16",
       "note": "Internal registry and knowledge base; hosts docs/ECOSYSTEM_REGISTRY.json."
     },
-    "Conxian/governance-provider": {
-      "state": "active",
-      "referenceClass": "active",
+    "Conxian/Conxian": {
+      "state": "deleted",
+      "referenceClass": "historical",
       "activeDependency": false,
-      "verifiedAt": "2026-12-16",
-      "note": "Created 2026-11-30T21:14Z, after the ecosystem registry snapshot was generated, which is why the registry omits it. Publishes no taxonomy yet: taxonomy/conxian.governance-taxonomy.v1.json is status=draft, published=false, taxonomyVersion=0.0, so the platform's fail-closed taxonomy lock remains correct."
-    },
-    "Conxian/conxius-platform": {
-      "state": "active",
-      "referenceClass": "active",
-      "activeDependency": false,
-      "verifiedAt": "2026-12-16",
-      "note": "This repository."
-    },
-    "Conxian/conxian-gateway": {
-      "state": "active",
-      "referenceClass": "active",
-      "activeDependency": false,
-      "verifiedAt": "2026-12-16",
-      "note": "Runtime orchestration and settlement surface."
-    },
-    "Conxian/conxian-nexus": {
-      "state": "active",
-      "referenceClass": "active",
-      "activeDependency": false,
-      "verifiedAt": "2026-12-16",
-      "note": "Observation and proof layer."
-    },
-    "Conxian/lib-conxian-core": {
-      "state": "active",
-      "referenceClass": "active",
-      "activeDependency": false,
-      "verifiedAt": "2026-12-16",
-      "note": "Shared protocol primitives."
-    },
-    "Conxian/conxius-wallet": {
-      "state": "active",
-      "referenceClass": "active",
-      "activeDependency": false,
-      "verifiedAt": "2026-12-16",
-      "note": "Wallet product."
-    },
-    "Conxian/conxius-enclave-sdk": {
-      "state": "active",
-      "referenceClass": "active",
-      "activeDependency": false,
-      "verifiedAt": "2026-12-16",
-      "note": "Vault signing SDK."
+      "replacement": "Conxian/lib-conxian-core for shared protocol primitives; no platform execution surface",
+      "verifiedAt": "2026-12-22",
+      "note": "HTTP 404. Deleted, not archived. It was described as the flagship Clarity protocol repository and as a stack layer in several documents; both claims are removed. Nothing is recoverable from it, so no capability, service, or deployment path may cite it."
     },
     "Conxian/conxian-business": {
       "state": "active",
@@ -122,6 +36,34 @@
       "verifiedAt": "2026-12-16",
       "note": "Portfolio governance and specification surface."
     },
+    "Conxian/conxian-gateway": {
+      "state": "active",
+      "referenceClass": "active",
+      "activeDependency": false,
+      "verifiedAt": "2026-12-16",
+      "note": "Runtime orchestration and settlement surface."
+    },
+    "Conxian/conxian-labs-site": {
+      "state": "active",
+      "referenceClass": "active",
+      "activeDependency": false,
+      "verifiedAt": "2026-12-16",
+      "note": "Live repository; deploys www.conxian-labs.com via DigitalOcean App Platform."
+    },
+    "Conxian/conxian-nexus": {
+      "state": "active",
+      "referenceClass": "active",
+      "activeDependency": false,
+      "verifiedAt": "2026-12-16",
+      "note": "Observation and proof layer."
+    },
+    "Conxian/conxian-org-site": {
+      "state": "active",
+      "referenceClass": "active",
+      "activeDependency": false,
+      "verifiedAt": "2026-12-16",
+      "note": "Live repository; deploys conxian.org via DigitalOcean App Platform."
+    },
     "Conxian/conxian-tenant0-access": {
       "state": "active",
       "referenceClass": "active",
@@ -129,12 +71,78 @@
       "verifiedAt": "2026-12-16",
       "note": "Private tenant0 access and vault tooling."
     },
+    "Conxian/conxian.github.io": {
+      "state": "deleted",
+      "referenceClass": "historical",
+      "activeDependency": false,
+      "replacement": "Conxian/conxian-org-site (conxian.org) and Conxian/conxian-labs-site (www.conxian-labs.com)",
+      "verifiedAt": "2026-12-22",
+      "note": "HTTP 404. Deleted on 2026-12-22, not archived. It had been archived on 2026-11-02 and was then reactivated, which is why this file recorded it as active; archiving is a mutable flag and did not hold. Preserved files and the retirement record live in .github-private/docs/RETIRED_SURFACES/conxian.github.io/. It served a redundant third copy of /.well-known/security.txt; the canonical copies remain live at www.conxian-labs.com and conxian.org."
+    },
     "Conxian/conxian_market": {
       "state": "active",
       "referenceClass": "active",
       "activeDependency": false,
       "verifiedAt": "2026-12-16",
       "note": "Market surface; @conxian/market-sdk 0.2.4 is published to npm."
+    },
+    "Conxian/conxian_ui": {
+      "state": "deleted",
+      "referenceClass": "historical",
+      "activeDependency": false,
+      "replacement": "Conxian/conxius-platform (this repository) owns the operator and client surfaces",
+      "verifiedAt": "2026-12-22",
+      "note": "HTTP 404. Deleted, not archived. It was listed as the product UI and as a client-experience service tile. Removed from the service catalog, the service fabric, the organization security verifier and the capability registry."
+    },
+    "Conxian/conxius-enclave-sdk": {
+      "state": "active",
+      "referenceClass": "active",
+      "activeDependency": false,
+      "verifiedAt": "2026-12-16",
+      "note": "Vault signing SDK."
+    },
+    "Conxian/conxius-orbit": {
+      "state": "deleted",
+      "referenceClass": "historical",
+      "activeDependency": false,
+      "replacement": "packages/cli (@conxian/cli) for installation, deployment manifest generation and pre-flight diagnostics; the platform owns deployment and verification",
+      "verifiedAt": "2026-12-22",
+      "note": "HTTP 404 from the GitHub API on 2026-12-16: the repository no longer exists. It is deleted, not archived, so nothing can be restored from it. Earlier notes called it 'not resolvable with a read-scoped token', which was wrong and made it look recoverable. Its nine capability records, its service-catalog entry, its SERVICE_KEY_ORBIT service key and its CLI contract document were removed on 2026-12-22."
+    },
+    "Conxian/conxius-platform": {
+      "state": "active",
+      "referenceClass": "active",
+      "activeDependency": false,
+      "verifiedAt": "2026-12-16",
+      "note": "This repository."
+    },
+    "Conxian/conxius-wallet": {
+      "state": "active",
+      "referenceClass": "active",
+      "activeDependency": false,
+      "verifiedAt": "2026-12-16",
+      "note": "Wallet product."
+    },
+    "Conxian/dual-spiral-research-extension": {
+      "state": "active",
+      "referenceClass": "active",
+      "activeDependency": false,
+      "verifiedAt": "2026-12-22",
+      "note": "Research artifact: audit and applicability assessment of the Dual-Spiral Hypothesis verification-dynamics engine. Created 2026-12-20. Not a revenue or deployment surface, so nothing may depend on it as an active dependency."
+    },
+    "Conxian/governance-provider": {
+      "state": "active",
+      "referenceClass": "active",
+      "activeDependency": false,
+      "verifiedAt": "2026-12-16",
+      "note": "Created 2026-11-30T21:14Z, after the ecosystem registry snapshot was generated, which is why the registry omits it. Publishes no taxonomy yet: taxonomy/conxian.governance-taxonomy.v1.json is status=draft, published=false, taxonomyVersion=0.0, so the platform's fail-closed taxonomy lock remains correct."
+    },
+    "Conxian/lib-conxian-core": {
+      "state": "active",
+      "referenceClass": "active",
+      "activeDependency": false,
+      "verifiedAt": "2026-12-16",
+      "note": "Shared protocol primitives."
     }
   }
 }

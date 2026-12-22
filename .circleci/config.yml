@@ -1,42 +1,22 @@
-# CircleCI lane. Every project in the org is currently paused
-# ("Pipeline creation has been disabled for this project" / drop-all-build-requests),
-# which is a project setting with no API: clear it per project in the CircleCI UI.
+# CircleCI lane.
+#
+# Shared logic lives in the conxian/ci orb, so a toolchain pin or a JUnit change is made
+# once and reaches every repository. Source: platform/ci/orb/conxian-ci.yml in
+# conxius-platform.
+#
+# This repository declares only what genuinely differs here: pnpm, the monorepo build, and the script tests.
 version: 2.1
 
-executors:
-  node26:
-    docker:
-      - image: cimg/node:26.13.1
-    resource_class: medium
-  py313:
+orbs:
+  conxian: conxian/ci@0.1.1
+
+jobs:
+  # The lifecycle/control gates are this repository's own verification and have no
+  # shared invariant, so they stay here.
+  gates:
     docker:
       - image: cimg/python:3.13.1
     resource_class: small
-
-commands:
-  pnpm-install:
-    description: Install the workspace against a cached pnpm store.
-    steps:
-      - restore_cache:
-          keys:
-            - pnpm-store-v1-{{ checksum "pnpm-lock.yaml" }}
-            - pnpm-store-v1-
-      - run:
-          name: install
-          command: |
-            sudo npm install -g pnpm@12.21.0
-            pnpm config set store-dir "$HOME/.pnpm-store"
-            pnpm install --frozen-lockfile --ignore-scripts
-      - save_cache:
-          key: pnpm-store-v1-{{ checksum "pnpm-lock.yaml" }}
-          paths:
-            - ~/.pnpm-store
-
-jobs:
-  # The lifecycle/control gates are the only verification this repository has ever
-  # actually executed, and until now CI never ran them. This job is the point of the lane.
-  gates:
-    executor: py313
     steps:
       - checkout
       - run:
@@ -49,33 +29,19 @@ jobs:
           path: test-results/lifecycle-control-gates
           destination: lifecycle-control-gates
 
-  verify:
-    executor: node26
-    steps:
-      - checkout
-      - pnpm-install
-      - run:
-          name: build
-          command: pnpm -r --if-present run build
-
-  tests:
-    executor: node26
-    parallelism: 2
-    steps:
-      - checkout
-      - pnpm-install
-      - run:
-          name: install the Smarter Testing CLI
-          command: |
-            curl -fLSs https://circle.ci/cli | sudo bash
-            circleci extension install testsuite
-      - run:
-          name: script tests (split by timing across nodes)
-          command: circleci testsuite run "scripts"
-
 workflows:
   ci:
     jobs:
       - gates
-      - verify
-      - tests
+      - conxian/node-verify:
+          name: verify
+          package_manager: pnpm
+          lockfile: pnpm-lock.yaml
+          build_cmd: pnpm -r --if-present run build
+      - conxian/node-test:
+          name: tests
+          package_manager: pnpm
+          lockfile: pnpm-lock.yaml
+          runner: node-test
+          target: scripts/*.test.ts
+          requires: [verify]

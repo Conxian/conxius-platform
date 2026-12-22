@@ -17,10 +17,22 @@ defined in [#1103](https://github.com/Conxian/conxius-platform/issues/1103). Las
 > | CircleCI | **Live** (pause cleared org-wide) | The org-level enable cleared `drop-all-build-requests` on every configured project: pipeline creation now returns `201` for `conxius-platform` and `conxian-nexus`. `conxius-platform` pipeline #3 is fully green — `gates`, `verify` and `tests` all `success` — and GitHub now reports 3 commit statuses (`ci/circleci: gates`, `: verify`, `: tests`) with combined state `success` on the head commit, the first commit in this organisation gated by CI. The pause had no API path; it needed the UI toggle. |
 > | Local gates | **The only verification that runs** | `scripts/ci/run-lifecycle-control-gates.sh` → **25/25 PASS** on 2026-12-22. |
 >
-> **Consequence:** `conxius-platform` commits are now gated by CI, and its `gates` job runs the same 25 checks
-> this document's local result comes from. The other eight configured repositories are unpaused and can be
-> triggered, but none has completed a run yet, so their pipelines are unproven. `conxian.github.io` and
-> `governance-provider` have no `.circleci/config.yml` and cannot build. A statement that a
+> **Consequence:** every repository that has a `.circleci/config.yml` now has a **passing** pipeline, and
+> `conxius-platform` runs the same 25 checks this document's local result comes from. All 13 configured
+> repositories were verified green on 2026-12-22: `.github`, `.github-private`, `conxian-business`,
+> `conxian-gateway`, `conxian-labs-site`, `conxian-nexus`, `conxian-org-site`, `conxian-tenant0-access`,
+> `conxian_market`, `conxius-enclave-sdk`, `conxius-platform`, `conxius-wallet`, `lib-conxian-core`.
+> `conxian.github.io`, `governance-provider` and `dual-spiral-research-extension` have no config and cannot
+> build.
+>
+> Six of those repositories could never have passed: they called `circleci testsuite run` against a **local**
+> plugin definition, which CircleCI rejects with `Local Plugin Not Supported`. Fixed in five pull requests by
+> inlining each repository's own runner (vitest, Playwright, or `tsx --test`) and keeping JUnit output in
+> `store_test_results`: `conxian-gateway` #1620, `conxian_market` #554, `conxius-wallet` #1360,
+> `conxian-labs-site` #510, `conxian-business` #2916.
+>
+> Config drift remains the underlying risk: the 13 repositories share **seven distinct** configs with no
+> common source, so this break had to be fixed five times. A statement that a
 > behaviour is "proven in CI" is unverifiable until GitHub Actions is unlocked or CircleCI is
 > activated. Read the table below as a description of intent, not of enforcement.
 

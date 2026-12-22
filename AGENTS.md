@@ -19,8 +19,8 @@
 | Repo | Strategic Role | Layer | Status (2026-12-16, live-verified) |
 |------|---------------|-------|----------------------|
 | `conxius-wallet` | The Vault | Product | Beta (partial). Native L1 sign+broadcast present; BDK is confined to the Android layer (`BdkManager.kt`). The static-capability-claim gap is tracked by `conxius-wallet#727`, **not** `#1283` — `#1283` is a `main → staged` back-merge PR and proves nothing about BDK. |
-| `conxian-nexus` | The Engine | Infra | Beta (approaching Stable). `v0.5.0`. |
-| `conxian-gateway` | The Pipe | Infra | Beta. `v0.2.0`. The money path is proven in CI and required to merge. Hosted qualification still unverified; use the candidate's Gateway startup contract and `#466` receipts, not a fixed secret count. |
+| `conxian-nexus` | The Engine | Infra | Beta (approaching Stable). Crate `v0.5.0`; latest release tag `v0.4.23`. |
+| `conxian-gateway` | The Pipe | Infra | Beta. Crate `v0.2.0`; latest release tag `v0.1.5`. The money path is proven in CI and required to merge. Hosted qualification still unverified; use the candidate's Gateway startup contract and `#466` receipts, not a fixed secret count. |
 | `conxius-platform` | The UI | Product | Active. |
 | `lib-conxian-core` | — | SDK | Stable. `v0.3.3`. |
 | `conxius-enclave-sdk` | — | SDK | Beta / conditional (no value-bearing signing). `v2.2.0` — this table said `v2.1.0` until 2026-12-16. |

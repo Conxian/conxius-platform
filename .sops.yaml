@@ -1,8 +1,26 @@
 # .sops.yaml
-# Initial sops configuration for Conxius Platform
+# sops configuration for Conxius Platform.
+#
+# The age recipient below was generated on 2026-12-22. It is a public key and is
+# safe to commit. Its private identity is NOT in this repository: it lives at
+# nixos/secrets/conxian-platform.key (mode 600, matched by .gitignore's `*.key`).
+#
+# MOVE THE PRIVATE KEY TO DURABLE STORAGE before relying on this. A recipient
+# whose identity is lost makes every encrypted file permanently undecryptable,
+# and that failure stays silent until the first `sops -d` at deploy time.
+#
+# Verify the pair matches before encrypting anything:
+#
+#   echo 'probe: true' > /tmp/probe.yaml
+#   sops --encrypt --age age1aweuqht5d7nk5maqwq6t9vzs8rwedwjkkktlc8dyqet9y5vgmd2s0y4ckt \
+#     /tmp/probe.yaml | sops --decrypt /dev/stdin
 
 creation_rules:
-  - path_regex: nixos/secrets/.*
-    # Placeholder for developer keys and machine keys
-    # age_key: age1...
-    # pgp: ...
+  - path_regex: nixos/secrets/.*\.enc\.yaml$
+    age: age1aweuqht5d7nk5maqwq6t9vzs8rwedwjkkktlc8dyqet9y5vgmd2s0y4ckt
+
+  # The age identity itself sits under nixos/secrets/ and must never be
+  # encrypted. It is gitignored; scoping it separately keeps the path rules
+  # honest so nobody runs sops over the whole directory.
+  - path_regex: nixos/secrets/.*\.key$
+    age: age1aweuqht5d7nk5maqwq6t9vzs8rwedwjkkktlc8dyqet9y5vgmd2s0y4ckt

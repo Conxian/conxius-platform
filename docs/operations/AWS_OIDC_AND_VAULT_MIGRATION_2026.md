@@ -36,6 +36,7 @@ Checked directly on this machine, not recalled:
 | GitHub → AWS OIDC | **not configured** | no `role-to-assume`, `configure-aws-credentials`, or `AssumeRoleWithWebIdentity` anywhere |
 | GitHub OIDC in use | only for Sigstore attestations | `release.yml`, `attestations-sign.yml` use `id-token: write` for `--certificate-oidc-issuer` |
 | sops KMS backend | **not configured** | no `kms:` in `.sops.yaml` |
+| AWS account id | **UNVERIFIED** | no live call possible; no committed ARN, no config, no public resource carries it |
 
 The static key rejection is **expected, not a fault**. `AWS_SIGNING_STATE.md` in
 `conxian-business` states the keys are deliberately invalid and must not be re-issued. Do not
@@ -76,7 +77,7 @@ sso_registration_scopes = sso:account:access
 
 [profile conxian-agent]
 sso_session = conxian
-sso_account_id = 692112933743
+sso_account_id = <ACCOUNT_ID>
 sso_role_name = <role name shown in the portal>
 region = eu-north-1
 ```
@@ -97,7 +98,7 @@ permissions:
 steps:
   - uses: aws-actions/configure-aws-credentials@v4
     with:
-      role-to-assume: arn:aws:iam::692112933743:role/conxius-platform-ci
+      role-to-assume: arn:aws:iam::<ACCOUNT_ID>:role/conxius-platform-ci
       aws-region: eu-north-1
 ```
 
@@ -110,7 +111,7 @@ purpose, because any fork could assume the role:
   "Statement": [{
     "Effect": "Allow",
     "Principal": {
-      "Federated": "arn:aws:iam::692112933743:oidc-provider/token.actions.githubusercontent.com"
+      "Federated": "arn:aws:iam::<ACCOUNT_ID>:oidc-provider/token.actions.githubusercontent.com"
     },
     "Action": "sts:AssumeRoleWithWebIdentity",
     "Condition": {
@@ -136,7 +137,7 @@ decision that is logged.
 ```yaml
 creation_rules:
   - path_regex: nixos/secrets/.*\.enc\.yaml$
-    kms: arn:aws:kms:eu-north-1:692112933743:key/<key-id>
+    kms: arn:aws:kms:eu-north-1:<ACCOUNT_ID>:key/<key-id>
     age: age1aweuqht5d7nk5maqwq6t9vzs8rwedwjkkktlc8dyqet9y5vgmd2s0y4ckt
 ```
 
@@ -160,7 +161,7 @@ Cost: one KMS key is $1/month plus request charges, inside the existing credit.
 ```json
 {
   "Effect": "Allow",
-  "Principal": { "AWS": "arn:aws:iam::692112933743:role/conxius-platform-ci" },
+  "Principal": { "AWS": "arn:aws:iam::<ACCOUNT_ID>:role/conxius-platform-ci" },
   "Action": ["kms:Decrypt", "kms:DescribeKey"],
   "Resource": "*"
 }
@@ -174,9 +175,10 @@ Each step is verifiable before the next begins.
 
 1. **Owner supplies the Identity Center start URL.** Nothing else can start without it.
 2. `aws sso login --profile conxian-agent`, authorised in a browser. Verify with
-   `aws sts get-caller-identity` — it must return `692112933743`.
-3. **Confirm the account and region** rather than trusting this document. If the account is not
-   `692112933743`, every ARN below changes.
+   `aws sts get-caller-identity`.
+3. **Read the account id off that output and use it.** Every ARN in this document is written as
+   `<ACCOUNT_ID>` on purpose: this file must never be the source of an account id. Substitute the
+   value the API returns, and nothing else.
 4. Create the KMS key in `eu-north-1`. Record its ARN.
 5. Add `kms:` to `.sops.yaml` alongside the existing `age:` recipient. Do **not** remove `age:`
    yet.
@@ -203,5 +205,8 @@ Each step is verifiable before the next begins.
 2. Role name for `conxian-agent` in the portal.
 3. Whether CI actually needs AWS access yet. If no workflow needs KMS, step 9 can wait, and the
    OIDC work shrinks to sections 3 and 5.
-4. Whether the account in step 3 is still `692112933743`. This document's ARNs assume so and
-   that assumption came from a prior session, not from a live call.
+4. **The AWS account id.** It is not recorded anywhere verifiable. An earlier draft of this
+   document asserted one, carried over from a prior session's notes rather than from a live call;
+   it was removed because a confident wrong id is worse than a blank one — it invites creating
+   roles and KMS keys in the wrong account, or trusting a document over the API. `sts
+   get-caller-identity` after step 2 is the only acceptable source.

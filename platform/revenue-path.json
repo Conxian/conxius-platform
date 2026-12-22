@@ -1,0 +1,71 @@
+{
+  "contractVersion": "1.0.0",
+  "title": "Revenue path — what is sellable and what it requires",
+  "description": "Declares every surface the platform could sell and the rail each one needs. This file is the input to scripts/verify_revenue_path.py, which refuses a sellable surface whose rail is not available. Declaring a surface sellable is a claim; the rail disposition in platform/crypto-rail.evidence.json is the evidence. They must agree.",
+  "updatedAt": "2026-12-22",
+  "rails": {
+    "l402": {
+      "description": "Per-call Lightning settlement. Canonical crypto rail.",
+      "evidence": "platform/crypto-rail.evidence.json",
+      "requiredEnvironment": ["NWC_URI"],
+      "alternativeEnvironment": ["STRIKE_API_KEY"],
+      "unit": "sat_per_call"
+    },
+    "lightning-invoice": {
+      "description": "Subscription billing against a Lightning invoice. Separate code path from L402 and does NOT read NWC_URI.",
+      "evidence": "platform/crypto-rail.evidence.json",
+      "requiredEnvironment": ["LIGHTNING_INVOICE_CREATE_URL", "LIGHTNING_INVOICE_CHECK_URL", "LIGHTNING_INVOICE_API_KEY"],
+      "alternativeEnvironment": ["STRIKE_API_KEY"],
+      "unit": "sat_per_month"
+    },
+    "fiat-card": {
+      "description": "Card/EFT settlement. Held by third-party due diligence; deliberately dark.",
+      "evidence": null,
+      "requiredEnvironment": ["PAYSTACK_SECRET_KEY"],
+      "alternativeEnvironment": [],
+      "unit": "zar_per_month"
+    }
+  },
+  "surfaces": [
+    {
+      "id": "l402-settlement",
+      "rail": "l402",
+      "sellable": false,
+      "reason": "No production preimage has been verified. The crypto-rail disposition is unavailable.",
+      "requires": "One verified production payment preimage on the canonical L402 rail.",
+      "endpoint": "/api/v1/agent/settle",
+      "priceSats": 1000
+    },
+    {
+      "id": "subscription-indie",
+      "rail": "lightning-invoice",
+      "sellable": false,
+      "reason": "No invoice backend is configured and no Lightning node exists with inbound capacity.",
+      "requires": "A reachable invoice backend plus one settled invoice.",
+      "plan": "indie",
+      "priceSats": 37700
+    },
+    {
+      "id": "subscription-business",
+      "rail": "lightning-invoice",
+      "sellable": false,
+      "reason": "No invoice backend is configured and no Lightning node exists with inbound capacity.",
+      "requires": "A reachable invoice backend plus one settled invoice.",
+      "plan": "business",
+      "priceSats": 128000
+    },
+    {
+      "id": "subscription-fiat",
+      "rail": "fiat-card",
+      "sellable": false,
+      "reason": "Fiat onboarding is held by third-party due diligence. Deliberately not live.",
+      "requires": "Third-party diligence to conclude and the rail to be enabled on purpose.",
+      "plan": "business"
+    }
+  ],
+  "notes": [
+    "Zero surfaces are sellable as of 2026-12-22. That is the honest state and the verifier enforces it rather than papering over it.",
+    "To flip a surface to sellable, change sellable to true AND provide the evidence its rail requires. The verifier will refuse the claim if the rail disposition still says unavailable.",
+    "The subscription rail does not read NWC_URI. Arming L402 does not arm subscriptions; they are separate code paths in the gateway."
+  ]
+}

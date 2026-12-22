@@ -30,7 +30,7 @@ The verifier reads the same pattern, so the schema is the only place a key becom
 
 ## 3. Prerequisite (the vault is not yet operable)
 
-Set a real age or pgp recipient in .sops.yaml and commit at least one encrypted nixos/secrets/<env>.enc.yaml.
+Commit at least one encrypted nixos/secrets/<env>.enc.yaml; the age recipient is now set in .sops.yaml.
 
 `.sops.yaml` scopes `creation_rules` to `nixos/secrets/.*`, but its `age_key` and `pgp`
 entries are still commented out. With no recipient, `sops -d` has nothing to decrypt with, so

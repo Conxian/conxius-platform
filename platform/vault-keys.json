@@ -3,8 +3,8 @@
   "vault": {
     "backend": "sops",
     "operable": false,
-    "reason": "No key material exists behind these paths. .sops.yaml scopes creation_rules to nixos/secrets/.* but its age and pgp recipients are still commented out, so `sops -d` has no key to decrypt with. The read commands below are the canonical form to use once recipients are configured; until then they fail closed, which is the correct behaviour.",
-    "prerequisite": "Set a real age or pgp recipient in .sops.yaml and commit at least one encrypted nixos/secrets/<env>.enc.yaml.",
+    "reason": "An age recipient is now set in .sops.yaml (age1aweuqht5d7nk5maqwq6t9vzs8rwedwjkkktlc8dyqet9y5vgmd2s0y4ckt), but no encrypted file exists behind these paths yet, so `sops -d` still has nothing to decrypt.",
+    "prerequisite": "Commit at least one encrypted nixos/secrets/<env>.enc.yaml; the age recipient is now set in .sops.yaml.",
     "scope": "nixos/secrets/.*"
   },
   "keys": [

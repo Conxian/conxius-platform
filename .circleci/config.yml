@@ -1,38 +1,69 @@
-# CircleCI lane: activates as soon as the project is set up in CircleCI.
+# CircleCI lane. Every project in the org is currently paused
+# ("Pipeline creation has been disabled for this project" / drop-all-build-requests),
+# which is a project setting with no API: clear it per project in the CircleCI UI.
 version: 2.1
-jobs:
-  verify:
+
+executors:
+  node26:
     docker:
       - image: cimg/node:26.13.1
     resource_class: medium
+  py313:
+    docker:
+      - image: cimg/python:3.13.1
+    resource_class: small
+
+commands:
+  pnpm-install:
+    description: Install the workspace against a cached pnpm store.
     steps:
-      - checkout
       - restore_cache:
           keys:
-            - npm-{{ checksum "pnpm-lock.yaml" }}
+            - pnpm-store-v1-{{ checksum "pnpm-lock.yaml" }}
+            - pnpm-store-v1-
       - run:
           name: install
-          command: sudo npm install -g pnpm@12.21.0 && pnpm install --frozen-lockfile --ignore-scripts
+          command: |
+            sudo npm install -g pnpm@12.21.0
+            pnpm config set store-dir "$HOME/.pnpm-store"
+            pnpm install --frozen-lockfile --ignore-scripts
       - save_cache:
-          key: npm-{{ checksum "pnpm-lock.yaml" }}
+          key: pnpm-store-v1-{{ checksum "pnpm-lock.yaml" }}
           paths:
-            - node_modules
+            - ~/.pnpm-store
+
+jobs:
+  # The lifecycle/control gates are the only verification this repository has ever
+  # actually executed, and until now CI never ran them. This job is the point of the lane.
+  gates:
+    executor: py313
+    steps:
+      - checkout
+      - run:
+          name: install the one third-party gate dependency
+          command: pip install --quiet cryptography
+      - run:
+          name: lifecycle/control gates
+          command: bash scripts/ci/run-lifecycle-control-gates.sh
+      - store_artifacts:
+          path: test-results/lifecycle-control-gates
+          destination: lifecycle-control-gates
+
+  verify:
+    executor: node26
+    steps:
+      - checkout
+      - pnpm-install
       - run:
           name: build
           command: pnpm -r --if-present run build
+
   tests:
-    docker:
-      - image: cimg/node:26.13.1
+    executor: node26
     parallelism: 2
-    resource_class: medium
     steps:
       - checkout
-      - restore_cache:
-          keys:
-            - npm-{{ checksum "pnpm-lock.yaml" }}
-      - run:
-          name: install
-          command: sudo npm install -g pnpm@12.21.0 && pnpm install --frozen-lockfile --ignore-scripts
+      - pnpm-install
       - run:
           name: install the Smarter Testing CLI
           command: |
@@ -41,6 +72,10 @@ jobs:
       - run:
           name: script tests (split by timing across nodes)
           command: circleci testsuite run "scripts"
+
 workflows:
   ci:
-    jobs: [verify, tests]
+    jobs:
+      - gates
+      - verify
+      - tests

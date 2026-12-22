@@ -1,0 +1,230 @@
+version: 2.1
+description: |
+  Shared CircleCI jobs for Conxian repositories.
+
+  Every Conxian repository should build with the same pinned toolchain and report JUnit
+  results the same way. Those invariants live here, so a repository cannot drift from
+  them and a fix reaches every repository by publishing one orb version.
+
+  On 2026-12-22 the same broken job existed in six repositories and had to be fixed
+  five times, because each repository carried its own copy of the config. This orb
+  exists so that cannot recur.
+
+  Repositories declare only what genuinely differs: package manager, runner, target.
+
+display:
+  home_url: https://github.com/Conxian/conxius-platform
+  source_url: https://github.com/Conxian/conxius-platform
+
+executors:
+  node:
+    description: Node 26.13.1, the pinned runtime for all Conxian JavaScript builds.
+    docker:
+      - image: cimg/node:26.13.1
+    resource_class: medium
+  rust:
+    description: Rust 1.100.0 with the system libraries needed for TLS linkage.
+    docker:
+      - image: cimg/rust:1.100.0
+    resource_class: medium
+  base:
+    description: Minimal image for lane checks.
+    docker:
+      - image: cimg/base:current
+    resource_class: small
+
+commands:
+  install-dependencies:
+    description: Install dependencies with the declared package manager, and cache them.
+    parameters:
+      package_manager:
+        type: enum
+        enum: [npm, pnpm]
+        default: npm
+      lockfile:
+        type: string
+        default: package-lock.json
+    steps:
+      - restore_cache:
+          keys:
+            - conxian-deps-v1-{{ checksum "<< parameters.lockfile >>" }}
+      - when:
+          condition:
+            equal: [npm, << parameters.package_manager >>]
+          steps:
+            - run:
+                name: install (npm)
+                command: npm ci --no-audit --no-fund
+            - save_cache:
+                key: conxian-deps-v1-{{ checksum "<< parameters.lockfile >>" }}
+                paths:
+                  - node_modules
+      - when:
+          condition:
+            equal: [pnpm, << parameters.package_manager >>]
+          steps:
+            - run:
+                name: install (pnpm 12.21.0)
+                command: |
+                  sudo npm install --global pnpm@12.21.0
+                  pnpm install --frozen-lockfile --ignore-scripts
+            - save_cache:
+                key: conxian-deps-v1-{{ checksum "<< parameters.lockfile >>" }}
+                paths:
+                  - ~/.local/share/pnpm/store
+
+jobs:
+  lane-check:
+    description: Prove the CircleCI lane is wired for this repository.
+    executor: base
+    steps:
+      - checkout
+      - run:
+          name: lane is wired
+          command: |
+            echo "CircleCI lane OK for $CIRCLE_PROJECT_REPONAME"
+            echo "branch=$CIRCLE_BRANCH commit=$CIRCLE_SHA1"
+
+  node-verify:
+    description: Install dependencies and run the build script, if one is declared.
+    executor: node
+    parameters:
+      package_manager:
+        type: enum
+        enum: [npm, pnpm]
+        default: npm
+      lockfile:
+        type: string
+        default: package-lock.json
+      build:
+        type: boolean
+        default: true
+      build_cmd:
+        type: string
+        default: ""
+    steps:
+      - checkout
+      - install-dependencies:
+          package_manager: << parameters.package_manager >>
+          lockfile: << parameters.lockfile >>
+      - when:
+          condition: << parameters.build >>
+          steps:
+            - run:
+                name: build
+                command: << parameters.build_cmd >>
+
+  node-test:
+    description: |
+      Run the repository's test suite and publish JUnit results to the Tests tab.
+
+      The runner decides how JUnit is produced, so that detail is not repeated in every
+      repository. `target` narrows the selection, for example a directory or a glob.
+    executor: node
+    parameters:
+      package_manager:
+        type: enum
+        enum: [npm, pnpm]
+        default: npm
+      lockfile:
+        type: string
+        default: package-lock.json
+      runner:
+        type: enum
+        enum: [vitest, playwright, node-test, custom]
+        default: vitest
+      target:
+        type: string
+        default: ""
+      test_cmd:
+        type: string
+        default: ""
+      browsers:
+        type: boolean
+        default: false
+    steps:
+      - checkout
+      - install-dependencies:
+          package_manager: << parameters.package_manager >>
+          lockfile: << parameters.lockfile >>
+      - run:
+          name: prepare results directory
+          command: mkdir -p test-results
+      - when:
+          condition: << parameters.browsers >>
+          steps:
+            - run:
+                name: install chromium
+                command: npx playwright install --with-deps chromium
+      - when:
+          condition:
+            and:
+              - equal: [vitest, << parameters.runner >>]
+              - equal: [pnpm, << parameters.package_manager >>]
+          steps:
+            - run:
+                name: test (vitest via pnpm)
+                command: |
+                  pnpm exec vitest run << parameters.target >> --reporter=junit --outputFile=test-results/vitest.xml --bail 0
+      - when:
+          condition:
+            and:
+              - equal: [vitest, << parameters.runner >>]
+              - equal: [npm, << parameters.package_manager >>]
+          steps:
+            - run:
+                name: test (vitest via npm)
+                command: |
+                  npx vitest run << parameters.target >> --reporter=junit --outputFile=test-results/vitest.xml --bail 0
+      - when:
+          condition:
+            equal: [playwright, << parameters.runner >>]
+          steps:
+            - run:
+                name: test (playwright)
+                command: |
+                  PLAYWRIGHT_JUNIT_OUTPUT_FILE=test-results/playwright.xml npx playwright test --reporter=junit << parameters.target >>
+      - when:
+          condition:
+            equal: [node-test, << parameters.runner >>]
+          steps:
+            - run:
+                name: test (node test runner via tsx)
+                command: |
+                  npx tsx --test --test-reporter=spec --test-reporter-destination=stdout --test-reporter=junit --test-reporter-destination=test-results/node.xml << parameters.target >>
+      - when:
+          condition:
+            equal: [custom, << parameters.runner >>]
+          steps:
+            - run:
+                name: test (custom command)
+                command: << parameters.test_cmd >>
+      - store_test_results:
+          path: test-results
+
+  rust-test:
+    description: Run cargo tests with the pinned toolchain and cache the registry.
+    executor: rust
+    parameters:
+      test_args:
+        type: string
+        default: --lib
+      lockfile:
+        type: string
+        default: Cargo.lock
+    steps:
+      - checkout
+      - run:
+          name: system deps
+          command: sudo apt-get update -qq && sudo apt-get install -y -qq pkg-config libssl-dev > /dev/null
+      - restore_cache:
+          keys:
+            - conxian-cargo-v1-{{ checksum "<< parameters.lockfile >>" }}
+      - run:
+          name: cargo test
+          command: cargo test --locked << parameters.test_args >>
+      - save_cache:
+          key: conxian-cargo-v1-{{ checksum "<< parameters.lockfile >>" }}
+          paths:
+            - ~/.cargo/registry
+            - target

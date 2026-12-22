@@ -1,0 +1,9 @@
+{
+  "orb": "conxian/ci",
+  "version": "0.1.1",
+  "description": "The single CircleCI config every Conxian repository builds from. Repositories reference this orb instead of carrying their own copy, so a toolchain pin or a runner fix is made once. verify_ci_orb_pin.py fails when a repository references a different version, and fails when a new repository with a config is not accounted for.",
+  "source": "platform/ci/orb/conxian-ci.yml",
+  "exempt": {
+    "conxian-tenant0-access": "Bespoke vault and credential checks with no shared invariant: encrypted-blob validation, plaintext-credential scan, shellcheck and py_compile. Nothing here would be reused."
+  }
+}

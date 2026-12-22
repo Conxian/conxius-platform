@@ -15,12 +15,14 @@ describe("SIDL persistent state", () => {
     statePath = path.join(tmpDir, "state.json");
     process.env.SIDL_STATE_FILE = statePath;
     process.env.ADMIN_DASHBOARD_API_KEY = mockApiKey;
+    process.env.CONXIAN_SIDL_DEMO_CART = "1";
     vi.resetModules();
   });
 
   afterEach(() => {
     delete process.env.SIDL_STATE_FILE;
     delete process.env.ADMIN_DASHBOARD_API_KEY;
+    delete process.env.CONXIAN_SIDL_DEMO_CART;
     vi.resetModules();
     fs.rmSync(tmpDir, { recursive: true, force: true });
   });

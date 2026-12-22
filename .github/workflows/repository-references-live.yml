@@ -1,0 +1,55 @@
+name: Repository References (Live)
+
+permissions:
+  contents: read
+
+# Reconciles the recorded organization repository states against GitHub itself.
+#
+# The lifecycle gate runs `verify_repository_references.py` without `--live`, which only
+# checks the recorded states against each other. That is why a deleted repository could sit
+# recorded as "active" while every gate passed, and why two repositories created after the
+# registry snapshot were invisible for weeks. This job is the half that contacts the API.
+#
+# Scheduled rather than per-PR: the check needs a PAT that can see private organization
+# repositories, and making every pull request depend on the network and on that secret
+# would turn a transient API failure into a merge blocker. A daily run bounds the drift to
+# 24 hours, which is enough for a repository inventory.
+
+on:
+  schedule:
+    - cron: '17 6 * * *'
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'platform/repository-references.json'
+      - 'platform/services.catalog.json'
+      - 'scripts/verify_repository_references.py'
+
+jobs:
+  live-reconciliation:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.11"
+
+      - name: Unit-test the reconciliation logic
+        run: python3 -m unittest scripts.verify_repository_references_test -v
+
+      - name: Reconcile recorded states against GitHub
+        env:
+          # Must be able to read private organization repositories. The default
+          # GITHUB_TOKEN cannot, and would report every private repository as missing.
+          GITHUB_TOKEN: ${{ secrets.ORG_RECONCILE_PAT }}
+        run: |
+          if [ -z "${GITHUB_TOKEN}" ]; then
+            echo "::error::ORG_RECONCILE_PAT is not configured; repository states cannot be verified."
+            exit 1
+          fi
+          python3 scripts/verify_repository_references.py --live

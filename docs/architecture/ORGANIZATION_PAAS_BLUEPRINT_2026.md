@@ -20,7 +20,7 @@ The machine-readable local catalog is [`platform/services.catalog.json`](../../p
 | External deployment providers | Optional execution surface | Provider-specific deployment and verification, only under an explicit contract | Platform governance or signing-key custody |
 | External protocol clients | External protocol surface | Client-owned protocol behavior and economics | Universal platform orchestration authority |
 | `conxius-wallet` | Execution client | Identity, private keys, transaction construction, user policy | Server-side custody or platform keys |
-| `conxian_ui` / `conxian-labs-site` | Experience surfaces | User/operator presentation and public communication | Source-of-truth deployment state |
+| `conxius-platform` / `conxian-labs-site` | Experience surfaces | User/operator presentation and public communication | Source-of-truth deployment state |
 | `conxian_market` | Product/market experience | Catalog and market-facing presentation | Settlement custody or protocol authority |
 | `elizaos-plugin-conxian` | AI integration | Agent actions over approved platform/gateway interfaces | Unbounded infrastructure mutation |
 | `.github` / `.github-private` | Org governance | Shared policy, templates, private controls | Product runtime |

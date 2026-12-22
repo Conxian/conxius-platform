@@ -39,7 +39,6 @@ The rotatable v1 service IDs and their bootstrap variables are:
 | `gateway` | `SERVICE_KEY_GATEWAY` |
 | `elizaos` | `SERVICE_KEY_ELIZAOS` |
 | `nexus` | `SERVICE_KEY_NEXUS` |
-| `orbit` | `SERVICE_KEY_ORBIT` |
 | `wallet` | `SERVICE_KEY_WALLET` |
 | `ui` | `SERVICE_KEY_UI` |
 | `admin-dashboard` | `SERVICE_KEY_ADMIN_DASHBOARD` |

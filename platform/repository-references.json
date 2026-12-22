@@ -7,13 +7,29 @@
     "invalid": "Target must be removed or corrected."
   },
   "repositories": {
+    "Conxian/Conxian": {
+      "state": "deleted",
+      "referenceClass": "historical",
+      "activeDependency": false,
+      "replacement": "Conxian/lib-conxian-core for shared protocol primitives; no platform execution surface",
+      "verifiedAt": "2026-12-22",
+      "note": "HTTP 404. Deleted, not archived. It was described as the flagship Clarity protocol repository and as a stack layer in several documents; both claims are removed. Nothing is recoverable from it, so no capability, service, or deployment path may cite it."
+    },
+    "Conxian/conxian_ui": {
+      "state": "deleted",
+      "referenceClass": "historical",
+      "activeDependency": false,
+      "replacement": "Conxian/conxius-platform (this repository) owns the operator and client surfaces",
+      "verifiedAt": "2026-12-22",
+      "note": "HTTP 404. Deleted, not archived. It was listed as the product UI and as a client-experience service tile. Removed from the service catalog, the service fabric, the organization security verifier and the capability registry."
+    },
     "Conxian/conxius-orbit": {
       "state": "deleted",
       "referenceClass": "historical",
       "activeDependency": false,
-      "replacement": "platform-owned deployment and verification contract plus the current execution surface",
-      "verifiedAt": "2026-12-16",
-      "note": "HTTP 404 from the GitHub API on 2026-12-16: the repository no longer exists. It is deleted, not archived, so nothing can be restored from it. Earlier notes called it 'not resolvable with a read-scoped token', which was wrong and made it look recoverable."
+      "replacement": "packages/cli (@conxian/cli) for installation, deployment manifest generation and pre-flight diagnostics; the platform owns deployment and verification",
+      "verifiedAt": "2026-12-22",
+      "note": "HTTP 404 from the GitHub API on 2026-12-16: the repository no longer exists. It is deleted, not archived, so nothing can be restored from it. Earlier notes called it 'not resolvable with a read-scoped token', which was wrong and made it look recoverable. Its nine capability records, its service-catalog entry, its SERVICE_KEY_ORBIT service key and its CLI contract document were removed on 2026-12-22."
     },
     "Conxian/conxian.github.io": {
       "state": "active",

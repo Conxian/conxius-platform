@@ -20,7 +20,6 @@ export const SERVICE_IDS = [
   "gateway",
   "elizaos",
   "nexus",
-  "orbit",
   "wallet",
   "ui",
   "admin-dashboard",
@@ -71,7 +70,6 @@ export const SERVICE_PERMISSIONS: Readonly<Record<ServiceId, readonly Scope[]>> 
   gateway: ["read:admin", "read:governance", "read:treasury", "read:metrics", "m2m:internal"],
   elizaos: ["read:admin", "read:governance", "read:metrics", "m2m:internal"],
   nexus: ["read:governance", "read:treasury", "read:metrics", "write:governance", "m2m:internal"],
-  orbit: ["admin:deploy", "m2m:internal"],
   wallet: ["read:treasury", "write:governance", "m2m:internal"],
   ui: ["read:admin", "read:governance", "read:treasury", "read:metrics", "m2m:internal"],
   "admin-dashboard": [
@@ -394,7 +392,6 @@ export class M2MConfig {
       ["gateway", "SERVICE_KEY_GATEWAY"],
       ["elizaos", "SERVICE_KEY_ELIZAOS"],
       ["nexus", "SERVICE_KEY_NEXUS"],
-      ["orbit", "SERVICE_KEY_ORBIT"],
       ["wallet", "SERVICE_KEY_WALLET"],
       ["ui", "SERVICE_KEY_UI"],
       ["admin-dashboard", "SERVICE_KEY_ADMIN_DASHBOARD"],

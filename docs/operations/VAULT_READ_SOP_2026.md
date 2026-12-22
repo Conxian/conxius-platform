@@ -80,7 +80,6 @@ command in section 4 applies with the key substituted.
 | `SERVICE_KEY_GATEWAY` | development, production | `nixos/secrets/production.enc.yaml` | conxian-gateway |
 | `SERVICE_KEY_ELIZAOS` | development, production | `nixos/secrets/production.enc.yaml` | elizaos-plugin-conxian |
 | `SERVICE_KEY_NEXUS` | development, production | `nixos/secrets/production.enc.yaml` | conxian-nexus |
-| `SERVICE_KEY_ORBIT` | development, production | `nixos/secrets/production.enc.yaml` | conxius-orbit (archived) |
 | `SERVICE_KEY_WALLET` | development, production | `nixos/secrets/production.enc.yaml` | conxius-wallet |
 | `SERVICE_KEY_UI` | development, production | `nixos/secrets/production.enc.yaml` | conxius-platform |
 | `SERVICE_KEY_PULSE_BOS` | development, production | `nixos/secrets/production.enc.yaml` | admin-pulse-bos |

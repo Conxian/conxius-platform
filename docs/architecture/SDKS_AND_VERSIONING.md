@@ -10,7 +10,7 @@ Ensure consistency and boundary clarity across the various SDKs used in the Conx
 | SDK Family | Role | Ownership | Target Version |
 | :--- | :--- | :--- | :--- |
 | **Stacks JS** | L2 Interaction | lib-conxian-core | v7.4.x |
-| **Clarinet SDK** | Contract Testing | conxius-orbit | v2.x |
+| **Clarinet SDK** | Contract Testing | `@conxian/cli` | v2.x |
 | **Bitcoin/Signer** | Low-level Signing | conxius-enclave-sdk | Native/Wasm |
 | **Conxian BFF** | Frontend Coordination | admin-dashboard | Internal |
 
@@ -19,7 +19,7 @@ Ensure consistency and boundary clarity across the various SDKs used in the Conx
 - **lib-conxian-core**: The canonical source of truth for protocol-level primitives, cryptographic functions, and cross-platform (Wasm) logic.
 - **conxius-enclave-sdk**: Owns hardware-backed signing abstractions (StrongBox, HSM).
 - **conxian-gateway**: Owns the integration contract for settlement and orchestration.
-- **conxian_ui / conxius-wallet**: SDK consumers that adhere to the shared-core baseline.
+- **conxius-wallet**: an SDK consumer that adheres to the shared-core baseline.
 
 ## 4. Versioning Policy
 

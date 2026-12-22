@@ -33,7 +33,8 @@
 | `conxian-tenant0-access` | Tenant access | Governance | Active (private). CircleCI is disabled; only `verify/ci.sh` and `verify.yml` run. |
 | `.github` | Org defaults | Governance | Active. |
 | `.github-private` | Internal registry | Governance | Active. |
-| `conxius-orbit` | — | — | **Deleted.** The API returns HTTP 404. It is not archived and nothing is recoverable; earlier notes claiming it was "not resolvable with a read-scoped token" were wrong and made it look recoverable. |
+
+Three repositories formerly listed here — `Conxian/Conxian`, `Conxian/conxian_ui` and `Conxian/conxius-orbit` — return HTTP 404 and are deleted. They are not organization repositories, not stack layers, and not execution surfaces. Their tombstones live in `platform/repository-references.json` so they cannot be reintroduced; do not cite them anywhere else.
 
 **Layer map**: SDK (`lib-conxian-core`, `conxius-enclave-sdk`) → Infra (`conxian-gateway`, `conxian-nexus`) → Product (`conxius-wallet`, `conxian_market`, `conxius-platform`, `conxian-labs-site`, `conxian-org-site`, `conxian.github.io`) → Governance (`conxian-business`, `governance-provider`, `.github`, `.github-private`).
 
@@ -576,7 +577,6 @@ vs `healthy` vs `production-supported` separately.
 | `lib-conxian-core` | `../lib-conxian-core` | Shared protocol primitives (v0.3.3) |
 | `conxian-gateway` | `../conxian-gateway` | Runtime orchestration + middleware (v0.1.5) |
 | `conxian-nexus` | `../conxian-nexus` | Glass Node proof layer (v0.4.23) |
-| `conxius-orbit` | **deleted** (HTTP 404) | Historical deployment CLI. Gone from GitHub; nothing is recoverable. Do not plan around it. |
 | `conxius-wallet` | `../conxius-wallet` | Wallet application |
 | `conxian_market` | `../conxian_market` | Market surface; `@conxian/market-sdk` 0.2.4 published to npm (note the underscore in the repo name) |
 | `governance-provider` | `../governance-provider` | Governance taxonomy publisher + constitution. Taxonomy is `draft`, `published: false` |

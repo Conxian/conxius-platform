@@ -267,13 +267,11 @@ jobs:
           repos_to_verify = [
               f'{org}/conxius-platform',
               f'{org}/.github',
-              f'{org}/Conxian',
               f'{org}/conxius-wallet',
               f'{org}/conxian-gateway',
               f'{org}/conxian-nexus',
               f'{org}/lib-conxian-core',
               f'{org}/conxius-enclave-sdk',
-              f'{org}/conxian_ui',
               f'{org}/conxian-labs-site'
           ]
           
@@ -421,9 +419,9 @@ jobs:
           }
           
           priority_repos = [
-              '.github', 'Conxian', 'conxius-wallet', 'conxian-gateway',
+              '.github', 'conxius-wallet', 'conxian-gateway',
               'conxian-nexus', 'lib-conxian-core', 'conxius-platform',
-              'conxius-enclave-sdk', 'conxian_ui', 'conxian-labs-site'
+              'conxius-enclave-sdk', 'conxian-labs-site'
           ]
           
           results = []
@@ -577,9 +575,9 @@ jobs:
               f.write("Verify these repositories have branch protection configured:\n\n")
               f.write("| Repository | Default Branch | Check |\n")
               f.write("|-----------|----------------|-------|\n")
-              repos = ['conxius-platform', '.github', 'Conxian', 'conxius-wallet', 
+              repos = ['conxius-platform', '.github', 'conxius-wallet', 
                        'conxian-gateway', 'conxian-nexus', 'lib-conxian-core',
-                       'conxius-enclave-sdk', 'conxian_ui', 'conxian-labs-site']
+                       'conxius-enclave-sdk', 'conxian-labs-site']
               for repo in repos:
                   f.write(f"| `{repo}` | main | ⬜ |\n")
               f.write("\n")

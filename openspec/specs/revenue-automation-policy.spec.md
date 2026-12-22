@@ -4,7 +4,14 @@
 **Date**: 2026-07-22
 **Platform issue**: [Conxian/conxius-platform#1164](https://github.com/Conxian/conxius-platform/issues/1164)
 **Alignment issue**: [Conxian/conxius-platform#1167](https://github.com/Conxian/conxius-platform/issues/1167)
-**Protocol handoff**: [Conxian/Conxian#538](https://github.com/Conxian/Conxian/issues/538)
+**Protocol handoff**: unresolved. The protocol repository that hosted the handoff has been deleted (HTTP 404).
+
+> **Superseding note (2026-12-22)**: `Conxian/Conxian` no longer exists. Sections 4–7 remain
+> normative for the platform boundary — the platform still MUST NOT invent a fee-bearing flow,
+> adopt a fee rate, or claim custody. Section 3 records an observation of a repository that can
+> no longer be read; treat it as historical provenance, not as a live implementation reference.
+> Any upstream issue number in this document is unresolvable until the handoff target is
+> re-established.
 
 ## 1. Purpose and normative language
 
@@ -19,7 +26,7 @@ The terms **MUST**, **MUST NOT**, **SHOULD**, and **MAY** are normative.
 
 ### 2.1 Protocol repository ownership
 
-`Conxian/Conxian` owns:
+The protocol repository (formerly `Conxian/Conxian`, now deleted) owned:
 
 - Clarity contract source, semantics, and protocol tests;
 - deployment manifests, deployment policy, and release evidence;
@@ -61,23 +68,21 @@ The platform MUST NOT:
 
 ## 3. Current observed baseline and governance
 
-The upstream contract
-[`contracts/treasury/revenue-automation.clar`](https://github.com/Conxian/Conxian/blob/main/contracts/treasury/revenue-automation.clar)
-exists in `Conxian/Conxian`, is registered in `Clarinet.toml` and the mainnet
-manifest, and currently contains an observed `PROTOCOL_FEE_BPS u100` baseline:
-100 basis points / 1%.
+The upstream contract `contracts/treasury/revenue-automation.clar` was observed
+in `Conxian/Conxian`, registered in `Clarinet.toml` and the mainnet manifest, and
+contained an observed `PROTOCOL_FEE_BPS u100` baseline: 100 basis points / 1%.
+That repository has since been deleted, so this observation can no longer be
+re-verified from source and MUST NOT be cited as current.
 
 This is a **current implementation observation**, not an immutable policy
 decision and not a claim that all fee paths are hardened. The platform MUST
 not adopt or imply another rate. Any fee-rate or allocation change MUST be
-proposed, reviewed, and approved through protocol governance in
-`Conxian/Conxian`. The alternative schedule described in
-[protocol issue #488](https://github.com/Conxian/Conxian/issues/488) is not
-adopted by this specification.
+proposed, reviewed, and approved through protocol governance. The alternative
+schedule recorded in protocol issue #488 is not adopted by this specification.
 
-Known implementation and integration gaps remain tracked in
-[Conxian/Conxian#538](https://github.com/Conxian/Conxian/issues/538), including
-the no-op fee paths identified in [protocol issue #469](https://github.com/Conxian/Conxian/issues/469).
+Known implementation and integration gaps were tracked in protocol issue #538,
+including the no-op fee paths identified in protocol issue #469. Both are
+unresolvable while the protocol repository is deleted.
 
 ## 4. Fee-bearing flow registration
 
@@ -221,8 +226,7 @@ they MUST NOT deploy or modify the Clarity contract from this repository.
 This specification is normative for the platform boundary; it does not claim
 that the current upstream contract already enforces every requirement in
 Sections 4–6. Protocol maintainers must track implementation, tests, audit
-evidence, and deployment-policy decisions in
-[Conxian/Conxian#538](https://github.com/Conxian/Conxian/issues/538), including:
+evidence, and deployment-policy decisions in their own repository, including:
 
 - complete trigger/flow coverage;
 - exactly-once and replay-conflict semantics;
@@ -232,7 +236,7 @@ evidence, and deployment-policy decisions in
 - event/audit-field completeness;
 - deterministic rounding and zero-fee behavior;
 - the treasury README `initialize` documentation/interface mismatch; and
-- no-op `collect-protocol-fees` paths described in [protocol issue #469](https://github.com/Conxian/Conxian/issues/469).
+- no-op `collect-protocol-fees` paths described in protocol issue #469.
 
 ## 8. Acceptance scenarios
 

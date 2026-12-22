@@ -54,7 +54,7 @@ builder flow.
 
 Rollback procedures are documented in runbooks but not automated. Low priority
 for `conxius-platform` (no direct deployment). Higher priority for
-deployment-bearing repos (conxian-gateway, conxian_ui, conxian-labs-site).
+deployment-bearing repos (conxian-gateway, conxian-labs-site).
 
 ## Evidence interpretation
 
@@ -69,9 +69,7 @@ The table above describes repository-local workflow configuration, not proof tha
 | conxian-nexus | Critical | Needs assessment (Python — CodeQL for Python, SLSA for packages) |
 | lib-conxian-core | Critical | Needs assessment (Rust lib — shared primitives, no deploy artifacts) |
 | conxius-wallet | Critical | Needs assessment (TypeScript/Android — build artifacts, SLSA builder) |
-| conxius-orbit | Critical | Needs assessment (Python + Node wrapper — PyPI publish, SLSA) |
 | conxius-enclave-sdk | Critical | Needs assessment (Rust — binary artifacts, hardware attestation) |
-| conxian_ui | Public surface | Needs assessment (TypeScript/Next.js — static export, public-release gate) |
 | conxian-labs-site | Public surface | Needs assessment (HTML — static site, public-release gate) |
 | conxian-business | Private ops | Needs assessment (TypeScript — private, workflow-permission gate) |
 
@@ -81,7 +79,7 @@ The table above describes repository-local workflow configuration, not proof tha
 2. ~~**CodeQL**~~ — 🏗️ Added for JS/TS in conxius-platform. Needs cross-repo rollout.
 3. ~~**SLSA provenance**~~ — 🏗️ Added to release workflow. Build-artifact repos need SLSA builder.
 4. **Cross-repo assessment** — Run this gap analysis against each repo in the portfolio
-5. **Rollback automation** — Implement for deployment-bearing repos (gateway, conxian_ui, conxian-labs-site)
+5. **Rollback automation** — Implement for deployment-bearing repos (gateway, conxian-labs-site)
 
 ## Verification
 

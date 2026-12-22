@@ -191,10 +191,10 @@ class CatalogGateTests(unittest.TestCase):
             self.run_gate(catalog("cap-missing"))
 
     def test_an_archived_owner_fails_the_gate(self):
-        reg = registry(supported(ownerRepository="Conxian/conxius-orbit"))
+        reg = registry(supported(ownerRepository="Conxian/conxian-retired-tooling"))
         verify_module.CATALOG = self.write(catalog())
         verify_module.REGISTRY = self.write(reg)
-        verify_module.REFERENCES = self.write({"repositories": {"Conxian/conxius-orbit": {"state": "archived"}}})
+        verify_module.REFERENCES = self.write({"repositories": {"Conxian/conxian-retired-tooling": {"state": "archived"}}})
         with self.assertRaises(SystemExit):
             verify_module.main()
 

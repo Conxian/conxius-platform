@@ -24,10 +24,11 @@ We define the following repository roles:
    - **Tech**: Rust (compiling to Wasm).
    - **Boundary**: Single source of truth for protocol logic; used by Gateway, UI, and Wallet.
 
-4. **conxian-ui (Public Interface)**
-   - **Role**: Institutional Dashboard, DEX Interface.
+4. **conxius-platform (Public Interface and Control Plane)**
+   - **Role**: Institutional dashboard, control plane, lifecycle gates.
    - **Tech**: Next.js, TypeScript.
-   - **Boundary**: Pure UI layer; consumes Gateway APIs; executes local-first validation via Wasm.
+   - **Boundary**: Consumes Gateway APIs; executes local-first validation via Wasm. The separate
+     `conxian-ui` repository was deleted (HTTP 404) and its surface lives here.
 
 5. **conxian-business (Operations)**
    - **Role**: Private Strategy, Legal, Internal Control Plane UI.

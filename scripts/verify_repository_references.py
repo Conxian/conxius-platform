@@ -169,8 +169,12 @@ def main(argv: list[str] | None = None) -> int:
             errors.append(f"service {service.get('id')} owner {owner} is absent from organizationRepositories")
 
     for name, item in references.items():
-        if item.get("state") in NON_ACTIVE_STATES and name not in seen:
-            errors.append(f"non-active repository {name} is absent from organizationRepositories")
+        # An archived repository still exists and must stay visible in the catalog so its
+        # retirement is discoverable. A deleted repository is recorded only as a tombstone
+        # here; listing it as an organization repository would reintroduce the very reference
+        # the deletion removed.
+        if item.get("state") == "archived" and name not in seen:
+            errors.append(f"archived repository {name} is absent from organizationRepositories")
 
     if args.live:
         _reconcile_live(references, errors)

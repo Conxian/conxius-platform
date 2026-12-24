@@ -1,9 +1,10 @@
 import { describe, it, expect, vi } from 'vitest';
 import {
+  CLI_VERSION,
   validateInstallerConfig,
   generateDeploymentManifest,
   runPreFlightDiagnostics,
-  GATEWAY_REQUIRED_ENV_KEYS,
+  GATEWAY_GENERATED_SECRET_KEYS,
   GATEWAY_PERSISTENCE_MODE,
   InstallerConfig,
 } from '../lib/support/installer';
@@ -16,7 +17,6 @@ describe('Client System Installer & Diagnostics Engine (G-66 & G-67)', () => {
     stacksRpcUrl: 'https://stacks-node.client.internal:20443',
     kwilDbUrl: 'https://kwil-node.client.internal:8080',
     m2mToken: 'cx_live_00000000000000000000000000000000',
-    gatewayAdminKey: 'admin_key_placeholder_for_tests',
     gatewayJwtSecret: 'jwt_secret_placeholder_for_tests_32_chars',
     enclaveKmsKeyArn: 'arn:aws:kms:us-east-2:000000000000:key/00000000-0000-0000-0000-000000000000',
     gatewayBaseUrl: 'http://127.0.0.1:3000',
@@ -42,7 +42,6 @@ describe('Client System Installer & Diagnostics Engine (G-66 & G-67)', () => {
       coreDbUri: 'mysql://invalid-db-uri',
       bitcoinRpcUrl: 'invalid-url',
       m2mToken: 'invalid_prefix_token',
-      gatewayAdminKey: 'short',
       gatewayJwtSecret: 'short_secret',
     };
 
@@ -53,22 +52,21 @@ describe('Client System Installer & Diagnostics Engine (G-66 & G-67)', () => {
     expect(result.errors).toContain('Invalid bitcoinRpcUrl format: Must be a valid HTTP or HTTPS URL.');
     expect(result.errors).toContain('Missing stacksRpcUrl (Stacks L2 RPC node endpoint required).');
     expect(result.errors).toContain('Invalid m2mToken prefix: Must begin with cx_live_ or cx_test_');
-    expect(result.errors).toContain('Insecure gatewayAdminKey: Must be at least 16 characters in length.');
     expect(result.errors).toContain('Insecure gatewayJwtSecret: Must be at least 32 characters in length.');
   });
 
   it('generates a structured deployment manifest for valid installer config', () => {
     const manifest = generateDeploymentManifest(validConfig);
-    expect(manifest.version).toBe('2026.2.0');
+    expect(manifest.version).toBe(CLI_VERSION);
     expect(manifest.environment).toBe('production');
     expect(manifest.target).toBe('nixos');
     expect(manifest.services).toBeDefined();
 
     const services = manifest.services as Record<string, Record<string, unknown>>;
     expect(services.gateway.enabled).toBe(true);
-    expect(services.gateway.m2mToken).toBe(validConfig.m2mToken);
+    expect(services.gateway.apiToken).toBe(validConfig.m2mToken);
     expect(services.nexus.bitcoinRpc).toBe(validConfig.bitcoinRpcUrl);
-    expect(services.dashboard.coreDbUri).toBe(validConfig.coreDbUri);
+    expect(services.nexus.databaseUrl).toBe(validConfig.coreDbUri);
   });
 
   it('emits every secret the gateway refuses to start without', () => {
@@ -76,7 +74,7 @@ describe('Client System Installer & Diagnostics Engine (G-66 & G-67)', () => {
     const services = manifest.services as Record<string, Record<string, unknown>>;
     const env = services.gateway.env as Record<string, string>;
 
-    for (const key of GATEWAY_REQUIRED_ENV_KEYS) {
+    for (const key of GATEWAY_GENERATED_SECRET_KEYS) {
       expect(typeof env[key]).toBe('string');
       expect(env[key].length).toBeGreaterThanOrEqual(32);
     }
@@ -88,8 +86,8 @@ describe('Client System Installer & Diagnostics Engine (G-66 & G-67)', () => {
     const services = manifest.services as Record<string, Record<string, unknown>>;
     const env = services.gateway.env as Record<string, string>;
 
-    const values = GATEWAY_REQUIRED_ENV_KEYS.map((key) => env[key]);
-    expect(new Set(values).size).toBe(GATEWAY_REQUIRED_ENV_KEYS.length);
+    const values = GATEWAY_GENERATED_SECRET_KEYS.map((key) => env[key]);
+    expect(new Set(values).size).toBe(GATEWAY_GENERATED_SECRET_KEYS.length);
   });
 
   it('honours supplied gateway secrets and rejects short ones', () => {

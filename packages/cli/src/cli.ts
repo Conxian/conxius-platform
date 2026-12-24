@@ -22,13 +22,14 @@ import { classifyFailures, runDoctor, watchDoctor } from './doctor.js';
 import { envFile, renderTarget } from './generators.js';
 import type { DeploymentTarget, Environment, InstallerConfig } from './installer.js';
 import {
+  CLI_VERSION,
   generateDeploymentManifest,
   runPreFlightDiagnostics,
   setInstallerLogger,
   validateInstallerConfig,
 } from './installer.js';
 
-const VERSION = '2026.2.0';
+const VERSION = CLI_VERSION;
 
 const USAGE = `@conxian/cli ${VERSION} — Conxian self-hosted installer and diagnostics
 
@@ -49,11 +50,18 @@ Common options:
   -h, --help             Show this help
   -v, --version          Show the version
 
+init options:
+  --environment <env>    production | staging | development (default: production)
+  --target <target>      Default target written into the configuration
+
+env options:
+  --write <path>         Write the environment file (mode 0600) instead of printing it
+
 generate options:
   --target <target>      docker-compose | nixos | helm | systemd (required)
   --out <dir>            Output directory (default: .)
-  --gateway-image <ref>  Pinned gateway image, e.g. ghcr.io/conxian/conxian-gateway:0.1.5
-  --nexus-image <ref>    Pinned nexus image
+  --gateway-image <ref>  Pinned gateway image, e.g. ghcr.io/conxian/conxian-gateway:0.2.0
+  --nexus-image <ref>    Pinned nexus image, e.g. ghcr.io/conxian/conxian-nexus:0.5.0
   --dashboard-image <ref> Pinned dashboard image (optional)
 
 doctor options:
@@ -191,7 +199,7 @@ function commandEnv(flags: Map<string, string | true>): number {
     return 1;
   }
   const manifest = generateDeploymentManifest(config);
-  const content = envFile(manifest as never);
+  const content = envFile(manifest);
   if (writeTo) {
     writeFileSync(resolve(writeTo), content, { encoding: 'utf8', mode: 0o600 });
     emit({ ok: true, written: writeTo }, asJson, () => `Wrote ${writeTo} (mode 0600).\n`);
@@ -224,7 +232,7 @@ function commandGenerate(flags: Map<string, string | true>): number {
   const manifest = generateDeploymentManifest(config);
   let rendered: { filename: string; content: string };
   try {
-    rendered = renderTarget(target, manifest as never, {
+    rendered = renderTarget(target, manifest, {
       gatewayImage: gatewayImage ?? '',
       nexusImage: nexusImage ?? '',
       dashboardImage,

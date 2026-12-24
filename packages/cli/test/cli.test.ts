@@ -204,7 +204,20 @@ describe('deployment generators', () => {
     expect(content).toContain('M2M_GATEWAY_AUTH_MODE=${M2M_GATEWAY_AUTH_MODE:-legacy}');
     expect(content).toContain(`GATEWAY_STATE_PATH=${GATEWAY_STATE_PATH}`);
     expect(content).toContain(`GATEWAY_PERSISTENCE_MODE=${GATEWAY_PERSISTENCE_MODE}`);
+    // The gateway prefers DATABASE_URL since conxian-gateway#1629; the legacy name is still honoured.
+    expect(content).toContain('DATABASE_URL=${DATABASE_URL}');
     expect(content).toContain('MOR_WEBHOOK_DATABASE_URL=${MOR_WEBHOOK_DATABASE_URL}');
+
+    // Both names must carry the same durable store, or one silently selects the in-memory backend.
+    const env = envFile(manifest);
+    const durable = env.split('\n').filter((l) => l.startsWith('DATABASE_URL='));
+    const legacy = env.split('\n').filter((l) => l.startsWith('MOR_WEBHOOK_DATABASE_URL='));
+    expect(durable).toHaveLength(1);
+    expect(legacy).toHaveLength(1);
+    const durableUri = durable[0]?.slice('DATABASE_URL='.length);
+    const legacyUri = legacy[0]?.slice('MOR_WEBHOOK_DATABASE_URL='.length);
+    expect(durableUri).toBeTruthy();
+    expect(durableUri).toBe(legacyUri);
     expect(content).toContain(`http://localhost:3000${GATEWAY_HEALTH_PATH}`);
     expect(content).toContain('gateway_state:/usr/app');
 

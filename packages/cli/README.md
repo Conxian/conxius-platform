@@ -22,7 +22,7 @@ The npm package is **not published** (`registry.npmjs.org/@conxian/cli` returned
 
 | Input | Written to | Notes |
 | --- | --- | --- |
-| `coreDbUri` | gateway `MOR_WEBHOOK_DATABASE_URL`, nexus `DATABASE_URL` | PostgreSQL/Neon URI; the bundled `db` service uses the same credentials |
+| `coreDbUri` | gateway `DATABASE_URL` (legacy alias `MOR_WEBHOOK_DATABASE_URL`), nexus `DATABASE_URL` | PostgreSQL/Neon URI; the bundled `db` service uses the same credentials |
 | `bitcoinRpcUrl` | gateway and nexus `BITCOIN_RPC_URL` | probed with a real `getblockcount` |
 | `stacksRpcUrl` | gateway `STACKS_RPC_URL`, nexus `STACKS_NODE_RPC_URL` | the two services read different names for the same endpoint |
 | `kwilDbUrl` / `kwilDbId` | nexus `KWIL_PROVIDER_URL` / `KWIL_DB_ID` | optional; omitted when unset |

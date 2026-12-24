@@ -161,7 +161,7 @@ export interface DeploymentManifest {
       persistenceMode: string;
       statePath: string;
       redisUrl: string;
-      /** `MOR_WEBHOOK_DATABASE_URL`: durable managed-key and onboarding store. */
+      /** `DATABASE_URL`: durable managed-key and onboarding store (the gateway prefers it; `MOR_WEBHOOK_DATABASE_URL` is the legacy alias). */
       durableStoreUrl: string;
       bitcoinRpc: string;
       stacksRpc: string;

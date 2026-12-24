@@ -7,7 +7,7 @@
  * client chooses.
  *
  * Variable names, ports and health paths come from the service source, not from
- * a template's memory of it: gateway `API_PORT`/`GATEWAY_*`/`MOR_WEBHOOK_DATABASE_URL`,
+ * a template's memory of it: gateway `API_PORT`/`GATEWAY_*`/`DATABASE_URL`,
  * nexus `DATABASE_URL`/`REDIS_URL`/`STACKS_NODE_RPC_URL`/`KWIL_PROVIDER_URL`.
  */
 
@@ -100,6 +100,8 @@ services:
       - BITCOIN_RPC_URL=\${BITCOIN_RPC_URL}
       - STACKS_RPC_URL=\${STACKS_RPC_URL}
       - REDIS_URL=\${REDIS_URL}
+      - DATABASE_URL=\${DATABASE_URL}
+      # Legacy alias kept for gateway images older than 2026-12-24; the gateway prefers DATABASE_URL.
       - MOR_WEBHOOK_DATABASE_URL=\${MOR_WEBHOOK_DATABASE_URL}
       - GATEWAY_STATE_PATH=${gateway.statePath}
       - GATEWAY_PERSISTENCE_MODE=${gateway.persistenceMode}
@@ -348,6 +350,7 @@ export function envFile(manifest: DeploymentManifest): string {
     `BITCOIN_RPC_URL=${nexus.bitcoinRpc}`,
     `STACKS_RPC_URL=${nexus.stacksNodeRpc}`,
     `REDIS_URL=${gateway.redisUrl}`,
+    `DATABASE_URL=${gateway.durableStoreUrl}`,
     `MOR_WEBHOOK_DATABASE_URL=${gateway.durableStoreUrl}`,
     `API_TOKEN=${gateway.apiToken}`,
     `GATEWAY_JWT_SECRET=${gateway.jwtSecret}`,

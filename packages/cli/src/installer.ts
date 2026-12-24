@@ -28,7 +28,7 @@ export function setInstallerLogger(next: InstallerLogger): void {
 export type DeploymentTarget = 'nixos' | 'docker-compose' | 'helm' | 'systemd';
 export type Environment = 'production' | 'staging' | 'development';
 
-export const CLI_VERSION = '2026.3.0';
+export const CLI_VERSION = '2026.4.0';
 
 /** Container ports: gateway `API_PORT` and nexus `REST_PORT` both default to 3000. */
 export const GATEWAY_PORT = 3000;
@@ -73,6 +73,9 @@ export const GATEWAY_GENERATED_SECRET_KEYS = [
 
 /** The only persistence mode the gateway accepts for file-backed state. */
 export const GATEWAY_PERSISTENCE_MODE = 'exclusive-local-writer';
+/** Gateway default (`BILLING_REFERENCE_MAX_AGE_HOURS`): a dated BTC/USD reference older than this refuses to quote. */
+export const BILLING_REFERENCE_MAX_AGE_HOURS = 24;
+
 
 /** State file path inside the gateway container. */
 export const GATEWAY_STATE_PATH = '/usr/app/gateway_state.json';
@@ -82,6 +85,9 @@ export const DEFAULT_REDIS_URL = 'redis://redis:6379/';
 
 /** PostgreSQL image the nexus compose file runs. */
 export const POSTGRES_IMAGE = 'postgres:19';
+
+/** How the gateway prices USD-denominated plans: `sats` uses each plan's own `amount_sats` and never consults a rate. */
+export type BillingPricingMode = 'sats' | 'usd';
 
 export interface InstallerConfig {
   environment: Environment;
@@ -121,6 +127,19 @@ export interface InstallerConfig {
   fiatProvidersEnabled?: boolean;
   /** Set when the client runs `INFOBIP_MODE=active`, which makes `HMAC_SECRET` mandatory. */
   infobipEnabled?: boolean;
+  /**
+   * How the gateway prices USD-denominated plans. `sats` prices every plan at its own `amount_sats`
+   * and never consults a BTC/USD rate; `usd` converts with `billingBtcUsdReference`. Inferred as
+   * `usd` when a reference is supplied.
+   */
+  billingPricingMode?: BillingPricingMode;
+  /** `BILLING_BTC_USD_REFERENCE`: USD per BTC, e.g. `96450.00` (`$` and thousands separators accepted). */
+  billingBtcUsdReference?: string;
+  /**
+   * `BILLING_BTC_USD_REFERENCE_AS_OF` (`YYYY-MM-DD`). A dated reference older than the gateway's
+   * maximum age is refused at quote time, so an already-stale date is rejected here instead.
+   */
+  billingBtcUsdReferenceAsOf?: string;
 }
 
 export interface ManifestOptions {
@@ -174,6 +193,13 @@ export interface DeploymentManifest {
       redisUrl: string;
       /** `DATABASE_URL`: durable managed-key and onboarding store (the gateway prefers it; `MOR_WEBHOOK_DATABASE_URL` is the legacy alias). */
       durableStoreUrl: string;
+      /**
+       * How the gateway prices USD-denominated plans. Without a decision, `indie` and `business`
+       * answer `503 billing USD reference not configured`, because there is no rate to convert with.
+       */
+      billing:
+        | { mode: 'sats' }
+        | { mode: 'usd'; btcUsdReference: string; referenceAsOf: string | null };
       bitcoinRpc: string;
       stacksRpc: string;
       /** Generated or supplied gateway secrets, keyed by the variable the gateway reads. */
@@ -195,6 +221,24 @@ export interface DeploymentManifest {
     database: { image: string; password: string };
   };
   security: { enclaveKmsArn: string; tokenPrefix: string };
+}
+
+/** Mirrors the gateway's `parse_usd_per_btc_cents`: `$96,450.00` -> 9645000. */
+export function parseUsdPerBtcCents(raw: string): number | null {
+  const cleaned = raw.trim().replace(/^\$/, '').replace(/,/g, '');
+  if (cleaned === '') return null;
+  const [whole, fraction = ''] = cleaned.split('.');
+  if (!/^\d+$/.test(whole ?? '') || !/^\d{0,8}$/.test(fraction)) return null;
+  const cents = Number(whole) * 100 + Number(`${fraction}00`.slice(0, 2));
+  return Number.isFinite(cents) && cents > 0 ? cents : null;
+}
+
+/** Age in whole hours of a `YYYY-MM-DD` reference date at UTC midnight, or null when unparseable. */
+export function billingReferenceAgeHours(asOf: string, now: Date = new Date()): number | null {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(asOf.trim())) return null;
+  const declared = Date.parse(`${asOf.trim()}T00:00:00Z`);
+  if (Number.isNaN(declared)) return null;
+  return Math.max(0, Math.floor((now.getTime() - declared) / 3_600_000));
 }
 
 /**
@@ -293,6 +337,46 @@ export function validateInstallerConfig(config: Partial<InstallerConfig>): Insta
     warnings.push('enclaveKmsKeyArn not specified; hardware enclave signing will run in software mode.');
   }
 
+  const billingMode = config.billingPricingMode ?? (config.billingBtcUsdReference ? 'usd' : undefined);
+  if (config.billingPricingMode !== undefined && billingMode === undefined) {
+    errors.push('Invalid billingPricingMode: Must be sats or usd.');
+  }
+  if (billingMode === 'sats') {
+    if (config.billingBtcUsdReference) {
+      warnings.push(
+        'billingBtcUsdReference is ignored when billingPricingMode is sats: the gateway prices every plan at its own amount_sats.'
+      );
+    }
+  } else if (billingMode === 'usd') {
+    if (!config.billingBtcUsdReference) {
+      errors.push(
+        'Missing billingBtcUsdReference: BILLING_PRICING_MODE=usd needs a USD-per-BTC rate, or set billingPricingMode to sats.'
+      );
+    } else if (parseUsdPerBtcCents(config.billingBtcUsdReference) === null) {
+      errors.push('Invalid billingBtcUsdReference: Must be a positive USD price per BTC, e.g. "96450.00".');
+    }
+    const asOf = config.billingBtcUsdReferenceAsOf;
+    if (asOf === undefined) {
+      warnings.push(
+        'billingBtcUsdReferenceAsOf not set: the reference is undated, so the gateway cannot check its freshness.'
+      );
+    } else {
+      const ageHours = billingReferenceAgeHours(asOf);
+      if (ageHours === null) {
+        errors.push('Invalid billingBtcUsdReferenceAsOf: Must be a YYYY-MM-DD date.');
+      } else if (ageHours > BILLING_REFERENCE_MAX_AGE_HOURS) {
+        errors.push(
+          `Stale billingBtcUsdReferenceAsOf: ${asOf} is ${ageHours}h old and the gateway refuses to quote beyond ${BILLING_REFERENCE_MAX_AGE_HOURS}h. Refresh the rate.`
+        );
+      }
+    }
+  } else {
+    errors.push(
+      'Missing billing pricing decision: USD-priced plans (indie, business) answer 503 billing USD reference not configured. ' +
+        'Set billingPricingMode to "sats" to price every plan at its own amount_sats, or supply billingBtcUsdReference.'
+    );
+  }
+
   const valid = errors.length === 0;
 
   logger.info(`Validated installer config: valid=${valid}, errors=${errors.length}, warnings=${warnings.length}`);
@@ -344,6 +428,22 @@ export function generateDeploymentManifest(
 
   const redisUrl = config.redisUrl ?? DEFAULT_REDIS_URL;
 
+  // Validation already refused a config with no pricing decision, so this is a total mapping.
+  let billing: DeploymentManifest['services']['gateway']['billing'];
+  if ((config.billingPricingMode ?? 'usd') === 'sats') {
+    billing = { mode: 'sats' };
+  } else {
+    const btcUsdReference = config.billingBtcUsdReference;
+    if (!btcUsdReference) {
+      throw new Error('billingBtcUsdReference is required when billingPricingMode is usd');
+    }
+    billing = {
+      mode: 'usd',
+      btcUsdReference,
+      referenceAsOf: config.billingBtcUsdReferenceAsOf?.trim() ?? null,
+    };
+  }
+
   return {
     version: CLI_VERSION,
     generatedAt: new Date().toISOString(),
@@ -359,6 +459,7 @@ export function generateDeploymentManifest(
         statePath: GATEWAY_STATE_PATH,
         redisUrl,
         durableStoreUrl: config.coreDbUri,
+        billing,
         bitcoinRpc: config.bitcoinRpcUrl,
         stacksRpc: config.stacksRpcUrl,
         env: gatewayEnv,

@@ -52,6 +52,16 @@ function composeFile(manifest: DeploymentManifest, options: RenderOptions): stri
     : null;
   const { gateway, nexus, database } = manifest.services;
 
+  const billingComposeEnv =
+    gateway.billing.mode === 'sats'
+      ? '      - BILLING_PRICING_MODE=${BILLING_PRICING_MODE}'
+      : [
+          '      - BILLING_BTC_USD_REFERENCE=${BILLING_BTC_USD_REFERENCE}',
+          ...(gateway.billing.referenceAsOf
+            ? ['      - BILLING_BTC_USD_REFERENCE_AS_OF=${BILLING_BTC_USD_REFERENCE_AS_OF}']
+            : []),
+        ].join('\n');
+
   const gatewaySecretEnv = Object.keys(gateway.env)
     .map((key) => `      - ${key}=\${${key}}`)
     .join('\n');
@@ -103,6 +113,7 @@ services:
       - DATABASE_URL=\${DATABASE_URL}
       # Legacy alias kept for gateway images older than 2026-12-24; the gateway prefers DATABASE_URL.
       - MOR_WEBHOOK_DATABASE_URL=\${MOR_WEBHOOK_DATABASE_URL}
+${billingComposeEnv}
       - GATEWAY_STATE_PATH=${gateway.statePath}
       - GATEWAY_PERSISTENCE_MODE=${gateway.persistenceMode}
       - GATEWAY_ALLOW_UNKNOWN_STATE_FILESYSTEM=false
@@ -350,6 +361,14 @@ export function envFile(manifest: DeploymentManifest): string {
     `BITCOIN_RPC_URL=${nexus.bitcoinRpc}`,
     `STACKS_RPC_URL=${nexus.stacksNodeRpc}`,
     `REDIS_URL=${gateway.redisUrl}`,
+    ...(gateway.billing.mode === 'sats'
+      ? ['BILLING_PRICING_MODE=sats']
+      : [
+          `BILLING_BTC_USD_REFERENCE=${gateway.billing.btcUsdReference}`,
+          ...(gateway.billing.referenceAsOf
+            ? [`BILLING_BTC_USD_REFERENCE_AS_OF=${gateway.billing.referenceAsOf}`]
+            : []),
+        ]),
     `DATABASE_URL=${gateway.durableStoreUrl}`,
     `MOR_WEBHOOK_DATABASE_URL=${gateway.durableStoreUrl}`,
     `API_TOKEN=${gateway.apiToken}`,

@@ -24,6 +24,7 @@ describe('Client System Installer & Diagnostics Engine (G-66 & G-67)', () => {
     redisUrl: 'redis://127.0.0.1:6379',
     enclaveKmsUrl: 'http://127.0.0.1:8081',
     target: 'nixos',
+    billingPricingMode: 'sats',
   };
 
   const okFetch = async () =>

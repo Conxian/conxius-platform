@@ -58,6 +58,9 @@ const ENV_BINDINGS: ReadonlyArray<[keyof InstallerConfig, string]> = [
   ['gatewayHmacSecret', 'CONXIAN_GATEWAY_HMAC_SECRET'],
   ['gatewayOfflineQueueSecret', 'CONXIAN_GATEWAY_OFFLINE_QUEUE_SECRET'],
   ['dashboardAdminKey', 'CONXIAN_DASHBOARD_ADMIN_KEY'],
+  ['billingPricingMode', 'CONXIAN_BILLING_PRICING_MODE'],
+  ['billingBtcUsdReference', 'CONXIAN_BILLING_BTC_USD_REFERENCE'],
+  ['billingBtcUsdReferenceAsOf', 'CONXIAN_BILLING_BTC_USD_REFERENCE_AS_OF'],
 ];
 
 /** Boolean bindings; the gateway's own flags accept these same truthy spellings. */

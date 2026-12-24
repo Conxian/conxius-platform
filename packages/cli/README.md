@@ -29,6 +29,9 @@ The npm package is **not published** (`registry.npmjs.org/@conxian/cli` returned
 | `m2mToken` | gateway `API_TOKEN` | platform-issued bearer, `cx_live_…` or `cx_test_…` |
 | `gatewayJwtSecret` | `GATEWAY_JWT_SECRET` | at least 32 characters |
 | `redisUrl` | gateway and nexus `REDIS_URL` | nexus fails closed without it; defaults to `redis://redis:6379/` in compose |
+| `billingPricingMode` | gateway `BILLING_PRICING_MODE` | `sats` prices every plan at its own `amount_sats` and never consults a rate; `usd` needs `billingBtcUsdReference` |
+| `billingBtcUsdReference` | gateway `BILLING_BTC_USD_REFERENCE` | USD per BTC; `$96,450.00` and `96450` are both accepted, as on the gateway |
+| `billingBtcUsdReferenceAsOf` | gateway `BILLING_BTC_USD_REFERENCE_AS_OF` | `YYYY-MM-DD`; the gateway refuses to quote once the reference is older than 24h, so an already-stale date is rejected up front |
 | `enclaveKmsKeyArn` | manifest `security.enclaveKmsArn` | advisory; no artifact depends on it |
 
 `init` generates the rest: `SETTLEMENT_INGRESS_SECRET` and `OFFLINE_QUEUE_SECRET` (the
@@ -38,6 +41,17 @@ only when a fiat provider or `INFOBIP_MODE` is active, generated anyway), plus
 
 `gatewaySettlementIngressSecret` must differ from `gatewayFiatWebhookSecret`: the
 gateway panics when they match, so `validate` rejects it before you deploy.
+
+**A pricing decision is required.** Without one, `indie` and `business` answer
+`503 billing USD reference not configured`, because there is no rate to convert the USD
+price with. `validate` refuses to generate a stack that cannot price, rather than
+leaving you to discover it at the checkout. Either set `billingPricingMode: "sats"`,
+or supply `billingBtcUsdReference` with its date. No rate is ever guessed: a bad or
+stale reference is an error, never a default.
+
+A dated reference expires after 24 hours by design — refresh it, or omit
+`billingBtcUsdReferenceAsOf` to run undated with the gateway reporting that freshness
+cannot be checked.
 
 There is **no gateway admin key**. The gateway authenticates `/api/v1` and `/admin/v1`
 with the same bearer `API_TOKEN`; the only admin credential in the stack is the

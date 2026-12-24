@@ -22,7 +22,9 @@ import {
   GATEWAY_STATE_PATH,
   GATEWAY_UNCONDITIONAL_SECRET_KEYS,
   NEXUS_HEALTH_PATH,
+  billingReferenceAgeHours,
   generateDeploymentManifest,
+  parseUsdPerBtcCents,
   runPreFlightDiagnostics,
   validateInstallerConfig,
 } from '../src/installer';
@@ -39,6 +41,7 @@ const validConfig: InstallerConfig = {
   nexusBaseUrl: 'https://nexus.example.com',
   redisUrl: 'redis://redis.example.com:6379',
   target: 'docker-compose',
+  billingPricingMode: 'sats',
 };
 
 const pinnedImages = {
@@ -142,6 +145,96 @@ describe('gateway secret contract', () => {
     const result = validateInstallerConfig({ ...validConfig, infobipEnabled: true });
     expect(result.valid).toBe(false);
     expect(result.errors.join(' ')).toMatch(/HMAC_SECRET/);
+  });
+
+  it('refuses a stack with no billing pricing decision', () => {
+    const { billingPricingMode: _omitted, ...rest } = validConfig;
+    const result = validateInstallerConfig(rest as InstallerConfig);
+    expect(result.valid).toBe(false);
+    expect(result.errors.join(' ')).toMatch(/billing pricing decision/i);
+    // The error must name both escapes, or the operator is stuck.
+    expect(result.errors.join(' ')).toMatch(/sats/);
+    expect(result.errors.join(' ')).toMatch(/billingBtcUsdReference/);
+  });
+
+  it('prices every plan in sats without a rate when billingPricingMode is sats', () => {
+    const result = validateInstallerConfig({ ...validConfig, billingPricingMode: 'sats' });
+    expect(result.valid).toBe(true);
+    const env = envFile(generateDeploymentManifest({ ...validConfig, billingPricingMode: 'sats' }));
+    expect(env).toContain('BILLING_PRICING_MODE=sats');
+    expect(env).not.toContain('BILLING_BTC_USD_REFERENCE=');
+  });
+
+  it('emits a dated USD reference when the mode is usd', () => {
+    const config: InstallerConfig = {
+      ...validConfig,
+      billingPricingMode: 'usd',
+      billingBtcUsdReference: '$96,450.00',
+      billingBtcUsdReferenceAsOf: new Date().toISOString().slice(0, 10),
+    };
+    expect(validateInstallerConfig(config).valid).toBe(true);
+    const manifest = generateDeploymentManifest(config);
+    const env = envFile(manifest);
+    expect(env).toContain('BILLING_BTC_USD_REFERENCE=$96,450.00');
+    expect(env).toContain(`BILLING_BTC_USD_REFERENCE_AS_OF=${config.billingBtcUsdReferenceAsOf}`);
+    expect(env).not.toContain('BILLING_PRICING_MODE=sats');
+    // Compose must pass the env-file values through, not embed the rate in the file.
+    const compose = renderTarget('docker-compose', manifest, pinnedImages).content;
+    expect(compose).toContain('BILLING_BTC_USD_REFERENCE=${BILLING_BTC_USD_REFERENCE}');
+    expect(compose).toContain('BILLING_BTC_USD_REFERENCE_AS_OF=${BILLING_BTC_USD_REFERENCE_AS_OF}');
+  });
+
+  it('infers usd mode from a supplied reference', () => {
+    const { billingPricingMode: _omitted, ...rest } = validConfig;
+    const result = validateInstallerConfig({
+      ...rest,
+      billingBtcUsdReference: '96450',
+    } as InstallerConfig);
+    expect(result.valid).toBe(true);
+  });
+
+  it('rejects a reference the gateway would refuse to quote with', () => {
+    const { billingPricingMode: _mode, ...usdBase } = validConfig;
+    const stale = { ...usdBase, billingBtcUsdReference: '96450', billingBtcUsdReferenceAsOf: '2026-01-01' };
+    const staleResult = validateInstallerConfig(stale);
+    expect(staleResult.valid).toBe(false);
+    expect(staleResult.errors.join(' ')).toMatch(/Stale billingBtcUsdReferenceAsOf/);
+
+    for (const bad of ['', 'abc', '0', '-5']) {
+      const result = validateInstallerConfig({ ...usdBase, billingBtcUsdReference: bad } as InstallerConfig);
+      expect(result.valid, `reference ${JSON.stringify(bad)} must be rejected`).toBe(false);
+    }
+    const badDate = { ...usdBase, billingBtcUsdReference: '96450', billingBtcUsdReferenceAsOf: '24-12-2026' };
+    expect(validateInstallerConfig(badDate).errors.join(' ')).toMatch(/YYYY-MM-DD/);
+  });
+
+  it('warns that an undated reference has uncheckable freshness', () => {
+    const { billingPricingMode: _mode, ...usdBase } = validConfig;
+    const result = validateInstallerConfig({ ...usdBase, billingBtcUsdReference: '96450' } as InstallerConfig);
+    expect(result.valid).toBe(true);
+    expect(result.warnings.join(' ')).toMatch(/freshness/i);
+  });
+
+  it('warns that a reference is ignored in sats mode', () => {
+    const result = validateInstallerConfig({
+      ...validConfig,
+      billingPricingMode: 'sats',
+      billingBtcUsdReference: '96450',
+    });
+    expect(result.valid).toBe(true);
+    expect(result.warnings.join(' ')).toMatch(/ignored when billingPricingMode is sats/);
+  });
+
+  it('parses a USD-per-BTC rate the way the gateway does', () => {
+    expect(parseUsdPerBtcCents('96450')).toBe(9_645_000);
+    expect(parseUsdPerBtcCents('$96,450.00')).toBe(9_645_000);
+    expect(parseUsdPerBtcCents(' 96450.5 ')).toBe(9_645_050);
+    expect(parseUsdPerBtcCents('0')).toBeNull();
+    expect(parseUsdPerBtcCents('')).toBeNull();
+    expect(parseUsdPerBtcCents('abc')).toBeNull();
+    const now = new Date('2026-12-24T12:00:00Z');
+    expect(billingReferenceAgeHours('2026-12-24', now)).toBe(12);
+    expect(billingReferenceAgeHours('2026-12-24T00:00:00Z', now)).toBeNull();
   });
 
   it('warns when no gateway endpoint is configured, because preflight then skips it', () => {

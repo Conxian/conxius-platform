@@ -13,8 +13,8 @@ Stop, and escalate to the repository owner. Do not merge through an admin bypass
 Do not retry hoping the state clears. Do not treat the block as a transient condition.
 
 `BLOCKED` on `main` means a required control is unsatisfied — most often a missing
-approving review. A `RepositoryRole` 5 (Repository admin) bypass actor exists as
-break-glass access for the owner. An agent using it converts a required control into an
+approving review. An `OrganizationAdmin` bypass actor exists as break-glass access for
+the owner. An agent using it converts a required control into an
 advisory one, which is exactly the failure recorded in Conxian/conxius-platform#1687.
 
 If a promotion genuinely must land without review, that is an owner decision recorded on
@@ -33,7 +33,7 @@ Live state, read from `GET /repos/Conxian/conxius-platform/rulesets/{id}` on 202
 | Ruleset | id | Refs | Rules | Required contexts | Bypass |
 | --- | --- | --- | --- | --- | --- |
 | `dev` | 28371598 | `dev` | `required_status_checks`, `deletion`, `non_fast_forward`, `pull_request` | five (below) | `OrganizationAdmin`, `pull_request` |
-| `main` | 18509165 | `main`, `staged` | `pull_request` | none | `OrganizationAdmin`, `pull_request` |
+| `main` | 18509165 | `main`, `staged` | `pull_request` | none | none |
 | `main-required-checks` | 29664366 | `main`, `staged` | `required_status_checks`, `deletion`, `non_fast_forward` | five (below) | `OrganizationAdmin`, `pull_request` |
 | `main-required-extras` | 29454453 | `main` | `required_status_checks` | five (below) | `OrganizationAdmin`, `pull_request` |
 | `release-branches` | 28386645 | `release/**` | `required_status_checks`, `deletion`, `non_fast_forward` | five (below) | `OrganizationAdmin`, `pull_request` |
@@ -47,7 +47,9 @@ Two corrections to what this section previously said:
   `RepositoryRole` 5 (repository admin) grant, which every admin token shared — including
   automation. It still sits on the rulesets that carry the required checks, so the
   contract is still violated; what changed is which class of actor can use it.
-- The bypass sits on the rulesets that carry the required checks, so it does cover them.
+- The bypass sits only on the rulesets that carry the required checks; `main` and every
+  review-only ruleset carry no bypass at all, so the pull request requirement and the
+  force-push ban are hard on every lane.
   A ruleset bypass applies to the whole ruleset; it is not scoped to the review rule.
   Until #1940 is resolved, treat every required check here as advisory and gate on it
   yourself.

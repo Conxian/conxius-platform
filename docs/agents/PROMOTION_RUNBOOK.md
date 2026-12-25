@@ -13,33 +13,60 @@ Stop, and escalate to the repository owner. Do not merge through an admin bypass
 Do not retry hoping the state clears. Do not treat the block as a transient condition.
 
 `BLOCKED` on `main` means a required control is unsatisfied — most often a missing
-approving review. The `OrganizationAdmin` bypass actor exists as break-glass access for
-the owner. An agent using it converts a required control into an advisory one, which is
-exactly the failure recorded in Conxian/conxius-platform#1687.
+approving review. A `RepositoryRole` 5 (Repository admin) bypass actor exists as
+break-glass access for the owner. An agent using it converts a required control into an
+advisory one, which is exactly the failure recorded in Conxian/conxius-platform#1687.
 
 If a promotion genuinely must land without review, that is an owner decision recorded on
 the pull request. It is not an agent decision.
 
-## Required checks cannot be bypassed
+## Required checks and the bypass actor
 
-The owner bypass covers the **review** rule and nothing else. On 2026-12-16 the
-`main` ruleset was split so that this is structurally true, not just intended:
+The declared contract (`platform/branch-protection/rulesets.json`) says a ruleset that
+carries `required_status_checks` must not carry a bypass actor, and that the review rule
+may remain owner-bypassable. **The live repository does not currently satisfy that
+contract.** `scripts/verify_branch_protection.py` exits 1 on it; tracked in
+Conxian/conxius-platform#1940.
 
-| Ruleset | Rules | Bypass |
-| --- | --- | --- |
-| `main-required-checks` | `required_status_checks` (9 contexts), `deletion`, `non_fast_forward` | none |
-| `main` | `pull_request` (1 approval, code-owner review) | `OrganizationAdmin` |
-| `main-required-extras` | `required_status_checks` (`Validate action version tags`) | none |
+Live state, read from `GET /repos/Conxian/conxius-platform/rulesets/{id}` on 2026-12-25:
 
-Both rulesets cover `refs/heads/main` and `refs/heads/staged`, so the checks apply to
-both lanes. Because the bypass sits on a ruleset that carries no required checks, no
-token — owner, admin, or automation — can merge a pull request into `main` or `staged`
-while a required check is red or unfinished.
+| Ruleset | id | Refs | Rules | Required contexts | Bypass |
+| --- | --- | --- | --- | --- | --- |
+| `dev` | 28371598 | `dev` | `required_status_checks`, `deletion`, `non_fast_forward`, `pull_request` | five (below) | `RepositoryRole` 5, `pull_request` |
+| `main` | 18509165 | `main`, `staged` | `pull_request` | none | `RepositoryRole` 5, `pull_request` |
+| `main-required-checks` | 29664366 | `main`, `staged` | `required_status_checks`, `deletion`, `non_fast_forward` | five (below) | `RepositoryRole` 5, `pull_request` |
+| `main-required-extras` | 29454453 | `main` | `required_status_checks` | five (below) | `RepositoryRole` 5, `pull_request` |
+| `release-branches` | 28386645 | `release/**` | `required_status_checks`, `deletion`, `non_fast_forward` | five (below) | `RepositoryRole` 5, `pull_request` |
 
-This was not true before that date. PR #1880 merged to `main` at `04:05:54Z` with
-`Enforce branch promotion rules` already failing and `All required checks complete` still
-running, because both rule kinds lived in one bypassable ruleset and the automation
-merged with `gh pr merge --admin`.
+The five enforced contexts: `ci/circleci: verify`, `ci/circleci: tests`,
+`ci/circleci: gates`, `GitGuardian Security Checks`, `Socket Security: Pull Request Alerts`.
+
+Two corrections to what this section previously said:
+
+- The bypass is `RepositoryRole` 5, not `OrganizationAdmin`.
+- The bypass sits on the rulesets that carry the required checks, so it does cover them.
+  A ruleset bypass applies to the whole ruleset; it is not scoped to the review rule.
+  Until #1940 is resolved, treat every required check here as advisory and gate on it
+  yourself.
+
+Do not add a bypass actor to a ruleset that carries required status checks, and do not
+edit `rulesets.json` to match a violated live state — that turns a real failure into a
+passing test. Run the verifier by hand while the Actions lane is billing-locked:
+
+```bash
+GH_TOKEN=<token with ruleset read> python3 scripts/verify_branch_protection.py
+```
+
+Both sets of rulesets cover `refs/heads/main` and `refs/heads/staged`, so the checks apply
+to both lanes. Because the bypass currently sits on the rulesets that *do* carry the
+required checks, a token with repository admin can merge a pull request into `main` or
+`staged` while a required check is red or unfinished. That is the state #1940 exists to
+close; it is not a licence to use the bypass.
+
+The 2026-12-16 split was meant to fix exactly that. PR #1880 merged to `main` at
+`04:05:54Z` with `Enforce branch promotion rules` already failing and
+`All required checks complete` still running, because both rule kinds lived in one
+bypassable ruleset and the automation merged with `gh pr merge --admin`.
 
 The contract is declared in `platform/branch-protection/rulesets.json` and enforced by
 `scripts/verify_branch_protection.py` (workflow `Branch Protection Contract`). Do not

@@ -32,18 +32,21 @@ Live state, read from `GET /repos/Conxian/conxius-platform/rulesets/{id}` on 202
 
 | Ruleset | id | Refs | Rules | Required contexts | Bypass |
 | --- | --- | --- | --- | --- | --- |
-| `dev` | 28371598 | `dev` | `required_status_checks`, `deletion`, `non_fast_forward`, `pull_request` | five (below) | `RepositoryRole` 5, `pull_request` |
-| `main` | 18509165 | `main`, `staged` | `pull_request` | none | `RepositoryRole` 5, `pull_request` |
-| `main-required-checks` | 29664366 | `main`, `staged` | `required_status_checks`, `deletion`, `non_fast_forward` | five (below) | `RepositoryRole` 5, `pull_request` |
-| `main-required-extras` | 29454453 | `main` | `required_status_checks` | five (below) | `RepositoryRole` 5, `pull_request` |
-| `release-branches` | 28386645 | `release/**` | `required_status_checks`, `deletion`, `non_fast_forward` | five (below) | `RepositoryRole` 5, `pull_request` |
+| `dev` | 28371598 | `dev` | `required_status_checks`, `deletion`, `non_fast_forward`, `pull_request` | five (below) | `OrganizationAdmin`, `pull_request` |
+| `main` | 18509165 | `main`, `staged` | `pull_request` | none | `OrganizationAdmin`, `pull_request` |
+| `main-required-checks` | 29664366 | `main`, `staged` | `required_status_checks`, `deletion`, `non_fast_forward` | five (below) | `OrganizationAdmin`, `pull_request` |
+| `main-required-extras` | 29454453 | `main` | `required_status_checks` | five (below) | `OrganizationAdmin`, `pull_request` |
+| `release-branches` | 28386645 | `release/**` | `required_status_checks`, `deletion`, `non_fast_forward` | five (below) | `OrganizationAdmin`, `pull_request` |
 
 The five enforced contexts: `ci/circleci: verify`, `ci/circleci: tests`,
 `ci/circleci: gates`, `GitGuardian Security Checks`, `Socket Security: Pull Request Alerts`.
 
 Two corrections to what this section previously said:
 
-- The bypass is `RepositoryRole` 5, not `OrganizationAdmin`.
+- The bypass is `OrganizationAdmin` only. It was narrowed on 2026-12-25 from a
+  `RepositoryRole` 5 (repository admin) grant, which every admin token shared — including
+  automation. It still sits on the rulesets that carry the required checks, so the
+  contract is still violated; what changed is which class of actor can use it.
 - The bypass sits on the rulesets that carry the required checks, so it does cover them.
   A ruleset bypass applies to the whole ruleset; it is not scoped to the review rule.
   Until #1940 is resolved, treat every required check here as advisory and gate on it

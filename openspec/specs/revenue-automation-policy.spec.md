@@ -70,7 +70,7 @@ The platform MUST NOT:
 
 The upstream contract `contracts/treasury/revenue-automation.clar` was observed
 in `Conxian/Conxian`, registered in `Clarinet.toml` and the mainnet manifest, and
-contained an observed `PROTOCOL_FEE_BPS u100` baseline: 100 basis points / 1%.
+contained an observed 100-basis-point baseline (1%).
 That repository has since been deleted, so this observation can no longer be
 re-verified from source and MUST NOT be cited as current.
 

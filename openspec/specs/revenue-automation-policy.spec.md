@@ -236,7 +236,7 @@ evidence, and deployment-policy decisions in their own repository, including:
 - event/audit-field completeness;
 - deterministic rounding and zero-fee behavior;
 - the treasury README `initialize` documentation/interface mismatch; and
-- no-op `collect-protocol-fees` paths described in protocol issue #469.
+- no-op fee-collection paths described in protocol issue #469.
 
 ## 8. Acceptance scenarios
 

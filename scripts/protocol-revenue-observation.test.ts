@@ -116,7 +116,7 @@ function observedSnapshot(): ProtocolRevenueObservation {
     },
     routing: {
       collector: {
-        reference: '.protocol-fee-collector',
+        reference: '.revenue-collector',
         owner_scope: 'protocol',
         authorization: 'declared',
         evidence_ids: ['ev-source'],
@@ -247,7 +247,7 @@ function activeSnapshot(): ProtocolRevenueObservation {
               schedule_id: 'founder-window-1',
               rate_bps: 250,
               denominator_bps: BPS_DENOMINATOR,
-              rate_basis: 'protocol-fee',
+              rate_basis: 'gross-volume',
               effective_window: {
                 status: 'exact',
                 start_burn_block_height: 1000,
@@ -280,7 +280,7 @@ function activeSnapshot(): ProtocolRevenueObservation {
     },
     routing: {
       collector: {
-        reference: '.protocol-fee-collector',
+        reference: '.revenue-collector',
         owner_scope: 'protocol',
         authorization: 'verified',
         evidence_ids: ['ev-collector'],

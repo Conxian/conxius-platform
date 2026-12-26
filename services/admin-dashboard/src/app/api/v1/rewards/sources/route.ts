@@ -32,10 +32,10 @@ interface RewardSourcesData {
 function buildFallbackRewardSources(): RewardSourcesData {
   const sources: RevenueSource[] = [
     {
-      name: "Protocol Fees",
+      name: "Service Fees",
       amount_sats: 2_850_000_000,
       percentage: 38,
-      description: "1% non-negotiable fee on all protocol-settled transactions and liquidity operations",
+      description: "Service fee for managed settlement and liquidity operations",
     },
     {
       name: "Staking Yield",

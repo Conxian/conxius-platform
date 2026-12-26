@@ -17,29 +17,80 @@ const logger = createLogger('installer');
 export type DeploymentTarget = 'nixos' | 'docker-compose' | 'helm' | 'systemd';
 export type Environment = 'production' | 'staging' | 'development';
 
+export const CLI_VERSION = '2026.4.0';
+
+/** Container ports: gateway `API_PORT` and nexus `REST_PORT` both default to 3000. */
+export const GATEWAY_PORT = 3000;
+export const NEXUS_PORT = 3000;
+/** Admin dashboard `PORT`; its Dockerfile exports 3001. */
+export const DASHBOARD_PORT = 3001;
+
+/** Host ports the generated compose file publishes by default. */
+export const GATEWAY_HOST_PORT = 3000;
+export const NEXUS_HOST_PORT = 3001;
+export const DASHBOARD_HOST_PORT = 3002;
+
 /**
- * Secrets the gateway refuses to start without. Each maps to an environment
- * variable the gateway reads in `cmd/gateway/src/config.rs`.
+ * Health endpoints. The gateway mounts its health routes in the public group
+ * nested under `/api/v1`; nexus serves `/health` at the root.
  */
-export const GATEWAY_REQUIRED_ENV_KEYS = [
-  'FIAT_WEBHOOK_SECRET',
+export const GATEWAY_HEALTH_PATH = '/api/v1/health';
+export const NEXUS_HEALTH_PATH = '/health';
+
+/** Secrets the gateway refuses to start without (`collect_missing_required_env`). */
+export const GATEWAY_UNCONDITIONAL_SECRET_KEYS = [
   'SETTLEMENT_INGRESS_SECRET',
-  'API_TOKEN',
-  'HMAC_SECRET',
   'OFFLINE_QUEUE_SECRET',
+] as const;
+
+/**
+ * Secrets the gateway requires only when the matching provider is enabled:
+ * `FIAT_WEBHOOK_SECRET` for any active fiat `*_MODE`, `HMAC_SECRET` for
+ * `INFOBIP_MODE`.
+ */
+export const GATEWAY_CONDITIONAL_SECRET_KEYS = ['FIAT_WEBHOOK_SECRET', 'HMAC_SECRET'] as const;
+
+/**
+ * Every gateway secret the installer generates. Generating a value for a
+ * disabled provider is harmless — the gateway ignores it — and means enabling
+ * that provider later needs no re-install.
+ */
+export const GATEWAY_GENERATED_SECRET_KEYS = [
+  ...GATEWAY_UNCONDITIONAL_SECRET_KEYS,
+  ...GATEWAY_CONDITIONAL_SECRET_KEYS,
 ] as const;
 
 /** The only persistence mode the gateway accepts for file-backed state. */
 export const GATEWAY_PERSISTENCE_MODE = 'exclusive-local-writer';
+/** Gateway default (`BILLING_REFERENCE_MAX_AGE_HOURS`): a dated BTC/USD reference older than this refuses to quote. */
+export const BILLING_REFERENCE_MAX_AGE_HOURS = 24;
+
+
+/** State file path inside the gateway container. */
+export const GATEWAY_STATE_PATH = '/usr/app/gateway_state.json';
+
+/** Compose-internal Redis, used when the client supplies no `redisUrl`. */
+export const DEFAULT_REDIS_URL = 'redis://redis:6379/';
+
+/** PostgreSQL image the nexus compose file runs. */
+export const POSTGRES_IMAGE = 'postgres:19';
+
+/** How the gateway prices USD-denominated plans: `sats` uses each plan's own `amount_sats` and never consults a rate. */
+export type BillingPricingMode = 'sats' | 'usd';
 
 export interface InstallerConfig {
   environment: Environment;
+  /** PostgreSQL/Neon URI: dashboard database, nexus `DATABASE_URL`, gateway durable store. */
   coreDbUri: string;
   bitcoinRpcUrl: string;
   stacksRpcUrl: string;
+  /** Nexus Kwil provider endpoint (`KWIL_PROVIDER_URL`); optional. */
   kwilDbUrl?: string;
+  /** Nexus Kwil database id (`KWIL_DB_ID`); meaningless without `kwilDbUrl`. */
+  kwilDbId?: string;
+  /** Gateway bearer token (`API_TOKEN`), issued by the platform as `cx_live_…` or `cx_test_…`. */
   m2mToken: string;
-  gatewayAdminKey: string;
+  /** `GATEWAY_JWT_SECRET` (>= 32 chars); the gateway needs it for M2M dual/jwt auth. */
   gatewayJwtSecret: string;
   enclaveKmsKeyArn?: string;
   /** Base URL of the gateway under test, e.g. the loopback origin on port 3000 */
@@ -51,11 +102,33 @@ export interface InstallerConfig {
   /** Optional enclave/KMS HTTP surface */
   enclaveKmsUrl?: string;
   target: DeploymentTarget;
+  /** `FIAT_WEBHOOK_SECRET`; mandatory only when a fiat provider is active. */
   gatewayFiatWebhookSecret?: string;
+  /** `SETTLEMENT_INGRESS_SECRET`; always required by the gateway. */
   gatewaySettlementIngressSecret?: string;
-  gatewayApiToken?: string;
-  gatewayHmacSecret?: string;
+  /** `OFFLINE_QUEUE_SECRET`; always required by the gateway. */
   gatewayOfflineQueueSecret?: string;
+  /** `HMAC_SECRET`; mandatory only when `INFOBIP_MODE` is active. */
+  gatewayHmacSecret?: string;
+  /** Dashboard operator key (`ADMIN_DASHBOARD_API_KEY`); generated when absent. */
+  dashboardAdminKey?: string;
+  /** Set when the client runs a fiat provider (`*_MODE=active`), which makes `FIAT_WEBHOOK_SECRET` mandatory. */
+  fiatProvidersEnabled?: boolean;
+  /** Set when the client runs `INFOBIP_MODE=active`, which makes `HMAC_SECRET` mandatory. */
+  infobipEnabled?: boolean;
+  /**
+   * How the gateway prices USD-denominated plans. `sats` prices every plan at its own `amount_sats`
+   * and never consults a BTC/USD rate; `usd` converts with `billingBtcUsdReference`. Inferred as
+   * `usd` when a reference is supplied.
+   */
+  billingPricingMode?: BillingPricingMode;
+  /** `BILLING_BTC_USD_REFERENCE`: USD per BTC, e.g. `96450.00` (`$` and thousands separators accepted). */
+  billingBtcUsdReference?: string;
+  /**
+   * `BILLING_BTC_USD_REFERENCE_AS_OF` (`YYYY-MM-DD`). A dated reference older than the gateway's
+   * maximum age is refused at quote time, so an already-stale date is rejected here instead.
+   */
+  billingBtcUsdReferenceAsOf?: string;
 }
 
 export interface ManifestOptions {
@@ -92,6 +165,71 @@ export interface PreFlightDiagnosticReport {
   timestampIso: string;
 }
 
+export interface DeploymentManifest {
+  version: string;
+  generatedAt: string;
+  environment: Environment;
+  target: DeploymentTarget;
+  services: {
+    gateway: {
+      enabled: true;
+      apiToken: string;
+      jwtSecret: string;
+      /** `M2M_GATEWAY_AUTH_MODE`; the gateway defaults to `legacy` (static `API_TOKEN` only). */
+      m2mAuthMode: string;
+      persistenceMode: string;
+      statePath: string;
+      redisUrl: string;
+      /** `DATABASE_URL`: durable managed-key and onboarding store (the gateway prefers it; `MOR_WEBHOOK_DATABASE_URL` is the legacy alias). */
+      durableStoreUrl: string;
+      /**
+       * How the gateway prices USD-denominated plans. Without a decision, `indie` and `business`
+       * answer `503 billing USD reference not configured`, because there is no rate to convert with.
+       */
+      billing:
+        | { mode: 'sats' }
+        | { mode: 'usd'; btcUsdReference: string; referenceAsOf: string | null };
+      bitcoinRpc: string;
+      stacksRpc: string;
+      /** Generated or supplied gateway secrets, keyed by the variable the gateway reads. */
+      env: Record<string, string>;
+    };
+    nexus: {
+      enabled: true;
+      databaseUrl: string;
+      redisUrl: string;
+      /** Nexus reads `STACKS_NODE_RPC_URL`, not the gateway's `STACKS_RPC_URL`. */
+      stacksNodeRpc: string;
+      bitcoinRpc: string;
+      kwilProviderUrl: string | null;
+      kwilDbId: string | null;
+      gatewayUrl: string;
+    };
+    dashboard: { enabled: true; coreApiUrl: string; adminApiKey: string };
+    /** Bundled PostgreSQL, used when the client does not point at an external database. */
+    database: { image: string; password: string };
+  };
+  security: { enclaveKmsArn: string; tokenPrefix: string };
+}
+
+/** Mirrors the gateway's `parse_usd_per_btc_cents`: `$96,450.00` -> 9645000. */
+export function parseUsdPerBtcCents(raw: string): number | null {
+  const cleaned = raw.trim().replace(/^\$/, '').replace(/,/g, '');
+  if (cleaned === '') return null;
+  const [whole, fraction = ''] = cleaned.split('.');
+  if (!/^\d+$/.test(whole ?? '') || !/^\d{0,8}$/.test(fraction)) return null;
+  const cents = Number(whole) * 100 + Number(`${fraction}00`.slice(0, 2));
+  return Number.isFinite(cents) && cents > 0 ? cents : null;
+}
+
+/** Age in whole hours of a `YYYY-MM-DD` reference date at UTC midnight, or null when unparseable. */
+export function billingReferenceAgeHours(asOf: string, now: Date = new Date()): number | null {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(asOf.trim())) return null;
+  const declared = Date.parse(`${asOf.trim()}T00:00:00Z`);
+  if (Number.isNaN(declared)) return null;
+  return Math.max(0, Math.floor((now.getTime() - declared) / 3_600_000));
+}
+
 /**
  * Validates client installer configuration inputs.
  * Enforces fail-closed validation on required URIs, RPC URLs, and security tokens.
@@ -123,15 +261,9 @@ export function validateInstallerConfig(config: Partial<InstallerConfig>): Insta
   }
 
   if (!config.m2mToken) {
-    errors.push('Missing m2mToken (Conxian API M2M token required).');
+    errors.push('Missing m2mToken (Gateway API_TOKEN bearer required).');
   } else if (!config.m2mToken.startsWith('cx_live_') && !config.m2mToken.startsWith('cx_test_')) {
     errors.push('Invalid m2mToken prefix: Must begin with cx_live_ or cx_test_');
-  }
-
-  if (!config.gatewayAdminKey) {
-    errors.push('Missing gatewayAdminKey (Gateway administrative API key required).');
-  } else if (config.gatewayAdminKey.length < 16) {
-    errors.push('Insecure gatewayAdminKey: Must be at least 16 characters in length.');
   }
 
   if (!config.gatewayJwtSecret) {
@@ -140,16 +272,11 @@ export function validateInstallerConfig(config: Partial<InstallerConfig>): Insta
     errors.push('Insecure gatewayJwtSecret: Must be at least 32 characters in length.');
   }
 
-  if (!config.kwilDbUrl) {
-    warnings.push('kwilDbUrl not specified; Nexus Glass Node will operate with local fallback state.');
-  }
-
   const suppliedGatewaySecrets: Array<[string, string | undefined]> = [
-    ['FIAT_WEBHOOK_SECRET', config.gatewayFiatWebhookSecret],
     ['SETTLEMENT_INGRESS_SECRET', config.gatewaySettlementIngressSecret],
-    ['API_TOKEN', config.gatewayApiToken],
-    ['HMAC_SECRET', config.gatewayHmacSecret],
     ['OFFLINE_QUEUE_SECRET', config.gatewayOfflineQueueSecret],
+    ['FIAT_WEBHOOK_SECRET', config.gatewayFiatWebhookSecret],
+    ['HMAC_SECRET', config.gatewayHmacSecret],
   ];
   for (const [key, value] of suppliedGatewaySecrets) {
     if (value !== undefined && value.length < 32) {
@@ -157,8 +284,86 @@ export function validateInstallerConfig(config: Partial<InstallerConfig>): Insta
     }
   }
 
+  if (config.fiatProvidersEnabled && !config.gatewayFiatWebhookSecret) {
+    errors.push(
+      'Missing gatewayFiatWebhookSecret: FIAT_WEBHOOK_SECRET is required when a fiat provider mode is active.'
+    );
+  }
+  if (config.infobipEnabled && !config.gatewayHmacSecret) {
+    errors.push('Missing gatewayHmacSecret: HMAC_SECRET is required when INFOBIP_MODE is active.');
+  }
+  if (
+    config.gatewayFiatWebhookSecret &&
+    config.gatewaySettlementIngressSecret &&
+    config.gatewayFiatWebhookSecret === config.gatewaySettlementIngressSecret
+  ) {
+    errors.push(
+      'gatewaySettlementIngressSecret must differ from gatewayFiatWebhookSecret: the gateway refuses to start when they match.'
+    );
+  }
+
+  if (!config.kwilDbUrl) {
+    warnings.push(
+      config.kwilDbId
+        ? 'kwilDbId is set without kwilDbUrl; KWIL_DB_ID selects a database on a provider that is not configured.'
+        : 'kwilDbUrl not specified; the Nexus Glass Node will run without a Kwil provider.'
+    );
+  }
+
+  if (!config.redisUrl) {
+    warnings.push(`redisUrl not specified; generated targets fall back to ${DEFAULT_REDIS_URL} inside the compose network.`);
+  }
+
+  if (!config.gatewayBaseUrl) {
+    warnings.push('gatewayBaseUrl not specified; preflight cannot probe the gateway health endpoint.');
+  }
+
+  if (!config.nexusBaseUrl) {
+    warnings.push('nexusBaseUrl not specified; preflight cannot probe the nexus health endpoint.');
+  }
+
   if (!config.enclaveKmsKeyArn) {
     warnings.push('enclaveKmsKeyArn not specified; hardware enclave signing will run in software mode.');
+  }
+
+  const billingMode = config.billingPricingMode ?? (config.billingBtcUsdReference ? 'usd' : undefined);
+  if (config.billingPricingMode !== undefined && billingMode === undefined) {
+    errors.push('Invalid billingPricingMode: Must be sats or usd.');
+  }
+  if (billingMode === 'sats') {
+    if (config.billingBtcUsdReference) {
+      warnings.push(
+        'billingBtcUsdReference is ignored when billingPricingMode is sats: the gateway prices every plan at its own amount_sats.'
+      );
+    }
+  } else if (billingMode === 'usd') {
+    if (!config.billingBtcUsdReference) {
+      errors.push(
+        'Missing billingBtcUsdReference: BILLING_PRICING_MODE=usd needs a USD-per-BTC rate, or set billingPricingMode to sats.'
+      );
+    } else if (parseUsdPerBtcCents(config.billingBtcUsdReference) === null) {
+      errors.push('Invalid billingBtcUsdReference: Must be a positive USD price per BTC, e.g. "96450.00".');
+    }
+    const asOf = config.billingBtcUsdReferenceAsOf;
+    if (asOf === undefined) {
+      warnings.push(
+        'billingBtcUsdReferenceAsOf not set: the reference is undated, so the gateway cannot check its freshness.'
+      );
+    } else {
+      const ageHours = billingReferenceAgeHours(asOf);
+      if (ageHours === null) {
+        errors.push('Invalid billingBtcUsdReferenceAsOf: Must be a YYYY-MM-DD date.');
+      } else if (ageHours > BILLING_REFERENCE_MAX_AGE_HOURS) {
+        errors.push(
+          `Stale billingBtcUsdReferenceAsOf: ${asOf} is ${ageHours}h old and the gateway refuses to quote beyond ${BILLING_REFERENCE_MAX_AGE_HOURS}h. Refresh the rate.`
+        );
+      }
+    }
+  } else {
+    errors.push(
+      'Missing billing pricing decision: USD-priced plans (indie, business) answer 503 billing USD reference not configured. ' +
+        'Set billingPricingMode to "sats" to price every plan at its own amount_sats, or supply billingBtcUsdReference.'
+    );
   }
 
   const valid = errors.length === 0;
@@ -174,50 +379,96 @@ export function validateInstallerConfig(config: Partial<InstallerConfig>): Insta
 export function generateDeploymentManifest(
   config: InstallerConfig,
   options: ManifestOptions = {}
-): Record<string, unknown> {
+): DeploymentManifest {
   const validation = validateInstallerConfig(config);
   if (!validation.valid) {
     throw new Error(`Cannot generate deployment manifest from invalid configuration: ${validation.errors.join('; ')}`);
   }
 
   const generateSecret = options.generateSecret ?? defaultSecretGenerator;
-  const supplied: Record<(typeof GATEWAY_REQUIRED_ENV_KEYS)[number], string | undefined> = {
-    FIAT_WEBHOOK_SECRET: config.gatewayFiatWebhookSecret,
+  const supplied: Record<(typeof GATEWAY_GENERATED_SECRET_KEYS)[number], string | undefined> = {
     SETTLEMENT_INGRESS_SECRET: config.gatewaySettlementIngressSecret,
-    API_TOKEN: config.gatewayApiToken,
-    HMAC_SECRET: config.gatewayHmacSecret,
     OFFLINE_QUEUE_SECRET: config.gatewayOfflineQueueSecret,
+    FIAT_WEBHOOK_SECRET: config.gatewayFiatWebhookSecret,
+    HMAC_SECRET: config.gatewayHmacSecret,
+  };
+
+  // The gateway panics when the settlement and fiat secrets match, so every
+  // generated value must be distinct — including from a supplied one.
+  const used = new Set<string>(
+    Object.values(supplied).filter((value): value is string => value !== undefined)
+  );
+  const uniqueSecret = (): string => {
+    const base = generateSecret();
+    let candidate = base;
+    let attempt = 0;
+    while (used.has(candidate)) {
+      attempt += 1;
+      candidate = `${base}-${attempt}`;
+    }
+    used.add(candidate);
+    return candidate;
   };
 
   const gatewayEnv: Record<string, string> = {};
-  for (const key of GATEWAY_REQUIRED_ENV_KEYS) {
-    gatewayEnv[key] = supplied[key] ?? generateSecret();
+  for (const key of GATEWAY_GENERATED_SECRET_KEYS) {
+    gatewayEnv[key] = supplied[key] ?? uniqueSecret();
+  }
+
+  const redisUrl = config.redisUrl ?? DEFAULT_REDIS_URL;
+
+  // Validation already refused a config with no pricing decision, so this is a total mapping.
+  let billing: DeploymentManifest['services']['gateway']['billing'];
+  if ((config.billingPricingMode ?? 'usd') === 'sats') {
+    billing = { mode: 'sats' };
+  } else {
+    const btcUsdReference = config.billingBtcUsdReference;
+    if (!btcUsdReference) {
+      throw new Error('billingBtcUsdReference is required when billingPricingMode is usd');
+    }
+    billing = {
+      mode: 'usd',
+      btcUsdReference,
+      referenceAsOf: config.billingBtcUsdReferenceAsOf?.trim() ?? null,
+    };
   }
 
   return {
-    version: '2026.2.0',
+    version: CLI_VERSION,
     generatedAt: new Date().toISOString(),
     environment: config.environment,
     target: config.target,
     services: {
       gateway: {
         enabled: true,
+        apiToken: config.m2mToken,
         jwtSecret: config.gatewayJwtSecret,
-        adminKey: config.gatewayAdminKey,
-        m2mToken: config.m2mToken,
+        m2mAuthMode: 'legacy',
         persistenceMode: GATEWAY_PERSISTENCE_MODE,
+        statePath: GATEWAY_STATE_PATH,
+        redisUrl,
+        durableStoreUrl: config.coreDbUri,
+        billing,
+        bitcoinRpc: config.bitcoinRpcUrl,
+        stacksRpc: config.stacksRpcUrl,
         env: gatewayEnv,
       },
       nexus: {
         enabled: true,
-        kwilUrl: config.kwilDbUrl || 'internal://local-kwil',
+        databaseUrl: config.coreDbUri,
+        redisUrl,
+        stacksNodeRpc: config.stacksRpcUrl,
         bitcoinRpc: config.bitcoinRpcUrl,
-        stacksRpc: config.stacksRpcUrl,
+        kwilProviderUrl: config.kwilDbUrl ?? null,
+        kwilDbId: config.kwilDbId ?? null,
+        gatewayUrl: `http://gateway:${GATEWAY_PORT}`,
       },
       dashboard: {
         enabled: true,
-        coreDbUri: config.coreDbUri,
+        coreApiUrl: `http://gateway:${GATEWAY_PORT}`,
+        adminApiKey: config.dashboardAdminKey ?? uniqueSecret(),
       },
+      database: { image: POSTGRES_IMAGE, password: uniqueSecret() },
     },
     security: {
       enclaveKmsArn: config.enclaveKmsKeyArn || 'software-vault',
@@ -237,7 +488,7 @@ function defaultSecretGenerator(): string {
 }
 
 /**
- * Executes an end-to-end 6-point pre-flight connectivity diagnostic check across all client assets.
+ * Executes an end-to-end 8-point pre-flight connectivity diagnostic check across all client assets.
  * Evaluates DB, Gateway, Nexus, RPC nodes, and M2M authorization status before boot.
  */
 
@@ -344,7 +595,7 @@ async function httpProbe(
       component,
       status: res.ok ? 'healthy' : 'unreachable',
       latencyMs: Date.now() - started,
-      details: `${component} responded HTTP ${res.status}.`,
+      details: `${component} responded HTTP ${res.status} at ${path}.`,
     };
   } catch (error) {
     if (timer) clearTimeout(timer);
@@ -403,10 +654,10 @@ export async function runPreFlightDiagnostics(
 
   // 2. Gateway API — the gateway itself. Probing the Stacks node and calling it the gateway
   //    reported a dead gateway as healthy.
-  components.push(await httpProbe('gateway', config.gatewayBaseUrl, '/api/v1/health', fetchImpl));
+  components.push(await httpProbe('gateway', config.gatewayBaseUrl, GATEWAY_HEALTH_PATH, fetchImpl));
 
   // 3. Nexus Glass Node
-  components.push(await httpProbe('nexus', config.nexusBaseUrl, '/health', fetchImpl));
+  components.push(await httpProbe('nexus', config.nexusBaseUrl, NEXUS_HEALTH_PATH, fetchImpl));
 
   // 4. Cache (Redis) reachability
   const cache = await tcpProbe(config.redisUrl, 2000);
@@ -431,8 +682,11 @@ export async function runPreFlightDiagnostics(
   );
 
   // 8. M2M token — format only. Scope enforcement happens at the gateway, not here.
+  // A missing token is an "unauthorized" finding, not a crash: a preflight that
+  // throws on an absent token cannot tell you the token is absent.
   const m2mStart = Date.now();
-  const tokenValid = config.m2mToken.startsWith('cx_live_') || config.m2mToken.startsWith('cx_test_');
+  const m2mToken = typeof config.m2mToken === 'string' ? config.m2mToken : '';
+  const tokenValid = m2mToken.startsWith('cx_live_') || m2mToken.startsWith('cx_test_');
   components.push({
     component: 'm2m-token',
     status: tokenValid ? 'healthy' : 'unauthorized',

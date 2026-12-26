@@ -133,7 +133,12 @@ Clients populate environment parameters required for container orchestration:
 4. **L1 Settlement**: Settlement Engine dispatches L1 Bitcoin Taproot / sBTC transaction.
 
 ### 5.4 Installer Efficacy
-`@conxian/cli` (`services/admin-dashboard/src/lib/support/installer.ts`) runs a fail-closed 6-point pre-flight diagnostic probe (`database`, `gateway`, `nexus`, `bitcoin-rpc`, `stacks-rpc`, `m2m-token`) before container spin-up, ensuring 100% readiness.
+`@conxian/cli` (`packages/cli/src/installer.ts`; the dashboard keeps a generated copy at
+`services/admin-dashboard/src/lib/support/installer.ts`) runs a fail-closed 8-point
+pre-flight diagnostic probe (`database`, `gateway`, `nexus`, `cache`, `bitcoin-rpc`,
+`stacks-rpc`, `enclave`, `m2m-token`) before container spin-up. A pass is connectivity
+evidence only: it does not commission a service, and the gateway/nexus images are not
+published yet (#1555).
 
 ---
 

@@ -5,28 +5,23 @@
  * credential the platform holds: every secret is either generated locally or
  * supplied by the client, and every image reference is pinned to a tag the
  * client chooses.
+ *
+ * Variable names, ports and health paths come from the service source, not from
+ * a template's memory of it: gateway `API_PORT`/`GATEWAY_*`/`DATABASE_URL`,
+ * nexus `DATABASE_URL`/`REDIS_URL`/`STACKS_NODE_RPC_URL`/`KWIL_PROVIDER_URL`.
  */
 
-import type { DeploymentTarget } from './installer.js';
-
-export interface ManifestLike {
-  version: string;
-  environment: string;
-  target: string;
-  services: {
-    gateway: {
-      enabled: boolean;
-      jwtSecret: string;
-      adminKey: string;
-      m2mToken: string;
-      persistenceMode: string;
-      env: Record<string, string>;
-    };
-    nexus: { enabled: boolean; kwilUrl: string; bitcoinRpc: string; stacksRpc: string };
-    dashboard: { enabled: boolean; coreDbUri: string };
-  };
-  security: { enclaveKmsArn: string; tokenPrefix: string };
-}
+import type { DeploymentManifest, DeploymentTarget } from './installer.js';
+import {
+  DASHBOARD_HOST_PORT,
+  DASHBOARD_PORT,
+  GATEWAY_HEALTH_PATH,
+  GATEWAY_HOST_PORT,
+  GATEWAY_PORT,
+  NEXUS_HEALTH_PATH,
+  NEXUS_HOST_PORT,
+  NEXUS_PORT,
+} from './installer.js';
 
 export interface RenderOptions {
   /** Image tag the client has been told to use. Required: never guessed. */
@@ -36,14 +31,11 @@ export interface RenderOptions {
   dashboardImage?: string;
 }
 
-const GATEWAY_HEALTH_PATH = '/api/v1/health';
-const NEXUS_HEALTH_PATH = '/health';
-
 function requirePinned(image: string, name: string): string {
   if (!image || !image.includes(':')) {
     throw new Error(
       `${name} image must be pinned to an explicit tag (for example ` +
-        `ghcr.io/conxian/conxian-gateway:0.1.5). Received ${JSON.stringify(image)}.`
+        `ghcr.io/conxian/conxian-gateway:0.2.0). Received ${JSON.stringify(image)}.`
     );
   }
   if (/:latest$/.test(image)) {
@@ -52,15 +44,33 @@ function requirePinned(image: string, name: string): string {
   return image;
 }
 
-function composeFile(manifest: ManifestLike, options: RenderOptions): string {
+function composeFile(manifest: DeploymentManifest, options: RenderOptions): string {
   const gatewayImage = requirePinned(options.gatewayImage, 'Gateway');
   const nexusImage = requirePinned(options.nexusImage, 'Nexus');
   const dashboardImage = options.dashboardImage
     ? requirePinned(options.dashboardImage, 'Dashboard')
     : null;
+  const { gateway, nexus, database } = manifest.services;
 
-  const gatewayEnv = Object.entries(manifest.services.gateway.env)
-    .map(([key]) => `      - ${key}=\${${key}}`)
+  const billingComposeEnv =
+    gateway.billing.mode === 'sats'
+      ? '      - BILLING_PRICING_MODE=${BILLING_PRICING_MODE}'
+      : [
+          '      - BILLING_BTC_USD_REFERENCE=${BILLING_BTC_USD_REFERENCE}',
+          ...(gateway.billing.referenceAsOf
+            ? ['      - BILLING_BTC_USD_REFERENCE_AS_OF=${BILLING_BTC_USD_REFERENCE_AS_OF}']
+            : []),
+        ].join('\n');
+
+  const gatewaySecretEnv = Object.keys(gateway.env)
+    .map((key) => `      - ${key}=\${${key}}`)
+    .join('\n');
+
+  const kwilEnv = [
+    nexus.kwilProviderUrl ? '      - KWIL_PROVIDER_URL=${KWIL_PROVIDER_URL}' : null,
+    nexus.kwilDbId ? '      - KWIL_DB_ID=${KWIL_DB_ID}' : null,
+  ]
+    .filter((line): line is string => line !== null)
     .join('\n');
 
   const dashboardBlock = dashboardImage
@@ -69,9 +79,10 @@ function composeFile(manifest: ManifestLike, options: RenderOptions): string {
     image: ${dashboardImage}
     restart: unless-stopped
     ports:
-      - "\${DASHBOARD_PORT:-3002}:3001"
+      - "\${DASHBOARD_PORT:-${DASHBOARD_HOST_PORT}}:${DASHBOARD_PORT}"
     environment:
-      - NEXT_PUBLIC_CORE_API_URL=http://gateway:8080
+      - CORE_API_URL=http://gateway:${GATEWAY_PORT}
+      - ADMIN_DASHBOARD_API_KEY=\${ADMIN_DASHBOARD_API_KEY}
     depends_on:
       gateway:
         condition: service_healthy
@@ -88,23 +99,34 @@ services:
     image: ${gatewayImage}
     restart: unless-stopped
     ports:
-      - "\${GATEWAY_PORT:-8080}:8080"
+      - "\${GATEWAY_PORT:-${GATEWAY_HOST_PORT}}:${GATEWAY_PORT}"
     environment:
-      - JWT_SECRET=\${JWT_SECRET}
-      - ADMIN_API_KEY=\${ADMIN_API_KEY}
-      - M2M_TOKEN=\${M2M_TOKEN}
-      - DATABASE_URL=\${CORE_DB_URI}
+      - API_PORT=${GATEWAY_PORT}
+      - API_TOKEN=\${API_TOKEN}
+      - M2M_GATEWAY_AUTH_MODE=\${M2M_GATEWAY_AUTH_MODE:-legacy}
+      - GATEWAY_JWT_SECRET=\${GATEWAY_JWT_SECRET}
+      - GATEWAY_JWT_ISSUER=\${GATEWAY_JWT_ISSUER:-conxian-platform}
+      - GATEWAY_JWT_AUDIENCE=\${GATEWAY_JWT_AUDIENCE:-conxian-gateway}
       - BITCOIN_RPC_URL=\${BITCOIN_RPC_URL}
       - STACKS_RPC_URL=\${STACKS_RPC_URL}
-      - PERSISTENCE_MODE=${manifest.services.gateway.persistenceMode}
-${gatewayEnv}
+      - REDIS_URL=\${REDIS_URL}
+      - DATABASE_URL=\${DATABASE_URL}
+      # Legacy alias kept for gateway images older than 2026-12-24; the gateway prefers DATABASE_URL.
+      - MOR_WEBHOOK_DATABASE_URL=\${MOR_WEBHOOK_DATABASE_URL}
+${billingComposeEnv}
+      - GATEWAY_STATE_PATH=${gateway.statePath}
+      - GATEWAY_PERSISTENCE_MODE=${gateway.persistenceMode}
+      - GATEWAY_ALLOW_UNKNOWN_STATE_FILESYSTEM=false
+${gatewaySecretEnv}
+    volumes:
+      - gateway_state:/usr/app
     depends_on:
       db:
         condition: service_healthy
       redis:
         condition: service_healthy
     healthcheck:
-      test: ["CMD", "wget", "-qO-", "http://localhost:8080${GATEWAY_HEALTH_PATH}"]
+      test: ["CMD", "wget", "-qO-", "http://localhost:${GATEWAY_PORT}${GATEWAY_HEALTH_PATH}"]
       interval: 15s
       timeout: 5s
       retries: 3
@@ -116,17 +138,24 @@ ${gatewayEnv}
     image: ${nexusImage}
     restart: unless-stopped
     ports:
-      - "\${NEXUS_PORT:-8081}:8080"
+      - "\${NEXUS_PORT:-${NEXUS_HOST_PORT}}:${NEXUS_PORT}"
     environment:
+      - DATABASE_URL=\${CORE_DB_URI}
+      - REDIS_URL=\${REDIS_URL}
+      - STACKS_NODE_RPC_URL=\${STACKS_RPC_URL}
       - BITCOIN_RPC_URL=\${BITCOIN_RPC_URL}
-      - STACKS_RPC_URL=\${STACKS_RPC_URL}
-      - KWIL_URL=${manifest.services.nexus.kwilUrl}
-      - GATEWAY_URL=http://gateway:8080
+      - GATEWAY_URL=http://gateway:${GATEWAY_PORT}
+      - NEXUS_ALLOW_CLEARTEXT_BIND=1
+${kwilEnv}
     depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
       gateway:
         condition: service_healthy
     healthcheck:
-      test: ["CMD", "wget", "-qO-", "http://localhost:8080${NEXUS_HEALTH_PATH}"]
+      test: ["CMD", "wget", "-qO-", "http://localhost:${NEXUS_PORT}${NEXUS_HEALTH_PATH}"]
       interval: 15s
       timeout: 5s
       retries: 3
@@ -135,7 +164,7 @@ ${gatewayEnv}
       - conxian-network
 ${dashboardBlock}
   db:
-    image: postgres:19-alpine
+    image: ${database.image}
     restart: unless-stopped
     environment:
       - POSTGRES_PASSWORD=\${POSTGRES_PASSWORD}
@@ -150,7 +179,7 @@ ${dashboardBlock}
       - conxian-network
 
   redis:
-    image: redis:7-alpine
+    image: redis:7
     restart: unless-stopped
     command: ["redis-server", "--appendonly", "yes"]
     volumes:
@@ -166,6 +195,7 @@ ${dashboardBlock}
 volumes:
   conxian_db:
   conxian_redis:
+  gateway_state:
 
 networks:
   conxian-network:
@@ -173,74 +203,92 @@ networks:
 `;
 }
 
-function nixosModule(manifest: ManifestLike, options: RenderOptions): string {
+function nixosModule(manifest: DeploymentManifest, options: RenderOptions): string {
   const gatewayImage = requirePinned(options.gatewayImage, 'Gateway');
   const nexusImage = requirePinned(options.nexusImage, 'Nexus');
+  const { gateway } = manifest.services;
 
-  const gatewayEnv = Object.keys(manifest.services.gateway.env)
-    .map((key) => `        ${key} = "\${${key}}";`)
-    .join('\n');
-
+  // Secrets are not repeated here: `environmentFiles` already carries every value
+  // from `conxian env`. A Nix interpolation of an undefined variable would make the
+  // module fail to evaluate.
   return `# Generated by @conxian/cli ${manifest.version} for environment "${manifest.environment}".
-# Secrets come from /run/secrets/conxian.env, which you populate and own.
+# Secrets come from /run/secrets/conxian.env, which you populate and own
+# (conxian env --write /run/secrets/conxian.env).
 { config, pkgs, lib, ... }:
 
 let
   envFile = "/run/secrets/conxian.env";
 in
 {
-  virtualisation.oci-containers = {
+  options.conxian = {
+    gatewayPort = lib.mkOption {
+      type = lib.types.port;
+      default = ${GATEWAY_PORT};
+      description = "Host port published for the Conxian gateway.";
+    };
+    nexusPort = lib.mkOption {
+      type = lib.types.port;
+      default = ${NEXUS_HOST_PORT};
+      description = "Host port published for the Conxian Nexus node.";
+    };
+  };
+
+  config.virtualisation.oci-containers = {
     backend = "podman";
     containers = {
       conxian-gateway = {
         image = "${gatewayImage}";
-        ports = [ "\${config.conxian.gatewayPort}:8080" ];
+        ports = [ "\${toString config.conxian.gatewayPort}:${GATEWAY_PORT}" ];
         environmentFiles = [ envFile ];
         environment = {
-          PERSISTENCE_MODE = "${manifest.services.gateway.persistenceMode}";
-${gatewayEnv}
+          API_PORT = "${GATEWAY_PORT}";
+          GATEWAY_STATE_PATH = "${gateway.statePath}";
+          GATEWAY_PERSISTENCE_MODE = "${gateway.persistenceMode}";
+          GATEWAY_ALLOW_UNKNOWN_STATE_FILESYSTEM = "false";
         };
+        volumes = [ "conxian-gateway-state:/usr/app" ];
         extraOptions = [ "--network=conxian" ];
       };
 
       conxian-nexus = {
         image = "${nexusImage}";
-        ports = [ "\${config.conxian.nexusPort}:8080" ];
+        ports = [ "\${toString config.conxian.nexusPort}:${NEXUS_PORT}" ];
         environmentFiles = [ envFile ];
         environment = {
-          KWIL_URL = "${manifest.services.nexus.kwilUrl}";
-          GATEWAY_URL = "http://conxian-gateway:8080";
+          GATEWAY_URL = "http://conxian-gateway:${GATEWAY_PORT}";
+          NEXUS_ALLOW_CLEARTEXT_BIND = "1";
         };
         extraOptions = [ "--network=conxian" ];
       };
     };
   };
 
-  systemd.tmpfiles.rules = [ "d /run/secrets 0700 root root -" ];
+  config.systemd.tmpfiles.rules = [ "d /run/secrets 0700 root root -" ];
 
   # Pre-flight runs before the units start, so a broken stack never comes up half-built.
-  systemd.services.conxian-preflight = {
+  config.systemd.services.conxian-preflight = {
     description = "Conxian fail-closed pre-flight diagnostics";
     wantedBy = [ "multi-user.target" ];
     before = [ "podman-conxian-gateway.service" ];
     serviceConfig = {
       Type = "oneshot";
       RemainAfterExit = true;
-      ExecStart = "\${pkgs.nodejs_26}/bin/npx --yes @conxian/cli@${manifest.version} preflight --config /etc/conxian/config.json";
+      ExecStart = "\${pkgs.nodejs}/bin/npx --yes @conxian/cli@${manifest.version} preflight --config /etc/conxian/config.json";
     };
   };
 }
 `;
 }
 
-function helmValues(manifest: ManifestLike, options: RenderOptions): string {
+function helmValues(manifest: DeploymentManifest, options: RenderOptions): string {
   const gatewayImage = requirePinned(options.gatewayImage, 'Gateway');
   const nexusImage = requirePinned(options.nexusImage, 'Nexus');
   const [gatewayRepo, gatewayTag] = splitImage(gatewayImage);
   const [nexusRepo, nexusTag] = splitImage(nexusImage);
+  const { gateway } = manifest.services;
 
-  const gatewayEnv = Object.entries(manifest.services.gateway.env)
-    .map(([key]) => `    ${key}: ""  # supplied via --set or an existing Secret`)
+  const gatewayEnv = Object.keys(gateway.env)
+    .map((key) => `    ${key}: ""  # supplied via --set or an existing Secret`)
     .join('\n');
 
   return `# Generated by @conxian/cli ${manifest.version} for environment "${manifest.environment}".
@@ -252,7 +300,10 @@ gateway:
   image:
     repository: ${gatewayRepo}
     tag: "${gatewayTag}"
-  persistenceMode: ${manifest.services.gateway.persistenceMode}
+  port: ${GATEWAY_PORT}
+  m2mAuthMode: ${gateway.m2mAuthMode}
+  persistenceMode: ${gateway.persistenceMode}
+  statePath: ${gateway.statePath}
   env:
 ${gatewayEnv}
   healthPath: ${GATEWAY_HEALTH_PATH}
@@ -261,8 +312,15 @@ nexus:
   image:
     repository: ${nexusRepo}
     tag: "${nexusTag}"
-  kwilUrl: "${manifest.services.nexus.kwilUrl}"
+  port: ${NEXUS_PORT}
   healthPath: ${NEXUS_HEALTH_PATH}
+  # Nexus refuses to bind a cleartext listener on a non-loopback address unless
+  # this is set; terminate TLS at an ingress instead of exposing this service.
+  allowCleartextBind: true
+
+dashboard:
+  port: ${DASHBOARD_PORT}
+  coreApiUrl: "http://gateway:${GATEWAY_PORT}"
 
 existingSecret: conxian-secrets
 `;
@@ -275,7 +333,7 @@ function splitImage(image: string): [string, string] {
 
 export function renderTarget(
   target: DeploymentTarget,
-  manifest: ManifestLike,
+  manifest: DeploymentManifest,
   options: RenderOptions
 ): { filename: string; content: string } {
   switch (target) {
@@ -295,18 +353,35 @@ export function renderTarget(
 }
 
 /** Emits the environment file the other targets reference. Secrets stay on the client's disk. */
-export function envFile(manifest: ManifestLike): string {
+export function envFile(manifest: DeploymentManifest): string {
+  const { gateway, nexus, dashboard, database } = manifest.services;
   const lines = [
     '# Generated by @conxian/cli. Contains generated secrets: keep it out of version control.',
-    `CORE_DB_URI=${manifest.services.dashboard.coreDbUri}`,
-    `BITCOIN_RPC_URL=${manifest.services.nexus.bitcoinRpc}`,
-    `STACKS_RPC_URL=${manifest.services.nexus.stacksRpc}`,
-    `JWT_SECRET=${manifest.services.gateway.jwtSecret}`,
-    `ADMIN_API_KEY=${manifest.services.gateway.adminKey}`,
-    `M2M_TOKEN=${manifest.services.gateway.m2mToken}`,
-    `POSTGRES_PASSWORD=`,
+    `CORE_DB_URI=${nexus.databaseUrl}`,
+    `BITCOIN_RPC_URL=${nexus.bitcoinRpc}`,
+    `STACKS_RPC_URL=${nexus.stacksNodeRpc}`,
+    `REDIS_URL=${gateway.redisUrl}`,
+    ...(gateway.billing.mode === 'sats'
+      ? ['BILLING_PRICING_MODE=sats']
+      : [
+          `BILLING_BTC_USD_REFERENCE=${gateway.billing.btcUsdReference}`,
+          ...(gateway.billing.referenceAsOf
+            ? [`BILLING_BTC_USD_REFERENCE_AS_OF=${gateway.billing.referenceAsOf}`]
+            : []),
+        ]),
+    `DATABASE_URL=${gateway.durableStoreUrl}`,
+    `MOR_WEBHOOK_DATABASE_URL=${gateway.durableStoreUrl}`,
+    `API_TOKEN=${gateway.apiToken}`,
+    `GATEWAY_JWT_SECRET=${gateway.jwtSecret}`,
+    `M2M_GATEWAY_AUTH_MODE=${gateway.m2mAuthMode}`,
+    `GATEWAY_JWT_ISSUER=conxian-platform`,
+    `GATEWAY_JWT_AUDIENCE=conxian-gateway`,
+    `ADMIN_DASHBOARD_API_KEY=${dashboard.adminApiKey}`,
+    `POSTGRES_PASSWORD=${database.password}`,
   ];
-  for (const [key, value] of Object.entries(manifest.services.gateway.env)) {
+  if (nexus.kwilProviderUrl) lines.push(`KWIL_PROVIDER_URL=${nexus.kwilProviderUrl}`);
+  if (nexus.kwilDbId) lines.push(`KWIL_DB_ID=${nexus.kwilDbId}`);
+  for (const [key, value] of Object.entries(gateway.env)) {
     lines.push(`${key}=${value}`);
   }
   return lines.join('\n') + '\n';

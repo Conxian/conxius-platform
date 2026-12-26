@@ -22,7 +22,7 @@ This document maps the Conxian platform controls to repositories and release pat
 - ZKC (Zero-Knowledge Compliance) audits.
 - Execution simulation validation.
 
-### C. UI / Client (`conxian_ui`, `conxius-wallet`)
+### C. UI / Client (`conxius-platform`, `conxius-wallet`)
 - "Vibe-verified" branding alignment.
 - Local-first cryptographic validation checks.
 

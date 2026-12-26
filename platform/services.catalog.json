@@ -155,23 +155,18 @@
       "state": "active"
     },
     {
-      "repository": "Conxian/conxian.github.io",
-      "role": "public-pages-index",
+      "repository": "Conxian/governance-provider",
+      "role": "governance-provider",
       "state": "active"
     },
     {
-      "repository": "Conxian/conxius-orbit",
-      "role": "archived-compatibility-reference",
-      "state": "deleted"
-    },
-    {
-      "repository": "Conxian/governance-provider",
-      "role": "governance-provider",
+      "repository": "Conxian/dual-spiral-research-extension",
+      "role": "research-artifact",
       "state": "active"
     }
   ],
   "organizationRepositoriesVerifiedAt": "2026-11-29",
-  "organizationRepositoriesNote": "Active entries were reconciled against the live organization listing. Conxian/Conxian and Conxian/conxian_ui were removed because both resolve to HTTP 404. conxian.github.io is archived and must not be treated as an active surface. conxius-orbit is retained as an archived compatibility reference even though it is not resolvable with a read-scoped token; absence of evidence is not evidence of deletion, so the retirement decision stays with its owner.",
+  "organizationRepositoriesNote": "Active entries were reconciled against the live organization listing. Conxian/Conxian, Conxian/conxian_ui and Conxian/conxius-orbit were all removed because each resolves to HTTP 404; they are deleted, not archived, and must not be listed as organization repositories or stack layers. conxian.github.io is active and must not be described as archived. The deletion of the three is recorded in platform/repository-references.json, which is what keeps them from being reintroduced.",
   "externalRepositories": [
     {
       "repository": "Conxian/conxius-wallet",

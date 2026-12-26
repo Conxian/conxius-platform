@@ -14,28 +14,30 @@
 
 ## Organization Repository Status
 
-> Canonical source of truth: `.github-private/docs/ECOSYSTEM_REGISTRY.json`. **That registry is currently stale** — generated `2026-11-30T00:00Z`, it omits `governance-provider` (created 2026-11-30T21:14Z, after the snapshot) and lists `conxian.github.io` as archived when GitHub reports `archived=false, has_pages=true`. The table below was **live-verified against the GitHub API on 2026-12-16** with `npm run check:repository-references:live`. Where the registry and the API disagree, the API wins and the registry needs a PR.
+> Canonical source of truth: `.github-private/docs/ECOSYSTEM_REGISTRY.json`. It was reconciled to the live org on **2026-12-22**: `conxian.github.io` was deleted outright (not archived) and moved to `deprecated`, and `governance-provider` + `dual-spiral-research-extension` were added, taking `repositories` to 15 — matching `GET /orgs/Conxian/repos`. The table below was **live-verified against the GitHub API on 2026-12-22**. The registry's verifier still never contacts GitHub, so this drift will recur; where the registry and the API disagree, the API wins.
 
 | Repo | Strategic Role | Layer | Status (2026-12-16, live-verified) |
 |------|---------------|-------|----------------------|
 | `conxius-wallet` | The Vault | Product | Beta (partial). Native L1 sign+broadcast present; BDK is confined to the Android layer (`BdkManager.kt`). The static-capability-claim gap is tracked by `conxius-wallet#727`, **not** `#1283` — `#1283` is a `main → staged` back-merge PR and proves nothing about BDK. |
-| `conxian-nexus` | The Engine | Infra | Beta (approaching Stable). `v0.4.23`. |
-| `conxian-gateway` | The Pipe | Infra | Beta. `v0.1.5`. The money path is proven in CI and required to merge. Hosted qualification still unverified; use the candidate's Gateway startup contract and `#466` receipts, not a fixed secret count. |
+| `conxian-nexus` | The Engine | Infra | Beta (approaching Stable). Crate `v0.5.0`; latest release tag `v0.4.23`. |
+| `conxian-gateway` | The Pipe | Infra | Beta. Crate `v0.2.0`; latest release tag `v0.1.5`. The money path is proven in CI and required to merge. Hosted qualification still unverified; use the candidate's Gateway startup contract and `#466` receipts, not a fixed secret count. |
 | `conxius-platform` | The UI | Product | Active. |
-| `lib-conxian-core` | — | SDK | Stable. `v0.3.3`. |
-| `conxius-enclave-sdk` | — | SDK | Beta / conditional (no value-bearing signing). `v2.2.0` — this table said `v2.1.0` until 2026-12-16. |
+| `lib-conxian-core` | — | SDK | Stable. `v0.4.1`. |
+| `conxius-enclave-sdk` | — | SDK | Beta / conditional (no value-bearing signing). `v2.2.1`. |
 | `conxian_market` | — | Product | Active. `@conxian/market-sdk` `0.2.4` published to npm. Repo name uses an underscore. |
 | `governance-provider` | Governance publisher | Governance | **Placeholder.** Created 2026-11-30. Publishes no taxonomy yet (`status: draft`, `published: false`, `taxonomyVersion: 0.0`), so the platform taxonomy lock stays correctly fail-closed. |
-| `conxian.github.io` | Public pages index | Product | **Active GitHub Pages site** (`archived=false`, `has_pages=true`, pushed 2026-12-13). Its own README says "active public site maintained from `main`". `.github-private` publishes to this namespace. |
+| `conxian.github.io` | — | — | **Deleted 2026-12-22.** Its 2026-11-02 archive did not hold — it was reactivated — so the repo was removed outright. Record and preserved files live in `.github-private/docs/RETIRED_SURFACES/conxian.github.io/`. Do not recreate. |
+| `dual-spiral-research-extension` | — | Research | Active. Dual-Spiral Hypothesis verification-dynamics audit. Research artifact, not a revenue surface. |
 | `conxian-business` | Portfolio governance | Governance | Active. 125 open issues. |
 | `conxian-labs-site` | Public site | Product | Active — `www.conxian-labs.com` (DigitalOcean App Platform). |
 | `conxian-org-site` | Org site | Product | Active — `conxian.org` (DigitalOcean App Platform). |
 | `conxian-tenant0-access` | Tenant access | Governance | Active (private). CircleCI is disabled; only `verify/ci.sh` and `verify.yml` run. |
 | `.github` | Org defaults | Governance | Active. |
 | `.github-private` | Internal registry | Governance | Active. |
-| `conxius-orbit` | — | — | **Deleted.** The API returns HTTP 404. It is not archived and nothing is recoverable; earlier notes claiming it was "not resolvable with a read-scoped token" were wrong and made it look recoverable. |
 
-**Layer map**: SDK (`lib-conxian-core`, `conxius-enclave-sdk`) → Infra (`conxian-gateway`, `conxian-nexus`) → Product (`conxius-wallet`, `conxian_market`, `conxius-platform`, `conxian-labs-site`, `conxian-org-site`, `conxian.github.io`) → Governance (`conxian-business`, `governance-provider`, `.github`, `.github-private`).
+Three repositories formerly listed here — `Conxian/Conxian`, `Conxian/conxian_ui` and `Conxian/conxius-orbit` — return HTTP 404 and are deleted. They are not organization repositories, not stack layers, and not execution surfaces. Their tombstones live in `platform/repository-references.json` so they cannot be reintroduced; do not cite them anywhere else.
+
+**Layer map**: SDK (`lib-conxian-core`, `conxius-enclave-sdk`) → Infra (`conxian-gateway`, `conxian-nexus`) → Product (`conxius-wallet`, `conxian_market`, `conxius-platform`, `conxian-labs-site`, `conxian-org-site`) → Governance (`conxian-business`, `governance-provider`, `.github`, `.github-private`).
 
 **Protocol Handoff status** (Directive #7): infrastructure-only ownership is codified; the community-owned protocol structure, contract transfer, and legal docs remain deferred to #1167 (owner/legal decision — not agent-executable).
 
@@ -572,11 +574,10 @@ vs `healthy` vs `production-supported` separately.
 
 | Crate | Path | Role |
 |-------|------|------|
-| `conxius-enclave-sdk` | `../conxius-enclave-sdk` | Production Vault SDK (v2.2.0) — hardware signing, attestation |
-| `lib-conxian-core` | `../lib-conxian-core` | Shared protocol primitives (v0.3.3) |
-| `conxian-gateway` | `../conxian-gateway` | Runtime orchestration + middleware (v0.1.5) |
-| `conxian-nexus` | `../conxian-nexus` | Glass Node proof layer (v0.4.23) |
-| `conxius-orbit` | **deleted** (HTTP 404) | Historical deployment CLI. Gone from GitHub; nothing is recoverable. Do not plan around it. |
+| `conxius-enclave-sdk` | `../conxius-enclave-sdk` | Production Vault SDK (v2.2.1) — hardware signing, attestation |
+| `lib-conxian-core` | `../lib-conxian-core` | Shared protocol primitives (v0.4.1) |
+| `conxian-gateway` | `../conxian-gateway` | Runtime orchestration + middleware (v0.2.0) |
+| `conxian-nexus` | `../conxian-nexus` | Glass Node proof layer (v0.5.0) |
 | `conxius-wallet` | `../conxius-wallet` | Wallet application |
 | `conxian_market` | `../conxian_market` | Market surface; `@conxian/market-sdk` 0.2.4 published to npm (note the underscore in the repo name) |
 | `governance-provider` | `../governance-provider` | Governance taxonomy publisher + constitution. Taxonomy is `draft`, `published: false` |

@@ -1,0 +1,95 @@
+# Render blueprint — LNbits invoice backend (FALLBACK ONLY)
+#
+# Read this before applying.
+#
+# The canonical crypto rail is L402, and it arms with a single variable:
+# `NWC_URI` on the gateway. No node, no LNbits, no bitcoind — the wallet behind
+# the URI already holds channels, so inbound liquidity is its problem, not ours.
+# If you only need to take a payment, stop here and set NWC_URI instead.
+#
+# This blueprint exists for ONE reason: subscription billing
+# (`internal/api/src/billing.rs`) does not read NWC_URI. It selects an invoice
+# backend from STRIKE_API_KEY or the LIGHTNING_INVOICE_* triplet. So if you want
+# to sell a subscription rather than a per-call L402 payment, you need an invoice
+# backend, and this is the cheapest way to get one.
+#
+# What it does NOT do: it does not give you a Lightning node, and it does not
+# give you inbound liquidity. LNbits is an invoice API in front of a funding
+# source you must choose and configure (see LNBITS_BACKEND_WALLET_CLASS below).
+#
+# Cost: the starter plan ($7/mo) plus the disk (~$1.25/mo for 5 GB). The free
+# plan cannot mount a disk, and LNbits must persist its database.
+#
+# Apply:  render blueprints apply --file deploy/render-lnbits.yaml
+# Docs:   https://render.com/docs/blueprint-spec
+
+services:
+  - type: web
+    name: conxian-lnbits
+    runtime: image
+    image:
+      url: docker.io/lnbits/lnbits:0.12.12
+    plan: starter
+    region: frankfurt
+    healthCheckPath: /
+    autoDeploy: false
+    disk:
+      name: lnbits-data
+      mountPath: /data
+      sizeGB: 5
+    envVars:
+      # LNbits must keep its database on the mounted disk; the container
+      # filesystem is replaced on every deploy.
+      - key: LNBITS_DATA_FOLDER
+        value: /data
+      - key: LNBITS_HOST
+        value: 0.0.0.0
+      - key: LNBITS_PORT
+        value: "5000"
+      - key: LNBITS_BACKEND_WALLET_CLASS
+        sync: false
+      # Funding-source credentials. Which of these matter depends entirely on
+      # the wallet class chosen above; set the group that matches it and leave
+      # the rest unset. Never commit a value here.
+      - key: LND_REST_ENDPOINT
+        sync: false
+      - key: LND_REST_CERT
+        sync: false
+      - key: LND_REST_MACAROON
+        sync: false
+      - key: CORELIGHTNING_REST_URL
+        sync: false
+      - key: CORELIGHTNING_REST_MACAROON
+        sync: false
+      - key: LNBITS_ADMIN_UI
+        value: "true"
+      - key: LNBITS_SITE_TITLE
+        value: Conxian Invoice Backend
+      # Generate a stable AUTH_SECRET rather than letting it default, so that
+      # API keys survive a restart.
+      - key: LNBITS_AUTH_SECRET
+        generateValue: true
+
+# Funding source options, and what each costs you:
+#
+#   LndRestWallet / CoreLightningRestWallet
+#       Real node. Non-custodial, but you own the node's uptime, channel state
+#       and inbound liquidity. This is the hard path and the one that stalled
+#       before: a fresh node has zero inbound capacity and cannot receive.
+#
+#   LNbitsWallet
+#       LNbits' hosted funding source. Fastest to a working invoice, but the
+#       funds sit with them, which contradicts the non-custodial claim. Do not
+#       describe the product as non-custodial if you pick this.
+#
+# Verify which wallet classes the pinned image actually supports before
+# choosing: `docker run --rm docker.io/lnbits/lnbits:0.12.12 ls lnbits/wallets`.
+# Do not assume a class exists.
+#
+# After LNbits is up:
+#   1. create a wallet, copy its invoice key
+#   2. run, on the gateway host:
+#        ./scripts/enable_revenue_path.sh \
+#            --invoice-url https://conxian-lnbits.onrender.com \
+#            --invoice-key <invoice key>
+#   3. confirm: python3 scripts/verify_revenue_path.py --live

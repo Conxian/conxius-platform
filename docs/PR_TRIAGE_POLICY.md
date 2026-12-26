@@ -101,7 +101,6 @@ sets the **minimum** standard.
 |------|----------|
 | `conxius-platform` | Lifecycle control gates required per `RELEASE_POLICY.md` |
 | `conxian-gateway` | Integration test suite must pass before merge |
-| `conxius-orbit` | Cross-repo control alignment per `GOVERNANCE.md` |
 
 ## 5. Drift Prevention
 

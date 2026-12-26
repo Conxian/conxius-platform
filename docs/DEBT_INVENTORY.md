@@ -98,7 +98,7 @@ Last updated: 2026-11-01.
 ### Backlog
 - [ ] D-19: Test logger and idgen utilities
 - [ ] D-20: Integrate and independently accept Gateway/Core/Nexus verifier and payment-observer backends. A separate future proposal must provide an independently authenticated, server-bound Gateway/Core atomic claim-or-get coordinator and durable registry before any key-release design can be reconsidered; dependency injection alone is insufficient
-- [ ] Full cross-repo debt inventory (gateway, nexus, wallet, orbit, enclave-sdk, conxian_ui, conxian-labs-site)
+- [ ] Full cross-repo debt inventory (gateway, nexus, wallet, enclave-sdk, conxian-labs-site)
 - [ ] D-05: Consider structured error reporting for client-side pages
 
 ## Metrics

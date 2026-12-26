@@ -30,12 +30,18 @@ The verifier reads the same pattern, so the schema is the only place a key becom
 
 ## 3. Prerequisite (the vault is not yet operable)
 
-Set a real age or pgp recipient in .sops.yaml and commit at least one encrypted nixos/secrets/<env>.enc.yaml.
+Commit at least one encrypted nixos/secrets/<env>.enc.yaml; the age recipient is now set in .sops.yaml.
 
-`.sops.yaml` scopes `creation_rules` to `nixos/secrets/.*`, but its `age_key` and `pgp`
-entries are still commented out. With no recipient, `sops -d` has nothing to decrypt with, so
-every read command in section 4 fails rather than returning a value. That is the correct
-behaviour: a missing key must stop a deployment, not silently produce an empty string.
+`.sops.yaml` now carries a real age recipient, so a value *could* be decrypted — but no
+encrypted file exists yet, so `sops -d` has nothing to open. Every read command in section 4
+still fails rather than returning a value. That is the correct behaviour: a missing key must
+stop a deployment, not silently produce an empty string.
+
+The age identity sits at `nixos/secrets/conxian-platform.key` (mode 600, gitignored). It is a
+long-lived bearer credential on local disk, which is the same weakness as a static cloud key:
+lose it and every encrypted file becomes permanently undecryptable, silently, until the first
+deploy. `docs/operations/AWS_OIDC_AND_VAULT_MIGRATION_2026.md` describes moving the vault to a
+KMS backend so the key stops existing rather than being guarded.
 
 Until the prerequisite is met, the honest status of every secret below is **unavailable**.
 Do not work around this by pasting a value into `.env`; that is the defect this SOP exists to
@@ -80,7 +86,6 @@ command in section 4 applies with the key substituted.
 | `SERVICE_KEY_GATEWAY` | development, production | `nixos/secrets/production.enc.yaml` | conxian-gateway |
 | `SERVICE_KEY_ELIZAOS` | development, production | `nixos/secrets/production.enc.yaml` | elizaos-plugin-conxian |
 | `SERVICE_KEY_NEXUS` | development, production | `nixos/secrets/production.enc.yaml` | conxian-nexus |
-| `SERVICE_KEY_ORBIT` | development, production | `nixos/secrets/production.enc.yaml` | conxius-orbit (archived) |
 | `SERVICE_KEY_WALLET` | development, production | `nixos/secrets/production.enc.yaml` | conxius-wallet |
 | `SERVICE_KEY_UI` | development, production | `nixos/secrets/production.enc.yaml` | conxius-platform |
 | `SERVICE_KEY_PULSE_BOS` | development, production | `nixos/secrets/production.enc.yaml` | admin-pulse-bos |

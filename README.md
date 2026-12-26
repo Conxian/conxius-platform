@@ -14,7 +14,7 @@ Conxian provides non-custodial control and orchestration surfaces; it does not t
 
 Conxian is tokenless and uses Bitcoin L1 as the production verification root. Public protocol components belong to their `conxian.org` owner repositories. This repository owns the commercial `conxian-labs.com` deployment intent, tenant operations, evidence, and SLA surfaces; it does not absorb Nexus proof logic, Gateway routing, or Enclave signing.
 
-Last verified: 2026-11-01
+Last verified: 2026-12-20
 ## Purpose
 
 Provide platform configuration, orchestration, CI/release automation, and environment scaffolding for contributors and maintainers working across the Conxian ecosystem.
@@ -38,7 +38,7 @@ For protocol logic, wallet/client behavior, or public site content, use the owni
 
 ## CI source of truth
 
-GitHub Actions workflows in [`.github/workflows`](./.github/workflows) are the sole CI source of truth for this repository. Legacy CircleCI configuration has been intentionally removed.
+GitHub Actions workflows in [`.github/workflows`](./.github/workflows) are the sole CI source of truth for this repository. A legacy CircleCI lane remains in `.circleci/` as optional compatibility; it is not the CI source of truth.
 
 ## Scope & Workspace Services
 
@@ -86,11 +86,10 @@ This repository is maintained by Conxian Labs. It supports development and opera
 - [Universal Settlement Interface (USI)](./docs/architecture/PHASE_7_PROPOSAL_UNIVERSAL_SETTLEMENT.md)
 - [Repo Boundary Contract v1](./docs/REPO_BOUNDARY_CONTRACT_V1.md)
 - [Platform–Orbit Capability Registry](./schemas/capabilities.json)
-- [Orbit CLI Canonical Surface Contract](./docs/architecture/ORBIT_CLI_CONTRACT.md)
 
 ## Quick start
 
-Last verified: 2026-11-01
+Last verified: 2026-12-20
 
 ```bash
 make init

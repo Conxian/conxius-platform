@@ -3,7 +3,7 @@
 
 A capability record is a declaration. This gate refuses a registry that presents
 an archived, product-owned, or unevidenced record as production-supported, and
-refuses a registry that describes conxius-orbit as a live execution surface.
+refuses any record owned by a repository that is archived or deleted.
 """
 
 from __future__ import annotations
@@ -60,21 +60,16 @@ def main() -> int:
     if set(first_wave) != set(ids):
         fail("firstWaveCapabilitySet must match the declared capability ids exactly")
 
-    orbit = registry.get("orbitDisposition") or {}
-    if orbit.get("activeDependency") is not False:
-        fail("orbitDisposition must record activeDependency=false")
-    orbit_repository = orbit.get("repository")
-    orbit_recorded = references.get(orbit_repository, {}).get("state")
-    if orbit_recorded not in {"archived", "deleted"}:
-        fail(
-            "orbitDisposition.repository must be recorded as archived or deleted in "
-            f"platform/repository-references.json (found {orbit_recorded!r})"
-        )
-    if orbit.get("state") != orbit_recorded:
-        fail(
-            "orbitDisposition.state must match repository-references.json: "
-            f"{orbit.get('state')!r} != {orbit_recorded!r}"
-        )
+    # No capability may be owned by a repository that is archived or deleted. This is the
+    # general form of the old orbitDisposition check: it applies to every record, so a
+    # tombstoned repository cannot come back as an execution surface under any id.
+    for capability in capabilities:
+        owner_repository = (capability.get("disposition") or {}).get("ownerRepository")
+        if owner_repository in archived:
+            fail(
+                f"{capability.get('id', '<unknown>')} is owned by {owner_repository}, which is "
+                "recorded as archived or deleted in platform/repository-references.json"
+            )
 
     service_owners = {service["ownerRepository"] for service in catalog.get("services", [])}
     supported = 0

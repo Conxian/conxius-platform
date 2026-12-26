@@ -133,7 +133,6 @@ export interface ScheduleEntry {
   schedule_id: string;
   rate_bps: number;
   denominator_bps: typeof BPS_DENOMINATOR;
-  rate_basis: 'gross-volume';
   effective_window: EffectiveWindow;
 }
 
@@ -594,15 +593,14 @@ function parseSchedule(value: unknown, path: string): CompensationSchedule {
   const entries = readArray(record, 'entries', path).map((entry, index) => {
     const entryPath = `${path}.entries[${index}]`;
     const entryRecord = expectRecord(entry, entryPath);
-    assertKeys(entryRecord, ['schedule_id', 'rate_bps', 'denominator_bps', 'rate_basis', 'effective_window'], entryPath);
-    requireKeys(entryRecord, ['schedule_id', 'rate_bps', 'denominator_bps', 'rate_basis', 'effective_window'], entryPath);
+    assertKeys(entryRecord, ['schedule_id', 'rate_bps', 'denominator_bps', 'effective_window'], entryPath);
+    requireKeys(entryRecord, ['schedule_id', 'rate_bps', 'denominator_bps', 'effective_window'], entryPath);
     const denominator = readInteger(entryRecord, 'denominator_bps', entryPath);
     if (denominator !== BPS_DENOMINATOR) fail('INVALID_DENOMINATOR', `must be ${BPS_DENOMINATOR}`, `${entryPath}.denominator_bps`);
     return {
       schedule_id: readIdentifier(entryRecord, 'schedule_id', entryPath),
       rate_bps: readInteger(entryRecord, 'rate_bps', entryPath, BPS_DENOMINATOR),
       denominator_bps: BPS_DENOMINATOR,
-      rate_basis: readEnum(entryRecord, 'rate_basis', ['gross-volume'] as const, entryPath),
       effective_window: parseEffectiveWindow(entryRecord.effective_window, `${entryPath}.effective_window`),
     };
   });
@@ -872,7 +870,7 @@ function assertCompensationGate(
     if (track.beneficiary_disclosure.reference_kind === 'evidence-id') {
       if (track.beneficiary_disclosure.reference === null || !evidence.has(track.beneficiary_disclosure.reference)) fail('MISSING_EVIDENCE', 'beneficiary disclosure reference must resolve to evidence', `observation.compensation.${name}.beneficiary_disclosure.reference`);
     }
-    if (track.schedule.entries.some((entry) => entry.rate_basis === 'gross-volume' && entry.rate_bps > BPS_DENOMINATOR)) {
+    if (track.schedule.entries.some((entry) => entry.rate_bps > BPS_DENOMINATOR)) {
       fail('INVALID_COMPENSATION', 'compensation rate cannot exceed its explicit bps denominator', `observation.compensation.${name}.schedule`);
     }
   }

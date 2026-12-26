@@ -429,7 +429,7 @@
     "scheduleEntry": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["schedule_id", "rate_bps", "denominator_bps", "rate_basis", "effective_window"],
+      "required": ["schedule_id", "rate_bps", "denominator_bps", "effective_window"],
       "properties": {
         "schedule_id": {
           "$ref": "#/$defs/identifier"
@@ -439,10 +439,6 @@
         },
         "denominator_bps": {
           "const": 10000
-        },
-        "rate_basis": {
-          "type": "string",
-          "enum": ["gross-volume"]
         },
         "effective_window": {
           "$ref": "#/$defs/effectiveWindow"

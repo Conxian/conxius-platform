@@ -133,7 +133,7 @@ export interface ScheduleEntry {
   schedule_id: string;
   rate_bps: number;
   denominator_bps: typeof BPS_DENOMINATOR;
-  rate_basis: 'protocol-fee' | 'gross-volume';
+  rate_basis: 'gross-volume';
   effective_window: EffectiveWindow;
 }
 
@@ -602,7 +602,7 @@ function parseSchedule(value: unknown, path: string): CompensationSchedule {
       schedule_id: readIdentifier(entryRecord, 'schedule_id', entryPath),
       rate_bps: readInteger(entryRecord, 'rate_bps', entryPath, BPS_DENOMINATOR),
       denominator_bps: BPS_DENOMINATOR,
-      rate_basis: readEnum(entryRecord, 'rate_basis', ['protocol-fee', 'gross-volume'] as const, entryPath),
+      rate_basis: readEnum(entryRecord, 'rate_basis', ['gross-volume'] as const, entryPath),
       effective_window: parseEffectiveWindow(entryRecord.effective_window, `${entryPath}.effective_window`),
     };
   });

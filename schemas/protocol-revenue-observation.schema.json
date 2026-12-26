@@ -442,7 +442,7 @@
         },
         "rate_basis": {
           "type": "string",
-          "enum": ["protocol-fee", "gross-volume"]
+          "enum": ["gross-volume"]
         },
         "effective_window": {
           "$ref": "#/$defs/effectiveWindow"

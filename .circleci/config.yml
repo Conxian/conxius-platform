@@ -29,10 +29,29 @@ jobs:
           path: test-results/lifecycle-control-gates
           destination: lifecycle-control-gates
 
+  promotion-policy:
+    # The route and evidence rules are a pure function over the pull request, so they need
+    # no toolchain: one job, one Python file, one API read. This replaces the Actions
+    # workflow of the same name, which requests `runs-on: [self-hosted, oci-x86]` and has
+    # therefore never been allocated a runner (startup_failure, runner: "").
+    # scripts/promotion_policy_ci.py imports the rules from the BASE commit, so a pull
+    # request cannot loosen the rules that judge it.
+    docker:
+      - image: cimg/python:3.12
+    resource_class: small
+    steps:
+      - checkout
+      - run:
+          name: policy regression tests
+          command: python3 -m unittest scripts.tests.test_promotion_policy_ci
+      - run:
+          name: enforce the route and evidence matrix
+          command: python3 scripts/promotion_policy_ci.py
+
   # CircleCI Smarter Testing. The `scripts` suite (.circleci/test-suites.yml) runs the
-  # scripts/*.test.ts atom set via tsx and normalizes JUnit through python3. CLI +
-  # testsuite extension are pre-installed in the container; do not install the local
-  # extension in CI. parallelism enables static splitting; results upload on store-test-results.
+  # scripts/*.test.ts atom set via tsx and normalizes JUnit through python3, and one atom
+  # verifies manifest signatures (needs python3-cryptography). CLI + testsuite extension
+  # are pre-installed in the container; do not install the local extension in CI.
   tests:
     docker:
       - image: cimg/node:26.13.1
@@ -62,6 +81,7 @@ workflows:
   ci:
     jobs:
       - gates
+      - promotion-policy
       - conxian/node-verify:
           name: verify
           package_manager: pnpm

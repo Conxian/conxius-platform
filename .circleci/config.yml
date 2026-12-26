@@ -62,7 +62,8 @@ workflows:
   ci:
     jobs:
       - gates
-      - conxian/promotion-policy
+      - conxian/promotion-policy:
+          name: promotion-policy
       - conxian/node-verify:
           name: verify
           package_manager: pnpm

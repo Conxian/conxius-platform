@@ -54,7 +54,7 @@ function observedSnapshot(): ProtocolRevenueObservation {
     provenance: [
       {
         provenance_id: 'prov-source',
-        repository: 'Conxian/Conxian',
+        repository: 'Conxian/conxian-gateway',
         ref: 'refs/heads/main',
         commit_sha: COMMIT_SOURCE,
         artifact_path: 'contracts/treasury/revenue-automation.clar',
@@ -176,7 +176,7 @@ function activeSnapshot(): ProtocolRevenueObservation {
     provenance: [
       {
         provenance_id: 'prov-source',
-        repository: 'Conxian/Conxian',
+        repository: 'Conxian/conxian-gateway',
         ref: 'refs/heads/main',
         commit_sha: COMMIT_SOURCE,
         artifact_path: 'contracts/treasury/revenue-automation.clar',
@@ -185,7 +185,7 @@ function activeSnapshot(): ProtocolRevenueObservation {
       },
       {
         provenance_id: 'prov-approval',
-        repository: 'Conxian/Conxian',
+        repository: 'Conxian/conxian-gateway',
         ref: 'refs/heads/main',
         commit_sha: COMMIT_GOVERNANCE,
         artifact_path: 'governance/approved-founder-rights.md',
@@ -194,7 +194,7 @@ function activeSnapshot(): ProtocolRevenueObservation {
       },
       {
         provenance_id: 'prov-proposal',
-        repository: 'Conxian/Conxian',
+        repository: 'Conxian/conxian-gateway',
         ref: 'refs/heads/main',
         commit_sha: COMMIT_GOVERNANCE,
         artifact_path: 'governance/proposed-founder-rights.md',
@@ -203,7 +203,7 @@ function activeSnapshot(): ProtocolRevenueObservation {
       },
       {
         provenance_id: 'prov-deployment',
-        repository: 'Conxian/Conxian',
+        repository: 'Conxian/conxian-gateway',
         ref: 'refs/heads/main',
         commit_sha: COMMIT_DEPLOYMENT,
         artifact_path: 'deployments/mainnet-manifest-v1.yaml',

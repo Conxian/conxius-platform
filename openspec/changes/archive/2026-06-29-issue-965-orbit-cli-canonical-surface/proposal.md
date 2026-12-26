@@ -43,4 +43,4 @@ sets. No documentation declares which surface is canonical, and residual
 - [conxius-platform#965](https://github.com/Conxian/conxius-platform/issues/965)
 - [CON-1238](https://linear.app/conxian-labs/issue/CON-1238)
 - [Artifact contracts operating model](../2026-06-15-artifact-contracts-operating-model/proposal.md)
-- [Orbit CLI Canonical Surface Contract](../../docs/architecture/ORBIT_CLI_CONTRACT.md)
+- Orbit CLI Canonical Surface Contract — document removed 2026-12-22 together with `Conxian/conxius-orbit`; `@conxian/cli` is the current CLI surface

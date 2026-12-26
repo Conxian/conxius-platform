@@ -8,9 +8,10 @@ the platform at an observation time; it does not ratify a policy, create a
 beneficiary right, authorize a payout, or prove a deployment without the
 required evidence.
 
-`Conxian/Conxian` is the owner of Clarity semantics, protocol economic policy,
-governance ratification, canonical on-chain state, deployment, and protocol
-payout behavior. The Gateway is the platform-facing interface for observed
+The protocol repository (formerly `Conxian/Conxian`, deleted as of 2026-12-22)
+owns Clarity semantics, protocol economic policy, governance ratification,
+canonical on-chain state, deployment, and protocol payout behavior. Because that
+repository no longer exists, no protocol owner can currently be observed. The Gateway is the platform-facing interface for observed
 protocol state and routing/business logic. `conxius-platform` owns this
 observation validator and operational fail-closed controls. No layer may use
 this specification to bypass protocol governance.

@@ -4,7 +4,14 @@
 **Status**: Active operational research/evidence bundle for Phase 4; not a
 canonical economic policy and not legal advice
 **Trigger**: [Conxian/conxius-platform#1168](https://github.com/Conxian/conxius-platform/issues/1168) and the [selected candidate comment](https://github.com/Conxian/conxius-platform/issues/1168#issuecomment-5050732992)
-**Related**: [Conxian/conxius-platform#1167](https://github.com/Conxian/conxius-platform/issues/1167), [Conxian/Conxian#538](https://github.com/Conxian/Conxian/issues/538), [Conxian/Conxian#488](https://github.com/Conxian/Conxian/issues/488)
+**Related**: [Conxian/conxius-platform#1167](https://github.com/Conxian/conxius-platform/issues/1167)
+
+> **Superseding note (2026-12-22)**: the protocol repository `Conxian/Conxian` has been deleted
+> (HTTP 404). Every citation of it below — including the pinned commit
+> `db77aaf7b51814607fda2273721736d4a2b699ac` and protocol issues #538, #488 and #469 — can no
+> longer be resolved. This document is kept as the dated record of what was observed on
+> 2026-07-22; it is provenance, not a live implementation reference, and none of its findings
+> may be presented as current protocol state.
 
 ## Executive conclusion
 

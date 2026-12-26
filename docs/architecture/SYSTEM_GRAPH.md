@@ -136,11 +136,8 @@ graph TD
 | :--- | :--- |
 | **conxius-platform** | Declarative Control Plane (Migrating to NixOS) |
 | **lib-conxian-core** | **Unified Vault SDK** (Core Primitive) |
-| **conxian-ui** | Local-First Web Dashboard |
 | **admin-dashboard** | Infrastructure Monitoring |
-| **Conxian** | Smart Contracts (L1/L2) |
 | **conxius-wallet** | Mobile Sovereign Enclave |
-| **conxius-orbit** | TUI Deployment & Monitoring |
 | **conxian-nexus** | Nexus OS / Glass Node / State Sync |
 
 For full details, see [REPOSITORY_TAXONOMY](../REPOSITORY_TAXONOMY.md).

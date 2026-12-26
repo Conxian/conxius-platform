@@ -3,8 +3,8 @@
   "vault": {
     "backend": "sops",
     "operable": false,
-    "reason": "No key material exists behind these paths. .sops.yaml scopes creation_rules to nixos/secrets/.* but its age and pgp recipients are still commented out, so `sops -d` has no key to decrypt with. The read commands below are the canonical form to use once recipients are configured; until then they fail closed, which is the correct behaviour.",
-    "prerequisite": "Set a real age or pgp recipient in .sops.yaml and commit at least one encrypted nixos/secrets/<env>.enc.yaml.",
+    "reason": "An age recipient is now set in .sops.yaml (age1aweuqht5d7nk5maqwq6t9vzs8rwedwjkkktlc8dyqet9y5vgmd2s0y4ckt), but no encrypted file exists behind these paths yet, so `sops -d` still has nothing to decrypt.",
+    "prerequisite": "Commit at least one encrypted nixos/secrets/<env>.enc.yaml; the age recipient is now set in .sops.yaml.",
     "scope": "nixos/secrets/.*"
   },
   "keys": [
@@ -79,15 +79,6 @@
       "extract": "SERVICE_KEY_NEXUS",
       "consumers": ["conxian-nexus"],
       "note": "Service-to-service key."
-    },
-    {
-      "key": "SERVICE_KEY_ORBIT",
-      "kind": "secret",
-      "envs": ["development", "production"],
-      "sopsFile": "nixos/secrets/production.enc.yaml",
-      "extract": "SERVICE_KEY_ORBIT",
-      "consumers": ["conxius-orbit (archived)"],
-      "note": "Retained only for the archived Orbit compatibility path. Do not issue a new value."
     },
     {
       "key": "SERVICE_KEY_WALLET",
@@ -207,6 +198,16 @@
       "envs": ["production"],
       "source": "Public API base URL compiled into the browser bundle; by definition not secret.",
       "consumers": ["services/admin-dashboard"]
+    }
+  ],
+  "siblingVaults": [
+    {
+      "repository": "Conxian/conxian-tenant0-access",
+      "backend": "AES-256-GCM, key = HKDF-SHA256(VAULT_PASSPHRASE), AAD bound to the secret name",
+      "operable": true,
+      "scope": "Operator and runtime secrets for the tenant0 box and its tunnels: SSH keys, Cloudflare tunnel and Access service tokens, node runes, and per-service database URLs.",
+      "why": "This file describes the sops vault the platform needs and does not yet have. The organisation does already have a working vault, in a private repository, and it is not this one. A reader who concludes from `vault.operable: false` that no Conxian secret can be read is reading a narrower fact than the file implies.",
+      "doesNotCover": "Nothing here authorises the platform to read that vault. The platform's 24 required keys still have no read path, and that remains the blocker this file records."
     }
   ],
   "notKeys": [

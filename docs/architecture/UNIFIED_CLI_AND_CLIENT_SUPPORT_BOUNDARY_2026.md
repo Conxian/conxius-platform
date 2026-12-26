@@ -12,7 +12,7 @@ fourth:
 | # | Requested | State |
 | --- | --- | --- |
 | 1 | Published signed Gateway + Nexus OCI images, real `nexus` service in compose | **Partial.** `nexus` service added and every placeholder is now reported by a gate. The images themselves do not exist — that is owner-side. |
-| 2 | `@conxian/cli` (`conxian-installer`) as the single entry command | **Delivered.** `packages/cli`, six commands, publishable package. |
+| 2 | `@conxian/cli` (`conxian-installer`) as the single entry command | **Delivered in source, not published.** `packages/cli` v2026.3.0, six commands. `registry.npmjs.org/@conxian/cli` returned 404 on 2026-12-22, so `npm install -g` does not work yet; run it from a checkout. |
 | 3 | Continuous post-install health/recovery path | **Delivered as detection + guidance.** `conxian doctor`, including `--watch`. It does not mutate a remote service. |
 | 4 | Documented client support boundary | **Delivered.** §"Client support boundary" below. |
 
@@ -23,8 +23,8 @@ npm install -g @conxian/cli
 conxian init                 # write conxian.json (mode 0600)
 conxian validate             # fail-closed check, no network
 conxian generate --target docker-compose \
-  --gateway-image ghcr.io/conxian/conxian-gateway:0.1.5 \
-  --nexus-image   ghcr.io/conxian/conxian-nexus:0.4.23
+  --gateway-image ghcr.io/conxian/conxian-gateway:0.2.0 \
+  --nexus-image   ghcr.io/conxian/conxian-nexus:0.5.0
 conxian preflight            # 8-point connectivity check
 conxian doctor               # diagnose + remediation steps
 conxian doctor --watch       # poll, report state transitions only
@@ -84,7 +84,9 @@ This is the split #1555 §5 requires. Read it before opening a support request.
 
 - The PostgreSQL/Neon connection string, and its backups.
 - Bitcoin L1 and Stacks L2 RPC endpoints, and their sync state.
-- The M2M token, the gateway admin key, the JWT secret, and the enclave KMS key.
+- The M2M token, the gateway JWT secret, the optional fiat webhook / Infobip HMAC
+  secrets, and the enclave KMS key. There is no gateway admin key: the gateway
+  authenticates `/api/v1` and `/admin/v1` with the same bearer `API_TOKEN`.
 - Host capacity, DNS for their own domain, and network egress to the above.
 - The decision to run a real image rather than a placeholder.
 

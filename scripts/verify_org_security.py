@@ -35,14 +35,12 @@ class OrgSecurityVerifier:
 
     PRIORITY_REPOS = [
         '.github',
-        'Conxian',
         'conxius-wallet',
         'conxian-gateway',
         'conxian-nexus',
         'lib-conxian-core',
         'conxius-platform',
         'conxius-enclave-sdk',
-        'conxian_ui',
         'conxian-labs-site',
     ]
 

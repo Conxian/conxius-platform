@@ -43,9 +43,8 @@ ArgoCD application, or a Render blueprint for those services.
 `make deploy` is a convenience target that executes the platform's
 deterministic local pre-flight deployment validation routine (`scripts/validate-local-deployment.sh`),
 checking environment configuration, required secrets, dependency consistency,
-and service hygiene. In alignment with the retirement of `conxius-orbit` from the active
-ecosystem, the target does not attempt unsupported legacy deployments or binary checks;
-treat orchestrated multi-service production deployment execution as owned by automated CI/CD pipelines.
+and service hygiene. The target does not attempt unsupported legacy deployments or binary
+checks; treat orchestrated multi-service production deployment execution as owned by automated CI/CD pipelines.
 
 ## Target/proposed architecture
 

@@ -17,13 +17,13 @@ interface/source for observed protocol state and routing/business logic. The
 Gateway MUST derive and report fee outcomes from canonical on-chain contract
 state and registered flow metadata; it MUST NOT invent a conflicting fee
 calculation or claim custody. The implementation reference is the
-[`contracts/treasury/revenue-automation.clar`](https://github.com/Conxian/Conxian/blob/main/contracts/treasury/revenue-automation.clar)
-in `Conxian/Conxian`, not this repository. The current observed upstream
-baseline is 100 bps / 1%; it is not a platform policy or a commitment to a
-future fee rate. Protocol implementation, tests, deployment policy, economic
-policy, and hardening follow-up are tracked in the
-[protocol handoff issue #538](https://github.com/Conxian/Conxian/issues/538),
-with the platform boundary recorded in the
+`contracts/treasury/revenue-automation.clar` was formerly held in
+`Conxian/Conxian`; that repository has been deleted, so this document cites no
+implementation reference and none should be invented here. The last observed
+upstream baseline was 100 bps / 1%; it is not a platform policy or a commitment
+to a future fee rate. Protocol implementation, tests, deployment policy,
+economic policy, and hardening follow-up belong to the protocol handoff, with
+the platform boundary recorded in the
 [canonical revenue automation policy spec](../../openspec/specs/revenue-automation-policy.spec.md).
 
 Operators MUST NOT deploy or modify the Clarity contract from `conxius-platform`.
@@ -39,7 +39,7 @@ and is aligned with
 2. **Keep payouts disabled during audit**: Confirm that `BOUNTY_PAYOUT_ACTIVE` remains `false` in the production orchestrator while the evidence below is collected.
 3. **Verify registered flow**: Confirm that the fee-bearing flow has a complete, versioned protocol-owned registration covering its flow ID, fee base and units, asset/contract identity, collector/distributor, trigger, authorized callers, and replay key.
 4. **Match canonical output**: Verify that the Gateway observation and reported fee outcome match the canonical on-chain contract state and contract-generated output for the registered flow. Record the relevant transaction/block reference, contract state/output, Gateway observation, and any version identifiers.
-5. **Verify authorization and replay controls**: Confirm that the required caller authorization and replay protections are satisfied, or that explicit upstream acceptance evidence has been recorded from the authorized protocol owners under [Conxian/Conxian#538](https://github.com/Conxian/Conxian/issues/538).
+5. **Verify authorization and replay controls**: Confirm that the required caller authorization and replay protections are satisfied, or that explicit upstream acceptance evidence has been recorded from the authorized protocol owners. The protocol repository that hosted that handoff has been deleted, so no upstream issue can be cited until the handoff target is re-established.
 6. **Identity Verification**: Confirm that the bounty claimer has a verified Universal Bitcoin Identity (UBI) linked to their Stacks address.
 
 If any registration, canonical-output match, authorization, replay, or identity
@@ -59,7 +59,8 @@ If a payout anomaly is detected:
 2. Verify that payout routing is disabled, then use only documented Gateway
    admin route-disablement or maintenance controls as needed.
 3. Any protocol pause or protocol-state change MUST be performed only by
-   authorized protocol owners using the governed procedure in `Conxian/Conxian`.
+   authorized protocol owners through their own governed procedure. The protocol
+   repository has been deleted, so this platform has no protocol procedure to cite.
    Gateway admin actions MUST NOT be described or used as mutating protocol
    state.
 

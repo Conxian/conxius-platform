@@ -219,7 +219,7 @@ who wants this capability to stay attested.
 
 The gate also refuses an offer whose required capability is owned by an archived
 repository, which is how the first draft of the catalog was caught: it had attached the
-managed gateway to `wallet`, a capability that belongs to archived `conxius-orbit`.
+managed gateway to `wallet`, a capability that no current repository owns.
 
 Tests: `scripts/tests/test_derive_offers.py` — 27 cases covering each reason code, both
 tiers, the write-class refusal, the "one good capability cannot carry a bad one" case, and

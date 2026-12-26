@@ -49,9 +49,7 @@ production environments. All release controls in §3 apply.
 | `conxian-nexus` | Critical | Service mesh / routing |
 | `lib-conxian-core` | Critical | Shared core library consumed by other repos |
 | `conxius-wallet` | Critical | Wallet service |
-| `conxius-orbit` | Critical | Orbit service; aligns to parent control model per [`GOVERNANCE.md`](./GOVERNANCE.md) |
 | `conxius-enclave-sdk` | Critical | Enclave SDK distributed to integrators |
-| `conxian_ui` | Public Surface | Public-facing user interface |
 | `conxian-labs-site` | Public Surface | Public website |
 
 ### 2.2 Support-Only Repos
@@ -152,5 +150,3 @@ state.
   release on critical repos (`release.yml`)
 - [ ] Drift detection workflow is active in `conxius-platform`
 - [ ] `conxian-business` exceptions are documented and reviewed
-- [ ] Cross-repo control alignment is verified for `conxius-orbit` per
-  [`GOVERNANCE.md`](./GOVERNANCE.md)

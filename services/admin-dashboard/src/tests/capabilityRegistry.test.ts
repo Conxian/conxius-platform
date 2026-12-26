@@ -37,11 +37,11 @@ function record(id: string, overrides: Record<string, unknown> = {}) {
 describe("registryToClaims", () => {
   it("namespaces capability ids by owning repository", () => {
     const mapping = registryToClaims(
-      registry([record("deploy-orchestrate"), record("deploy-chain", { ownerRepository: "Conxian/conxius-orbit", lifecycleState: "historical" })])
+      registry([record("deploy-orchestrate"), record("deploy-chain", { ownerRepository: "Conxian/conxian-gateway", lifecycleState: "historical" })])
     );
     expect(mapping.claims.map((claim) => claim.capabilityId)).toEqual([
       "conxius-platform.deploy-orchestrate",
-      "conxius-orbit.deploy-chain"
+      "conxian-gateway.deploy-chain"
     ]);
   });
 
@@ -91,7 +91,7 @@ describe("checked-in registry resolves fail closed", () => {
     registryStatus: { scope: "bitcoin-l1", productionSupportedCount: 0 },
     capabilities: [
       record("deploy-orchestrate"),
-      record("deploy-chain", { ownerRepository: "Conxian/conxius-orbit", lifecycleState: "historical", evidence: "none" }),
+      record("deploy-chain", { ownerRepository: "Conxian/conxian-gateway", lifecycleState: "historical", evidence: "none" }),
       record("market-swap", { ownerRepository: "Conxian/conxian_market", lifecycleState: "unavailable", evidence: "none", bitcoinRooted: false })
     ]
   };

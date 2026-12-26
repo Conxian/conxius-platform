@@ -274,7 +274,7 @@ if [[ -z "$ADMIN_DASHBOARD_API_KEY_VAL" ]] || is_placeholder_secret "$ADMIN_DASH
   exit 1
 fi
 
-for service_key_name in SERVICE_KEY_ADMIN_DASHBOARD SERVICE_KEY_GATEWAY SERVICE_KEY_ELIZAOS SERVICE_KEY_NEXUS SERVICE_KEY_ORBIT SERVICE_KEY_WALLET SERVICE_KEY_UI SERVICE_KEY_PULSE_BOS; do
+for service_key_name in SERVICE_KEY_ADMIN_DASHBOARD SERVICE_KEY_GATEWAY SERVICE_KEY_ELIZAOS SERVICE_KEY_NEXUS SERVICE_KEY_WALLET SERVICE_KEY_UI SERVICE_KEY_PULSE_BOS; do
   s_val=$(get_env_value "$service_key_name")
   if [[ -z "$s_val" ]] || is_placeholder_secret "$s_val"; then
     echo "❌ $service_key_name is missing or contains an insecure placeholder."

@@ -19,7 +19,6 @@ Before this contract, three surfaces disagreed about what the platform could do:
 |---|---|
 | `schemas/capabilities.json` | A "Platform–Orbit Capability Registry" with nine Orbit-owned capabilities |
 | `platform/services.catalog.json` | Orbit as an archived compatibility reference |
-| `docs/architecture/ORBIT_CLI_CONTRACT.md` | Orbit as an active CLI surface |
 
 Nothing distinguished *declared* from *configured* from *healthy* from
 *production-supported*. A capability could be listed as available purely because

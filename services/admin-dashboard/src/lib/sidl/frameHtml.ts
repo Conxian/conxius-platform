@@ -1,4 +1,4 @@
-type FrameButton = {
+export type FrameButton = {
   label: string;
   action?: "post" | "post_redirect" | "link";
   target?: string;

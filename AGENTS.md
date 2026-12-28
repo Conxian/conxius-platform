@@ -14,7 +14,7 @@
 
 ## Organization Repository Status
 
-> Canonical source of truth: `.github-private/docs/ECOSYSTEM_REGISTRY.json`. It was reconciled to the live org on **2026-12-22**: `conxian.github.io` was deleted outright (not archived) and moved to `deprecated`, and `governance-provider` + `dual-spiral-research-extension` were added, taking `repositories` to 15 — matching `GET /orgs/Conxian/repos`. The table below was **live-verified against the GitHub API on 2026-12-22**. The registry's verifier still never contacts GitHub, so this drift will recur; where the registry and the API disagree, the API wins.
+> Canonical source of truth: `.github-private/docs/ECOSYSTEM_REGISTRY.json`. It was reconciled to the live org on **2026-12-28**: `conxian.github.io` was deleted outright (not archived) and moved to `deprecated`, and `governance-provider` + `dual-spiral-research-extension` + `agent-memory` (created 2026-12-26) were added, taking `repositories` to 16 — matching `GET /orgs/Conxian/repos`. The table below was **live-verified against the GitHub API on 2026-12-28**. The registry's verifier still never contacts GitHub, so this drift will recur; where the registry and the API disagree, the API wins.
 
 | Repo | Strategic Role | Layer | Status (2026-12-16, live-verified) |
 |------|---------------|-------|----------------------|
@@ -34,10 +34,11 @@
 | `conxian-tenant0-access` | Tenant access | Governance | Active (private). CircleCI is disabled; only `verify/ci.sh` and `verify.yml` run. |
 | `.github` | Org defaults | Governance | Active. |
 | `.github-private` | Internal registry | Governance | Active. |
+| `agent-memory` | Agent memory | Governance | Active (private). Git source of truth (append-only), default branch `master`. |
 
 Three repositories formerly listed here — `Conxian/Conxian`, `Conxian/conxian_ui` and `Conxian/conxius-orbit` — return HTTP 404 and are deleted. They are not organization repositories, not stack layers, and not execution surfaces. Their tombstones live in `platform/repository-references.json` so they cannot be reintroduced; do not cite them anywhere else.
 
-**Layer map**: SDK (`lib-conxian-core`, `conxius-enclave-sdk`) → Infra (`conxian-gateway`, `conxian-nexus`) → Product (`conxius-wallet`, `conxian_market`, `conxius-platform`, `conxian-labs-site`, `conxian-org-site`) → Governance (`conxian-business`, `governance-provider`, `.github`, `.github-private`).
+**Layer map**: SDK (`lib-conxian-core`, `conxius-enclave-sdk`) → Infra (`conxian-gateway`, `conxian-nexus`) → Product (`conxius-wallet`, `conxian_market`, `conxius-platform`, `conxian-labs-site`, `conxian-org-site`) → Governance (`conxian-business`, `governance-provider`, `agent-memory`, `.github`, `.github-private`).
 
 **Protocol Handoff status** (Directive #7): infrastructure-only ownership is codified; the community-owned protocol structure, contract transfer, and legal docs remain deferred to #1167 (owner/legal decision — not agent-executable).
 

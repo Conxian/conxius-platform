@@ -18,12 +18,12 @@
   "dependencies": {
     "@conxian/market-sdk": "^0.2.4",
     "@neondatabase/serverless": "^1.2.2",
-    "imapflow": "^2.15.1",
+    "imapflow": "^2.15.2",
     "jose": "^6.3.1",
-    "mailparser": "^3.15.6",
+    "mailparser": "^3.15.13",
     "next": "16.5.3",
     "nodemailer": "^10.6.8",
-    "nostr-tools": "^2.26.1",
+    "nostr-tools": "^2.27.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "server-only": "^0.0.1"

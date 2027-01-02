@@ -238,8 +238,8 @@ importers:
         specifier: 16.4.6
         version: 16.4.6(@opentelemetry/api@1.9.1)(@playwright/test@1.66.1)(@types/node@26.6.12)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       nodemailer:
-        specifier: ^10.6.8
-        version: 10.6.8
+        specifier: ^11.3.1
+        version: 11.3.1
       nostr-tools:
         specifier: ^2.26.1
         version: 2.26.1(nostr-wasm@0.1.0)(typescript@7.1.2)
@@ -1585,6 +1585,10 @@ packages:
     resolution: {integrity: sha512-Z4WeCSM29G73P3h4ootS2M78AmFIqj5Th4mPT4oiJCZQr+UARQjS41qrqVGvdnt6roD341TXliqT0tuqD1Gg1A==}
     engines: {node: '>=20.0.0'}
 
+  nodemailer@11.3.1:
+    resolution: {integrity: sha512-DAur3Vqla2idljS3GmoZ4Kyi92bgGnBUx588LMG8m/oJhCNZYCp3P69AazGky1MZhzP9U2xO4P/xMrVZu1/GHQ==}
+    engines: {node: '>=20.0.0'}
+
   nostr-tools@2.26.1:
     resolution: {integrity: sha512-PMsQ80lMeLhb9t6GiCWG0YkwaOy0GiLZI7Ag1BalG0SqU9g/sqxwvBrnZZpnCEVK7WDcc6rVYV5GmPDeg+g8yA==}
     peerDependencies:
@@ -2892,6 +2896,8 @@ snapshots:
       - babel-plugin-macros
 
   nodemailer@10.6.8: {}
+
+  nodemailer@11.3.1: {}
 
   nostr-tools@2.26.1(nostr-wasm@0.1.0)(typescript@7.1.2):
     dependencies:

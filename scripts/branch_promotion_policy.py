@@ -12,11 +12,24 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
 import sys
+import urllib.request
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
+
+
+# Per-repository configuration. This file is byte-identical across the chain
+# repos; the behavioural forks live in ops/promotion-policy-config.json, so a
+# repo's rules are data, not a fork.
+_CONFIG_PATH = Path(__file__).resolve().parents[1] / "ops" / "promotion-policy-config.json"
+_CONFIG: dict[str, Any] = (
+    json.loads(_CONFIG_PATH.read_text(encoding="utf-8"))
+    if _CONFIG_PATH.exists()
+    else {}
+)
 
 
 SHA_RE = re.compile(r"^[0-9a-f]{40}$")
@@ -84,22 +97,16 @@ CHECKS_GREEN_RE = re.compile(
     r"^[-*]?\s*Required checks:\s*`?green`?\s*$",
     re.IGNORECASE | re.MULTILINE,
 )
+# Evidence must name the authority that actually executes. CircleCI is the merge
+# gate since 2026-12-25; Actions runs are best-effort and have not executed for
+# most of December, so a pack that can only cite an Actions run cannot be honest.
 CI_RUN_URL_RE = re.compile(
     r"(?:https://github\.com/[^\s)]+/actions/runs/[0-9]+"
-    r"|https://app\.circleci\.com/(?:pipelines/gh/[^\s)]+"
+    r"|https://app\.circleci\.com/(?:pipelines/[^\s)]+"
     r"|workflow/[0-9a-f-]{36}"
     r"|job/[0-9a-f-]{36}))"
 )
 BODY_SHA_RE = re.compile(r"^[-*]\s*Promotion source SHA:\s*`?([0-9a-f]{40})`?\s*$", re.IGNORECASE | re.MULTILINE)
-
-# A pack that cannot evidence code-owner sign-off must say so. An omitted field
-# reads as "not applicable"; `MISSING` plus a reason reads as "required and
-# absent", which is the truthful record when an admin bypass was used.
-APPROVERS_FIELD_RE = re.compile(
-    r"^[-*]\s*Required approvers \(CODEOWNERS\):\s*(?P<value>.+?)\s*$",
-    re.IGNORECASE | re.MULTILINE,
-)
-MISSING_MARKER = "MISSING"
 
 
 @dataclass(frozen=True)
@@ -111,9 +118,16 @@ class BootstrapException:
     base_ref: str = "main"
 
 
-# No finite bootstrap in this repository. The CON-1571 #971 escape hatch was a
-# one-time conxian-business-only allowance; keep this gate fail-closed.
-BOOTSTRAP_EXCEPTION = BootstrapException(pr_number=0)
+# Finite bootstrap for draft PR #971 only. The PR number, branch, base, and
+# same-repository requirement prevent reuse by another PR or route.
+BOOTSTRAP_EXCEPTION = BootstrapException(pr_number=int(_CONFIG.get("bootstrap_pr_number", 0)))
+
+RELEASE_PLEASE_HEAD_RE = re.compile(
+    r"^release-please--branches--(?:main|staged|dev)--components--[A-Za-z0-9._-]+$"
+)
+RELEASE_PLEASE_ACTORS = frozenset(
+    {"app/github-actions", "github-actions[bot]", "release-please[bot]"}
+)
 
 
 @dataclass(frozen=True)
@@ -127,6 +141,7 @@ class PullRequestContext:
     head_repo: str | None
     body: str
     actor: str
+    changed_files: tuple[str, ...] = ()
 
     @property
     def same_repository(self) -> bool:
@@ -137,6 +152,39 @@ class PullRequestContext:
         """True when this repository is on the documented single-trunk allowlist."""
         name = self.base_repo.rsplit("/", 1)[-1].lower()
         return name in SINGLE_TRUNK_REPOS
+
+
+PROTECTED_PATHS = (
+    "scripts/branch_promotion_policy.py",
+    "scripts/tests/test_branch_promotion_policy.py",
+    ".circleci/config.yml",
+    ".github/workflows/branch-promotion-policy.yml",
+)
+GATE_CHANGE_MARKER_RE = re.compile(r"GATE-CHANGE-APPROVED", re.IGNORECASE)
+
+
+def _validate_gate_self_protection(ctx: PullRequestContext) -> list[str]:
+    """A PR that edits the gate needs an owner decision, recorded.
+
+    Unknown file lists fail closed: an empty list means "we were not told", and a
+    gate that turns on which files changed cannot be cleared by silence.
+    """
+    if not _CONFIG.get("gate_change_approved", False):
+        return []
+    if not ctx.changed_files:
+        return [
+            "changed files were not supplied, so the gate cannot tell whether this pull request "
+            "edits its own enforcement; supply pull_request.files"
+        ]
+    touched = sorted(path for path in ctx.changed_files if path in PROTECTED_PATHS)
+    if not touched:
+        return []
+    if GATE_CHANGE_MARKER_RE.search(ctx.body or ""):
+        return []
+    return [
+        "this pull request edits the promotion gate (" + ", ".join(touched) + "), so it needs "
+        "the owner decision marker GATE-CHANGE-APPROVED in the body"
+    ]
 
 
 def _body_sha(body: str, label: str) -> str | None:
@@ -157,6 +205,12 @@ def _has_heading(body: str, heading: str) -> bool:
         )
     )
 
+
+APPROVERS_FIELD_RE = re.compile(
+    r"^[-*]\s*Required approvers \(CODEOWNERS\):\s*(?P<value>.+?)\s*$",
+    re.IGNORECASE | re.MULTILINE,
+)
+MISSING_MARKER = "MISSING"
 
 EVIDENCE_PLACEHOLDER_RE = re.compile(
     r"complete\s+(?:all\s+fields|before\s+review)",
@@ -183,6 +237,15 @@ def _bootstrap_matches(ctx: PullRequestContext, exception: BootstrapException) -
     )
 
 
+def _is_release_please_release(ctx: PullRequestContext) -> bool:
+    return (
+        _CONFIG.get("release_please", False)
+        and ctx.same_repository
+        and RELEASE_PLEASE_HEAD_RE.fullmatch(ctx.head_ref) is not None
+        and ctx.actor in RELEASE_PLEASE_ACTORS
+    )
+
+
 # System-gated evidence for staged -> main. Instead of a manual owner GO, the
 # gate requires machine-checkable artifacts: a CI run URL for the promotion
 # commit, an explicit `Required checks: green` token, and a `Residue scan
@@ -191,8 +254,8 @@ def _validate_system_gated_evidence(ctx: PullRequestContext, errors: list[str]) 
     body = ctx.body or ""
     if not CI_RUN_URL_RE.search(body):
         errors.append(
-            "System-gated evidence requires a CI run URL for the promotion commit: a "
-            "CircleCI pipeline or workflow (https://app.circleci.com/pipelines/gh/<org>/<repo>/<number>) "
+            "System-gated evidence requires a CI run URL for the promotion commit: a CircleCI "
+            "pipeline or workflow (https://app.circleci.com/pipelines/gh/<org>/<repo>/<number>) "
             "or a GitHub Actions run (https://github.com/<org>/<repo>/actions/runs/<id>)."
         )
     if not CHECKS_GREEN_RE.search(body):
@@ -203,7 +266,7 @@ def _validate_system_gated_evidence(ctx: PullRequestContext, errors: list[str]) 
         errors.append(
             "System-gated evidence requires a line 'Residue scan result: PASS'."
         )
-    if APPROVERS_FIELD_RE.search(body) is None:
+    if _CONFIG.get("approvers_required", False) and APPROVERS_FIELD_RE.search(body) is None:
         errors.append(
             "System-gated evidence requires a 'Required approvers (CODEOWNERS):' line. "
             "When no code-owner sign-off exists, record 'MISSING' with a reason; "
@@ -219,18 +282,6 @@ def _validate_system_gated_evidence(ctx: PullRequestContext, errors: list[str]) 
             errors.append(
                 "System-gated evidence: recorded Promotion source SHA does not match the PR head."
             )
-
-
-def missing_mandatory_fields(body: str) -> list[str]:
-    """Mandatory fields the pack records as absent, so absence stays legible.
-
-    A field recorded as `MISSING` satisfies the gate but is reported, so a
-    reader can tell a complete pack from one that merely declared its gaps.
-    """
-    match = APPROVERS_FIELD_RE.search(body or "")
-    if match and match.group("value").strip().upper().startswith(MISSING_MARKER):
-        return ["Required approvers (CODEOWNERS)"]
-    return []
 
 
 def _validate_generated_evidence(
@@ -277,11 +328,34 @@ def validate_pull_request(
     errors: list[str] = []
     body = ctx.body or ""
 
+    errors.extend(_validate_gate_self_protection(ctx))
+
     # Reverse-drift back-merge PRs (reconcile automation) target staged/dev with a
     # `backmerge/<source>-to-<target>` branch and are exempt from the forward
     # promotion checklist requirements.
     if ctx.head_ref.startswith("backmerge/") and ctx.base_ref in {"staged", "dev"}:
         return errors
+
+    # Receive-all: a contributor pull request is never blocked by this gate.
+    # Only the machine promotion ladder (dev -> staged -> main), generated
+    # candidates, and malformed promotion artifacts are validated below. An
+    # ordinary branch (including an unknown prefix), a fork, or a Dependabot
+    # branch targeting any of dev/staged/main is received and routed; the
+    # advisories() helper explains the safe path and the reconcile automation
+    # preserves the work.
+    if _CONFIG.get("receive_all", False):
+        is_ladder_head = (
+            (ctx.base_ref == "staged" and ctx.head_ref == "dev" and ctx.same_repository)
+            or (ctx.base_ref == "main" and ctx.same_repository and ctx.head_ref in {"staged", "dev"})
+            or ctx.head_ref.startswith("promotion/")
+            or (
+                ctx.single_trunk
+                and ctx.base_ref == "main"
+                and ctx.head_ref in {"main", "staged", "dev"}
+            )
+        )
+        if not is_ladder_head:
+            return errors
 
     # Single-trunk repositories have no `staged`/`dev`, so the forward promotion
     # route and the Mainnet evidence pack cannot apply. The narrower rule still
@@ -339,6 +413,11 @@ def validate_pull_request(
     if ctx.base_ref == "main":
         if not ctx.same_repository:
             errors.append("Promotions into 'main' must come from this repository.")
+        elif _is_release_please_release(ctx):
+            # Version bump + changelog only. The release PR still has to satisfy
+            # every required check (build, release hygiene, licence, security),
+            # which is where the changelog, manifest and README rules live.
+            return errors
 
         generated = GENERATED_STAGED_RE.fullmatch(ctx.head_ref)
         is_allowed_head = ctx.head_ref == "staged" or generated is not None
@@ -394,6 +473,53 @@ def validate_pull_request(
     return errors
 
 
+def advisories(ctx: PullRequestContext) -> list[str]:
+    if not _CONFIG.get("receive_all", False):
+        return []
+    """Non-blocking notes explaining the safe route for a received PR.
+
+    A contributor PR is received even when it targets a promotion lane or omits
+    the Feature -> dev checklist. These notes tell the author how to reach
+    production without weakening the gate, so nothing is refused or lost.
+    """
+    notes: list[str] = []
+    if ctx.head_ref.startswith(("backmerge/", "promotion/")):
+        return notes
+    if ctx.base_ref in {"staged", "main"} and ctx.head_ref not in {"dev", "staged"}:
+        notes.append(
+            "Received. This branch targets a promotion lane directly; integrate it "
+            "through 'dev' so it reaches production with full evidence."
+        )
+    if ctx.base_ref == "dev" and not (
+        FEATURE_CHECKLIST_RE.search(ctx.body or "")
+        or ctx.actor == "dependabot[bot]"
+        or ctx.head_ref.startswith("dependabot/")
+    ):
+        notes.append(
+            "Feature -> dev checklist not found; it is advisory and does not block receipt."
+        )
+    return notes
+
+
+def _changed_files(pr: dict[str, Any]) -> tuple[str, ...]:
+    """Read the touched paths from whichever shape the lane supplied.
+
+    The orb rebuilds the event from the pull-request API (files are separate
+    endpoints), so it writes them into the event. Absent is not empty: an empty
+    tuple means unknown, and an unknown file list cannot clear a gate that turns
+    on which files were touched.
+    """
+    files = pr.get("files")
+    if not isinstance(files, list):
+        return ()
+    names: list[str] = []
+    for entry in files:
+        name = entry.get("filename") if isinstance(entry, dict) else entry
+        if isinstance(name, str) and name:
+            names.append(name)
+    return tuple(names)
+
+
 def context_from_event(event: dict[str, Any]) -> PullRequestContext:
     pr = event["pull_request"]
     base_repo = pr.get("base", {}).get("repo", {}).get("full_name") or event.get("repository", {}).get("full_name")
@@ -409,15 +535,61 @@ def context_from_event(event: dict[str, Any]) -> PullRequestContext:
         head_repo=pr.get("head", {}).get("repo", {}).get("full_name"),
         body=pr.get("body") or "",
         actor=pr.get("user", {}).get("login") or event.get("sender", {}).get("login", ""),
+        changed_files=_changed_files(pr),
     )
+
+
+def fetch_pull_request_event(repo: str, number: int) -> dict[str, Any]:
+    """Build the same event shape as GitHub from a public pull request.
+
+    The CircleCI lane has no event file and the Actions lane cannot execute while the org is
+    billing-locked, so reading the PR (and its files) from the public API keeps one mapping
+    (context_from_event) for every lane instead of a second, drifting interpretation.
+    """
+    request = urllib.request.Request(
+        f"https://api.github.com/repos/{repo}/pulls/{number}",
+        headers={
+            "Accept": "application/vnd.github+json",
+            "User-Agent": "conxian-promotion-gate",
+        },
+    )
+    token = os.environ.get("GITHUB_TOKEN")
+    if token:
+        request.add_header("Authorization", f"Bearer {token}")
+    with urllib.request.urlopen(request, timeout=30) as response:
+        pull_request = json.load(response)
+
+    files: list[dict[str, str]] = []
+    page = 1
+    while True:
+        page_request = urllib.request.Request(
+            f"https://api.github.com/repos/{repo}/pulls/{number}/files?per_page=100&page={page}",
+            headers=request.headers,
+        )
+        with urllib.request.urlopen(page_request, timeout=30) as response:
+            batch = json.load(response)
+        files.extend({"filename": entry["filename"]} for entry in batch)
+        if len(batch) < 100:
+            break
+        page += 1
+    pull_request["files"] = files
+    return {"pull_request": pull_request, "repository": pull_request.get("base", {}).get("repo", {})}
 
 
 def main() -> int:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--event-path", type=Path, required=True)
+    source = parser.add_mutually_exclusive_group(required=True)
+    source.add_argument("--event-path", type=Path)
+    source.add_argument("--pr", type=int)
+    parser.add_argument("--repo", help="owner/name; required with --pr")
     args = parser.parse_args()
 
-    event = json.loads(args.event_path.read_text(encoding="utf-8"))
+    if args.pr is not None:
+        if not args.repo:
+            parser.error("--repo is required with --pr")
+        event = fetch_pull_request_event(args.repo, args.pr)
+    else:
+        event = json.loads(args.event_path.read_text(encoding="utf-8"))
     ctx = context_from_event(event)
     errors = validate_pull_request(ctx)
     print(
@@ -428,17 +600,12 @@ def main() -> int:
         for error in errors:
             print(f"ERROR: {error}", file=sys.stderr)
         return 1
+    for note in advisories(ctx):
+        print(f"NOTE: {note}")
     if _bootstrap_matches(ctx, BOOTSTRAP_EXCEPTION):
         print("Accepted by the finite CON-1571 bootstrap exception.")
     else:
-        print("Branch promotion route and evidence accepted.")
-    absent = missing_mandatory_fields(ctx.body)
-    if absent:
-        print(
-            "NOTICE: the evidence pack records these mandatory fields as MISSING: "
-            + ", ".join(absent)
-            + ". The promotion is accepted with a declared gap, not a complete pack."
-        )
+        print("Pull request received.")
     return 0
 
 

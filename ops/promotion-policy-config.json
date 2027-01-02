@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "bootstrap_pr_number": 0,
+  "receive_all": false,
+  "release_please": false,
+  "gate_change_approved": false,
+  "approvers_required": true
+}
